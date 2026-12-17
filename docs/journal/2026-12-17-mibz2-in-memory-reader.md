@@ -39,8 +39,8 @@ split's `wikidata_reshape.Bz2Decoder` is push-based (`write`/`close`/`readinto` 
   being written, it streams as `native` does.
 - It needs mibz2 0.5.7 → 0.5.32 in `reshape/Cargo.toml`. That bump changes the default
   `native` path's code too. Both arms here run 0.5.32, so the bump's own effect isn't measured
-  by this experiment. CI's paired bench on the PR measures it, master at 0.5.7 against the
-  branch.
+  by this experiment. #240, the bare bump, measured it on CI's PR tier: no end-to-end change
+  beyond noise (0.99x wall; parity passed).
 
 ## The input: the real dump's own blocks
 
@@ -123,8 +123,6 @@ How to read them:
   `Bz2Decoder`'s default 2, which the streaming path can already take (`slots=`). The split
   runs 2 threads on 2-core SMT runners, so `slots=4*threads` on the streaming path is a
   candidate for its own CI-measured experiment. It is one sample per cell, so this is no claim.
-- Whether the bump from 0.5.7 to 0.5.32 alone helps the default path is for CI's bench on this
-  PR to say.
 - The pool path itself (10+ threads on the i9) wasn't measured here, by instruction. It would
   also need the split's 4-thread cap lifted. Earlier i9 runs found that 4 threads beat 20 for the
   split as a whole (docs/journal/2026-10-28-bz2-threads.md).

@@ -1,0 +1,8 @@
+[package]
+name = "cut"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+mibz2 = "=0.5.32"
+[profile.release]
+opt-level = 3

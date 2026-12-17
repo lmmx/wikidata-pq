@@ -149,7 +149,10 @@ DECODERS = {
 # WIKIDATA_BZ2_DECODER=lbzip2 is the fallback, its output the same byte for byte (the
 # bench's bz2native.py and scripts/test_split_bz2_decoder.py check both). See
 # docs/journal/2026-10-27-bz2-decoder.md
-IN_PROCESS_BZ2 = {"native": "native"}
+# `native-mem` (opt-in, experimental; docs/journal/2026-12-17-mibz2-in-memory-reader.md): mibz2's
+# in-memory reader over a memory map of the dump, for a dump complete on disk; while the download
+# is still being written it streams as `native` does (`_in_process_lines`)
+IN_PROCESS_BZ2 = {"native": "native", "native-mem": "native-mem"}
 BZ2_DECODERS = ("lbzip2", *IN_PROCESS_BZ2)
 DEFAULT_BZ2_DECODER = "native"
 
@@ -837,13 +840,21 @@ def _in_process_lines(path: Path, fed: list[int], backend: str):
     once every line before that block is given."""
     from wikidata_reshape import Bz2Decoder
 
-    dec = Bz2Decoder(bz2_threads(), backend=backend)
+    # native-mem reads a dump that is whole on disk (renamed from its .part after its md5
+    # check) itself; a download still in progress streams through the feeder as `native`
+    whole = backend == "native-mem" and path.exists() and not path.with_suffix(path.suffix + ".part").exists()
+    if backend == "native-mem" and not whole:
+        backend = "native"
+    dec = Bz2Decoder(bz2_threads(), backend=backend, path=str(path) if whole else None)
     # (the decoder as built, for the log: its own count of threads, not the variable's)
     print(f"bz2: the {backend} decoder, {dec.threads} threads ({dec.kernels})", flush=True)
     out = io.BufferedReader(_DecoderOutput(dec), 16 << 20)
     failed: list[BaseException] = []
     feeder = threading.Thread(target=_feed, args=(path, dec, fed, failed), daemon=True)
-    feeder.start()
+    if whole:
+        fed[0] = path.stat().st_size  # (read whole by the decoder: the bar shows it fed)
+    else:
+        feeder.start()
     try:
         for line in out:
             line = line.rstrip(b",\r\n")
@@ -851,7 +862,8 @@ def _in_process_lines(path: Path, fed: list[int], backend: str):
                 yield line
     finally:
         out.close()
-        feeder.join()
+        if feeder.is_alive():
+            feeder.join()
         dec.join()
         if failed:
             raise failed[0]

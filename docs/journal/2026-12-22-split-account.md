@@ -7,14 +7,15 @@
 - **The bump (#243) saves CPU. No gain in the split's wall is shown.** CI's full tier has split CPU −2.3% ±0.3% and its wall within noise.
 - **The split waits on its parse/write workers.** Both are busy about 99% of the steady window, under either decoder, while 2.7 to 3.2 of the 4 cores are in use.
 - **More decoder slots, or fewer decoder threads, gain nothing clear.**
-- **A third parse worker with a smaller pending window passes the registered gates:** wall 0.757 [0.712, 0.804], CPU 0.984, peak anonymous memory 1.038. It goes in its own PR, for CI to measure.
+- **A third parse worker with a smaller pending window passes the registered gates:** wall 0.757 [0.712, 0.804], CPU 0.984, peak anonymous memory 1.038. **CI then rejected it** (#245): no wall gain there, and more CPU and memory. See [the third worker on CI](#the-third-worker-rejected-on-ci-245).
+- **A smaller pending window alone, with today's two workers, more than halves the split's peak memory here** (5.9 → 2.8 GB) at the same wall and CPU. See [the window alone](#the-window-alone).
 - **While the dump is still downloading, the gain is capped by the download.**
 
 ## Method
 
 - **Machine:** a 4-core container, one thread a core. Not the workstation; nothing was queued there. Local figures are indicative, and CI is the authority.
 - **Corpus:** 598,475,436 bytes of the 20261214 dump, 24 windows of 25 MB spread across it, made by `bench/full/splice.py`. 21,410 of its blocks are the dump's own, bit for bit, and 86 at the windows' edges are re-encoded. It decodes to 11.07 GB. Its ranges and sha256 are in `2026-12-22-split-account/corpus.json`.
-- **Runs:** each is the real `dump.split()` in a fresh process and directory, in balanced order (`scripts/split_account/driver.py`). Nothing under `src/` was changed: the harness wraps the stages and sets the worker count, slots and window from outside.
+- **Runs:** each is the real `dump.split()` in a fresh process and directory, in balanced order (`scripts/split_account/driver.py`). For the account and the sweeps nothing under `src/` was changed: the harness wraps the stages and sets the worker count, slots and window from outside.
 - **Parity:** every run's 1,963 files (chunks, built tables, manifests) are hashed. All runs, in all sets, gave the same digest.
 - **Backpressure:** the main workload holds the pending window to 1 GiB, so that 11 GB of JSON fills it as a release's 1 TB fills the shipped 4 GiB. The shipped window is measured too.
 - **Intervals:** 95%, on the log ratio paired by round. Four rounds make wide ones. The sweeps' many comparisons are not adjusted for, so they only choose.
@@ -99,11 +100,58 @@ Fixed on #97 before its runs: `os.cpu_count() - 1` parse workers, and a window o
 
 **With the dump still downloading** (a `.part` growing at 14.5 MB/s, 4 rounds, against the shipped split): wall 0.910 [0.823, 1.007], within noise. The decoder finishes with the download in both arms (1.001 [1.000, 1.003]), so what is left to save is the drain after it, 5.0 → 1.0 s. The overlap itself is intact. A faster link or a dump already on disk gets more of the gain.
 
+## The third worker, rejected on CI (#245)
+
+**First version (`e00f7ff`): the confirmed candidate above.** CI's slice is 4 chunks of large entities, about 400 MB of lines each. A 648 MiB window holds one of those, so one worker ran: split wall 5.46 → 6.34 s, +16.0% ±10.1%, slower in all 6 pairs. The 598 MB corpus could not show it, as its chunks average 130 MB. Reproduced here on two 33,220-entity samples of the same dump, 6 rounds each, over the shipped split:
+
+| sample | arm | wall | CPU | peak RssAnon |
+|---|---|---|---|---|
+| large entities (over 22 kB) | first version | 1.239 [1.189, 1.291] | 0.966 [0.939, 0.994] | 0.720 [0.709, 0.730] |
+| large entities | 3 workers, 4 GiB | 0.807 [0.757, 0.860] | 1.031 [1.014, 1.049] | 1.233 [1.192, 1.275] |
+| ordinary entities | first version | 0.838 [0.742, 0.947] | 0.995 [0.929, 1.065] | 1.178 [1.100, 1.262] |
+| ordinary entities | 3 workers, 4 GiB | 0.822 [0.744, 0.909] | 1.010 [0.959, 1.064] | 1.162 [1.063, 1.269] |
+
+**Second version (`81b9b70`): each worker always gets a batch**, within 4 GiB. Here, 6 rounds each:
+
+| second version over | wall | CPU | peak RssAnon |
+|---|---|---|---|
+| 2 workers, 1 GiB, 598 MB corpus (registered) | 0.765 [0.736, 0.796] | 0.993 [0.953, 1.035] | 1.059 [1.017, 1.102], gate 1.05: missed |
+| the shipped split, 598 MB corpus | 0.762 [0.725, 0.801] | 0.991 [0.952, 1.032] | 0.496 [0.472, 0.521] |
+| the shipped split, large entities | 0.828 [0.781, 0.878] | 1.039 [0.982, 1.100] | 1.238 [1.192, 1.285] |
+
+CI's full tier on it, 3 rounds:
+
+| figure | before → after | change |
+|---|---|---|
+| split wall | 4.73 → 4.66 s | within noise |
+| split and both pipelines at once, wall | 8.95 → 9.03 s | within noise |
+| dump on disk to output on disk, modelled | 3h38m05s → 3h35m06s | within noise |
+| split CPU | 12.4 → 13.7 s | +10.6% ±2.2% |
+| split peak RSS | 3.00 → 3.23 GB | +7.4% ±2.4% |
+| peak RSS, split and both pipelines at once | 3.40 → 3.62 GB | +6.3% ±2.4% |
+
+Nothing improves beyond noise, so it is rejected. The likely reason is the runners' 2 cores of 2 threads: the third worker shares a core where here it had an idle one. That is inferred, not tested. On a machine with 4 or more physical cores the worker may well be worth having, and the bench can't confirm it.
+
+## The window alone
+
+The controls of both confirmations had 2 workers use half the memory with 1 GiB that they do with the shipped 4 GiB, at the same wall. So a new candidate was fixed on #97 before its runs ([the comment](https://github.com/lmmx/wikidata-pq/issues/97#issuecomment-7970417107)): the workers unchanged, a window of 512 MiB a worker, at most 4 GiB, and always a batch for each worker. That is 1 GiB on 4 CPUs, and today's window from 10 CPUs (8 workers) up.
+
+The change itself over the shipped split, 6 fresh rounds each:
+
+| corpus | wall | CPU | peak RssAnon |
+|---|---|---|---|
+| 598 MB | 1.008 [0.969, 1.048] | 1.012 [0.972, 1.053] | **0.473** [0.457, 0.490], 5,890 → 2,795 MB |
+| large entities, 4 chunks | 0.959 [0.908, 1.013] | 0.970 [0.941, 1.001] | 0.977 [0.951, 1.003] |
+
+- **Every gate is met:** memory at least 5% lower on the 598 MB corpus, wall and CPU no more than 2% higher on either by their estimates, identical files. The intervals still allow a wall up to 4.8% longer on the first.
+- **It saves memory, not time.** The lines past each worker's next batch only wait.
+- **CI can't show the saving.** Its 4 chunks are 1.3 GB of lines and never fill 4 GiB. It can show harm.
+
 ## Not shown
 
-- **Machines with more than 4 CPUs.** The rule there is an extrapolation.
+- **Machines with more than 4 CPUs.** Both rules there are extrapolations. The window's is today's 4 GiB from 10 CPUs up.
 - **SMT.** CI's runners have 2 cores of 2 threads, and ask for 2 decoder threads.
-- **The pipeline alongside.** In an overlapped release the pipeline's workers share these cores, and a third parse worker may take time from them. CI's overlapped wall is the test.
+- **The pipeline alongside.** In an overlapped release the pipeline's workers share these cores, and a third parse worker may take time from them. CI's overlapped wall was the test, and #245 did not improve it.
 - **CI's split ETA** is its CPU over the cores, so it can't show a gain in wall.
 
 ## To repeat
@@ -115,4 +163,4 @@ python scripts/split_account/driver.py --src src --dump win.json.bz2 --out runs 
 python scripts/split_account/account.py runs/runs.jsonl --control ctl
 ```
 
-`ext=DIR` in an arm imports another build of `wikidata_reshape`, as the bump's runs did. The raw records of every set are in `2026-12-22-split-account/`. `smoke.jsonl` is the harness's own check, one round, left out of every figure here.
+`ext=DIR` in an arm imports another build of `wikidata_reshape`, as the bump's runs did, and `src=DIR` runs another checkout's `src/`, as the last sets did. In `four`, `big`, `big2` and `confirm2` the arm `cand` is #245's version of the time; in `win-big` and `win-full` it is the window alone. The raw records of every set are in `2026-12-22-split-account/`. `smoke.jsonl` is the harness's own check, one round, left out of every figure here.

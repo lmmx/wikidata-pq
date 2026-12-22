@@ -100,11 +100,11 @@ CHUNK_ENTITIES = 10_000
 # The most decompressed bytes handed to the workers and not yet written, bounding memory
 # (early entities are large: about 50 kB each in 20260928's first chunk)
 MAX_PENDING_BYTES = 4 * 1024**3
-# The split's share of that for each of its workers: a batch being written (about 130 MB on
-# average over a dump) and some of the next. Lines waiting beyond it hold memory and save no
-# time; at 170 MiB, 3 workers ran short (docs/journal/2026-12-22-split-account.md). Batches
-# of large entities pass it (400 MB and more): each worker still gets one, within the 4 GiB
-PENDING_BYTES_PER_WORKER = 216 * 1024**2
+# The split's share of that for each of its workers, so on fewer than 8 workers it holds less:
+# lines waiting past the workers' next batches take memory and save no time. A batch is about
+# 130 MB on average over a dump, and 400 MB and more of large entities: each worker still gets
+# one, within MAX_PENDING_BYTES (docs/journal/2026-12-22-split-account.md)
+PENDING_BYTES_PER_WORKER = 512 * 1024**2
 # The chunk files' zstd level, for the split's chunks and routing's parts: level 3 takes a
 # quarter of level 9's CPU time at 1.1x its size (on the dump's first chunk, 498 MB of JSON:
 # 1.4 s and 55 MB against 5.5 s and 50 MB; level 1: 0.9 s, 58 MB). Each chunk is written
@@ -900,9 +900,7 @@ def split(workers: int | None = None) -> None:
     numbering = _Numbering(sets)
     numbering.advance(done)
     census = _Census(done)
-    # Every CPU but one: the split waits on its workers, and the native decoder and this
-    # thread together leave them that much (docs/journal/2026-12-22-split-account.md)
-    workers = workers or max(1, (os.cpu_count() or 2) - 1)
+    workers = workers or max(1, (os.cpu_count() or 2) - 2)
     window = min(MAX_PENDING_BYTES, workers * PENDING_BYTES_PER_WORKER)
     writer_threads = _bound_writer_pool(workers)
     print(

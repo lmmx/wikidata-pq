@@ -10,7 +10,7 @@ by id, so the pools' threads are counted too), and the split's own marks. Settin
 
   HARNESS_MAX_PENDING_BYTES  the split's window of lines handed to the workers and not yet written
   HARNESS_SLOTS_PER_THREAD   Bz2Decoder's slots, a decoder thread (its default: 2)
-  HARNESS_WORKERS            split()'s parse workers (its default: CPUs - 2)
+  HARNESS_WORKERS            split()'s parse workers (default: its own)
 """
 import json, os, resource, sys, threading, time
 from time import perf_counter as now, thread_time as cpu

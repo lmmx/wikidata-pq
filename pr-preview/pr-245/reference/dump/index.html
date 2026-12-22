@@ -1475,7 +1475,7 @@ batches of <code>CHUNK_ENTITIES</code> (10,000, the size of the philippesaade fi
 batch to a process pool that writes <code>chunk_{N}.parquet</code> (zstd level 9, about the size of the
 bz2). It has a worker for every CPU but one, and at most <code>PENDING_BYTES_PER_WORKER</code> (216 MiB)
 of decompressed lines a worker, and <code>MAX_PENDING_BYTES</code> (4 GiB) in all, are held for them,
-which bounds memory. Each finished chunk appends its manifest line; a rerun skips the chunks
+which bounds memory; batches of large entities may pass the first, up to one a worker. Each finished chunk appends its manifest line; a rerun skips the chunks
 already in the manifest, and <code>split.done</code> marks the end.</p>
 <p>Each entity becomes a row with the columns the process step reads (<code>entity_row</code>):</p>
 <table>

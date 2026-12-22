@@ -102,7 +102,8 @@ CHUNK_ENTITIES = 10_000
 MAX_PENDING_BYTES = 4 * 1024**3
 # The split's share of that for each of its workers: a batch being written (about 130 MB on
 # average over a dump) and some of the next. Lines waiting beyond it hold memory and save no
-# time; at 170 MiB, 3 workers ran short (docs/journal/2026-12-22-split-account.md)
+# time; at 170 MiB, 3 workers ran short (docs/journal/2026-12-22-split-account.md). Batches
+# of large entities pass it (400 MB and more): each worker still gets one, within the 4 GiB
 PENDING_BYTES_PER_WORKER = 216 * 1024**2
 # The chunk files' zstd level, for the split's chunks and routing's parts: level 3 takes a
 # quarter of level 9's CPU time at 1.1x its size (on the dump's first chunk, 498 MB of JSON:
@@ -949,7 +950,9 @@ def split(workers: int | None = None) -> None:
                     continue
                 entities += len(batch)
                 if index not in done:
-                    while pending and pending_bytes + batch_bytes > window:
+                    while pending and pending_bytes + batch_bytes > (
+                        window if len(pending) >= workers else MAX_PENDING_BYTES
+                    ):
                         collect(block=True)
                     pending[pool.submit(write_chunk, index, batch, *sets.values())] = batch_bytes
                     pending_bytes += batch_bytes

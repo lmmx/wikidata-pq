@@ -8,15 +8,17 @@
 - **The split waits on its parse/write workers.** Both are busy about 99% of the steady window, under either decoder, while 2.7 to 3.2 of the 4 cores are in use.
 - **More decoder slots, or fewer decoder threads, gain nothing clear.**
 - **A third parse worker with a smaller pending window passes the registered gates:** wall 0.757 [0.712, 0.804], CPU 0.984, peak anonymous memory 1.038. **CI then rejected it** (#245): no wall gain there, and more CPU and memory. See [the third worker on CI](#the-third-worker-rejected-on-ci-245).
-- **A smaller pending window alone, with today's two workers, more than halves the split's peak memory here** (5.9 → 2.8 GB) at the same wall and CPU. See [the window alone](#the-window-alone).
+- **A smaller pending window alone, with today's two workers, more than halves the split's peak memory here** (5.9 → 2.8 GB), with no statistically resolved change in wall or CPU. **Merged as a memory-use improvement** (#246), not a throughput one. See [the window alone](#the-window-alone-merged-246).
 - **While the dump is still downloading, the gain is capped by the download.**
+
+**The investigation is closed** (2026-12-23). It leaves the split's worker counts and decoder settings as they were, a newer decoder that costs less CPU, and a smaller pending window. No change to the split's throughput is shown on CI.
 
 ## Method
 
 - **Machine:** a 4-core container, one thread a core. Not the workstation; nothing was queued there. Local figures are indicative, and CI is the authority.
 - **Corpus:** 598,475,436 bytes of the 20261214 dump, 24 windows of 25 MB spread across it, made by `bench/full/splice.py`. 21,410 of its blocks are the dump's own, bit for bit, and 86 at the windows' edges are re-encoded. It decodes to 11.07 GB. Its ranges and sha256 are in `2026-12-22-split-account/corpus.json`.
 - **Runs:** each is the real `dump.split()` in a fresh process and directory, in balanced order (`scripts/split_account/driver.py`). For the account and the sweeps nothing under `src/` was changed: the harness wraps the stages and sets the worker count, slots and window from outside.
-- **Parity:** every run's 1,963 files (chunks, built tables, manifests) are hashed. All runs, in all sets, gave the same digest.
+- **Parity:** every run's 1,963 files (chunks, built tables, manifests) are hashed. All runs of a corpus, in all sets, gave the same digest.
 - **Backpressure:** the main workload holds the pending window to 1 GiB, so that 11 GB of JSON fills it as a release's 1 TB fills the shipped 4 GiB. The shipped window is measured too.
 - **Intervals:** 95%, on the log ratio paired by round. Four rounds make wide ones. The sweeps' many comparisons are not adjusted for, so they only choose.
 
@@ -132,7 +134,7 @@ CI's full tier on it, 3 rounds:
 
 Nothing improves beyond noise, so it is rejected. The likely reason is the runners' 2 cores of 2 threads: the third worker shares a core where here it had an idle one. That is inferred, not tested. On a machine with 4 or more physical cores the worker may well be worth having, and the bench can't confirm it.
 
-## The window alone
+## The window alone, merged (#246)
 
 The controls of both confirmations had 2 workers use half the memory with 1 GiB that they do with the shipped 4 GiB, at the same wall. So a new candidate was fixed on #97 before its runs ([the comment](https://github.com/lmmx/wikidata-pq/issues/97#issuecomment-7970417107)): the workers unchanged, a window of 512 MiB a worker, at most 4 GiB, and always a batch for each worker. That is 1 GiB on 4 CPUs, and today's window from 10 CPUs (8 workers) up.
 
@@ -145,12 +147,30 @@ The change itself over the shipped split, 6 fresh rounds each:
 
 - **Every gate is met:** memory at least 5% lower on the 598 MB corpus, wall and CPU no more than 2% higher on either by their estimates, identical files. The intervals still allow a wall up to 4.8% longer on the first.
 - **It saves memory, not time.** The lines past each worker's next batch only wait.
-- **CI can't show the saving.** Its 4 chunks are 1.3 GB of lines and never fill 4 GiB. It can show harm.
+- **CI can't show the saving.** Its 4 chunks are 1.3 GB of lines and cannot exercise the original 4 GiB limit. It can show harm.
+
+CI's full tier on `fa4f1b0`, 3 rounds, parity passed (with the misfit chunk and the new claims field):
+
+| figure | before → after | change |
+|---|---|---|
+| split wall | 5.53 → 5.36 s | within noise |
+| split CPU | 14.6 → 14.2 s | within noise |
+| split peak RSS | 2.96 → 2.96 GB | within noise |
+| split and both pipelines at once, wall | 9.91 → 9.94 s | within noise |
+| split and both pipelines at once, peak RSS | 3.36 → 3.38 GB | within noise |
+| release wall, modelled, 7 MB/s link | 10h12m02s → 10h11m55s | within noise |
+| release wall, modelled, 30 to 120 MB/s links | | −0.7% ±0.3% to −0.9% ±0.6% |
+| peak RSS, the process step finding a new claims field | 1.768 → 1.811 GB | +2.4% ±0.4% |
+
+The last two rows exclude zero, and neither is claimed as an effect: the table has dozens of rows, no measured split figure moved, and the process step doesn't use this window.
+
+**Decision (Louis, 2026-12-23): merged for its memory.** The case is the local figure, 5.9 → 2.8 GB on the 598 MB corpus, with no statistically resolved change in wall. No throughput improvement is claimed, and the worker counts stay as they are.
 
 ## Not shown
 
 - **Machines with more than 4 CPUs.** Both rules there are extrapolations. The window's is today's 4 GiB from 10 CPUs up.
 - **SMT.** CI's runners have 2 cores of 2 threads, and ask for 2 decoder threads.
+- **The window's saving with the pipeline alongside.** Measured only with the split alone.
 - **The pipeline alongside.** In an overlapped release the pipeline's workers share these cores, and a third parse worker may take time from them. CI's overlapped wall was the test, and #245 did not improve it.
 - **CI's split ETA** is its CPU over the cores, so it can't show a gain in wall.
 

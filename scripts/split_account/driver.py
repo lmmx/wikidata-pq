@@ -2,7 +2,8 @@
 each a fresh process in a fresh directory, the arms' order balanced over the rounds (rotated, and
 reversed every other cycle, so each arm runs in each position equally often).
 
-ARM is NAME[,ext=DIR][,VAR=VALUE...]: the wikidata_reshape build to import and the environment to set.
+ARM is NAME[,ext=DIR][,src=DIR][,VAR=VALUE...]: the wikidata_reshape build to import, the src/ to run in
+place of --src, and the environment to set.
 Every run's files (chunks, built tables, manifests; not the dump) are hashed and must match the first
 run's byte for byte. Each thread's CPU and run-queue wait are sampled from /proc/PID/task/*/schedstat
 every 0.1 s (the last sample of a thread that ends is kept), with the process's RssAnon.
@@ -28,7 +29,7 @@ arms = {}
 for spec in a.arms:
     name, *kv = spec.split(",")
     env = dict(x.split("=", 1) for x in kv)
-    arms[name] = (env.pop("ext", ""), env)
+    arms[name] = (env.pop("ext", ""), env.pop("src", a.src), env)
 
 
 def order(names, r):
@@ -80,7 +81,7 @@ first, bad = None, 0
 log = a.out / "runs.jsonl"
 for r in range(a.rounds):
     for pos, name in enumerate(order(list(arms), r)):
-        ext, extra = arms[name]
+        ext, src, extra = arms[name]
         work = a.out / "work"
         shutil.rmtree(work, ignore_errors=True)
         d = work / "releases" / a.release / "dump"
@@ -96,7 +97,7 @@ for r in range(a.rounds):
         env = {**os.environ, "WIKIDATA_RELEASE": a.release, **extra}
         with open(a.out / f"{name}-{r}.log", "w") as lf:
             t = time.time()
-            p = subprocess.Popen([sys.executable, str(Path(__file__).with_name("split_run.py")), str(a.src.resolve()),
+            p = subprocess.Popen([sys.executable, str(Path(__file__).with_name("split_run.py")), str(Path(src).resolve()),
                                   str(work.resolve()), *([str(Path(ext).resolve())] if ext else [])],
                                  stdout=lf, stderr=subprocess.STDOUT, env=env)
             if feeder:

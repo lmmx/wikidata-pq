@@ -54,9 +54,10 @@ times the bz2's size (156.6 GB against 103.5 GB for 20261020). The chunks and ma
 the same from either, so a split resumes from either. The split groups the entity lines into
 batches of `CHUNK_ENTITIES` (10,000, the size of the philippesaade files), and hands each
 batch to a process pool that writes `chunk_{N}.parquet` (zstd level 9, about the size of the
-bz2). At most `MAX_PENDING_BYTES` (4 GiB) of decompressed lines wait for the workers, which
-bounds memory. Each finished chunk appends its manifest line; a rerun skips the chunks
-already in the manifest, and `split.done` marks the end.
+bz2). At most `PENDING_BYTES_PER_WORKER` (512 MiB) of decompressed lines a worker, and
+`MAX_PENDING_BYTES` (4 GiB) in all, are held for the workers, which bounds memory; batches of
+large entities may pass the first, up to one a worker. Each finished chunk appends its manifest
+line; a rerun skips the chunks already in the manifest, and `split.done` marks the end.
 
 Each entity becomes a row with the columns the process step reads (`entity_row`):
 

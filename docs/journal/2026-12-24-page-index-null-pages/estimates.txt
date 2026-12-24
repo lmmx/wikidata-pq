@@ -1,0 +1,15 @@
+claims rows 5248105 row group 149634 row groups 36
+share of starting rows hit, any leaf: 0.0001901 (969 of 5098472)
+leaves with any hit 14 of 60
+[('qualifiers.value.datavalue.numeric-id', 421), ('qualifiers.value.datavalue.id', 399), ('qualifiers.value.datavalue.entity-type', 399), ('qualifiers.value.datavalue.datavalue__string', 127), ('references.snaks.value.datavalue.id', 103), ('references.snaks.value.datavalue.entity-type', 103), ('references.snaks.value.datavalue.numeric-id', 103), ('qualifiers.value.datavalue.precision.precision__integer', 49)]
+first hits [   238   7201 134288 134289 134290]
+scholar-claims rows 4903907 row group 85940 row groups 60
+share of starting rows hit, any leaf: 0.0001023 (493 of 4817968)
+leaves with any hit 3 of 60
+[('qualifiers.value.datavalue.id', 493), ('qualifiers.value.datavalue.entity-type', 493), ('qualifiers.value.datavalue.numeric-id', 493), ('references.hash', 0), ('references.snaks.key', 0), ('references.snaks.value.snaktype', 0), ('references.snaks.value.property', 0), ('references.snaks.value.hash', 0)]
+first hits [733894 740528 740605 740606 740607]
+wikidata-claims part-0-of-1.parquet pages 2963 distinct 2149 {0: (0, 0), 10: (2, 2), 30: (6, 6), 100: (24, 17), 300: (55, 35), 1000: (196, 108)}
+wikidata-scholar-claims part-0-of-1.parquet pages 3981 distinct 2596 {0: (0, 0), 10: (9, 2), 30: (11, 4), 100: (13, 6), 300: (37, 16), 1000: (219, 76)}
+same.py:
+{'only': 0, 'files': 3023, 'identical files': 0, 'chunks': 19362, 'chunks differing': 1, 'bytes A': 736792740, 'bytes B': 736932139}
+files 3023 differing in schema, row groups or statistics 0

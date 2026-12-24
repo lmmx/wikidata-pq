@@ -1,0 +1,32 @@
+pyarrow 27.0.0 400000 sum of values 79999800000
+pyarrow id filter + list [{'id': 250000, 'xs': [None, 250000], 'ys': [{'a': None}, {'a': 'v0250000'}]}]
+polars 2.2.0 1 [(250000, [None, 250000], [{'a': None}, {'a': 'v0250000'}])]
+duckdb 2.0.1 [(1,)]
+duckdb 2.0.1 [(250000, [None, 250000], [{'a': None}, {'a': 'v0250000'}])]
+duckdb 2.0.1 [(1,)]
+duckdb 2.0.1 [(1,)]
+datafusion 56.0.0 [{'c': 1}]
+datafusion 56.0.0 [{'c': 400000}]
+datafusion 56.0.0 [{'id': 250000, 'xs': [None, 250000], 'ys': [{'a': None}, {'a': 'v0250000'}]}]
+datafusion 56.0.0 [{'c': 1}]
+== parquet-java, written by 600
+parquet-java column index on   xs contains 250000: 0  ys.a contains: 0  id = 250000: 1
+parquet-java column index off  xs contains 250000: 1  ys.a contains: 1  id = 250000: 1
+hit-600-scholar-claims-740606.parquet Q42332 page index used: 0 rows
+hit-600-scholar-claims-740606.parquet Q42332 page index off: 1405 rows
+== parquet-java, written by 602
+parquet-java column index on   xs contains 250000: 1  ys.a contains: 1  id = 250000: 1
+parquet-java column index off  xs contains 250000: 1  ys.a contains: 1  id = 250000: 1
+hit-602-scholar-claims-740606.parquet Q42332 page index used: 1405 rows
+hit-602-scholar-claims-740606.parquet Q42332 page index off: 1405 rows
+== hit.py
+parquet-rs version 60.0.0 claims 238 wrong [] offset index only 15
+parquet-rs version 60.0.0 claims 7201 wrong [] offset index only 15
+parquet-rs version 60.0.0 claims 134289 wrong [('qualifiers.list.element.value.list.element.datavalue.precision.precision__integer', 0, 15715, 149634), ('qualifiers.list.element.value.list.element.datavalue.time', 0, 15715, 149634), ('qualifiers.list.element.value.list.element.datavalue.timezone', 0, 15715, 149634), ('qualifiers.list.element.value.list.element.datavalue.before', 0, 15715, 149634), ('qualifiers.list.element.value.list.element.datavalue.after', 0, 15715, 149634), ('qualifiers.list.element.value.list.element.datavalue.calendarmodel', 0, 15715, 149634)] offset index only 15
+parquet-rs version 60.0.0 scholar-claims 733894 wrong [('qualifiers.list.element.value.list.element.datavalue.id', 0, 1216, 85940), ('qualifiers.list.element.value.list.element.datavalue.entity-type', 0, 1216, 85940), ('qualifiers.list.element.value.list.element.datavalue.numeric-id', 0, 1216, 85940)] offset index only 25
+parquet-rs version 60.0.0 scholar-claims 740606 wrong [('qualifiers.list.element.value.list.element.datavalue.id', 0, 1421, 85940), ('qualifiers.list.element.value.list.element.datavalue.entity-type', 0, 1421, 85940), ('qualifiers.list.element.value.list.element.datavalue.numeric-id', 0, 1421, 85940)] offset index only 25
+parquet-rs version 60.2.0 claims 238 wrong [] offset index only 0
+parquet-rs version 60.2.0 claims 7201 wrong [] offset index only 0
+parquet-rs version 60.2.0 claims 134289 wrong [] offset index only 0
+parquet-rs version 60.2.0 scholar-claims 733894 wrong [] offset index only 0
+parquet-rs version 60.2.0 scholar-claims 740606 wrong [] offset index only 0

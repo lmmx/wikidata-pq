@@ -38,7 +38,7 @@ The reshape's worker CPU goes from 48.1 to 30.8 s. The workers are still busy 99
 - `scripts/test_repeats.py` is new. It makes chunks of repeated references and near copies (the same hash over another body, a body cut short), and of repeated descriptions, and compares them with the paths that decode every one. Two builds broken on purpose fail it: one comparing only a reference's first 50 bytes, one keeping cells of a line taken back out. A build with overflow checks and debug assertions passes.
 - `test_claims_from_line.py` (14,000 real lines, 20,000 mutated) and `test_reshape.py` pass. The mutated lines built, and those left to the text path, are as many as before.
 - `test_claims_build.py`, `test_split_bz2_decoder.py` (killed and rerun, corrupted dumps), `test_split_follow.py`, `test_split_errors.py` and `test_split_census.py` pass.
-- `test_split_claims.py` passes up to its first interrupted run, then stops on an error of its own (`'pyarrow.lib.Schema' object has no attribute 'name'`). It does the same on the reshape before this change, so its interrupted runs are not evidence here.
+- `test_split_claims.py` stops in its first interrupted run on an error of its own, on the split before this change too: its crash hook takes `write_built`'s path for its last argument. With the hook repaired (a commit of the claims encoder's branch, not here), it passes, its interrupted runs included.
 
 ## Tried and not kept
 

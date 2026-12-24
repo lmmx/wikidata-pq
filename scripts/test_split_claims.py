@@ -47,7 +47,7 @@ if crash == "after_claims":
     for name in ("write_claims", "write_built"):
         def write_then_crash(*args, write=getattr(claims_build, name)):
             why = write(*args)
-            if args[-1].name == "chunk_1.parquet":
+            if any(isinstance(a, dump.Path) and a.name == "chunk_1.parquet" for a in args):
                 os._exit(3)
             return why
         setattr(claims_build, name, write_then_crash)

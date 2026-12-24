@@ -1,0 +1,26 @@
+permutans__wikidata-scholar-claims/build-20261214/all/chunks-00000-00081.parquet: row group 62, references.list.element.snaks.list.element.value.list.element.datavalue.id, page 0: marked null, holds 1 values (18 entries, 17 nulls, rows 0 to 16)
+permutans__wikidata-scholar-claims/build-20261214/all/chunks-00000-00081.parquet: row group 62, references.list.element.snaks.list.element.value.list.element.datavalue.precision.precision__integer, page 0: marked null, holds 1 values (18 entries, 17 nulls, rows 0 to 16)
+permutans__wikidata-scholar-claims/build-20261214/all/chunks-00000-00081.parquet: row group 62, references.list.element.snaks.list.element.value.list.element.datavalue.time, page 0: marked null, holds 1 values (18 entries, 17 nulls, rows 0 to 16)
+permutans__wikidata-scholar-claims/build-20261214/all/chunks-00000-00081.parquet: row group 62, references.list.element.snaks.list.element.value.list.element.datavalue.timezone, page 0: marked null, holds 1 values (18 entries, 17 nulls, rows 0 to 16)
+permutans__wikidata-scholar-claims/build-20261214/all/chunks-00000-00081.parquet: row group 62, references.list.element.snaks.list.element.value.list.element.datavalue.before, page 0: marked null, holds 1 values (18 entries, 17 nulls, rows 0 to 16)
+permutans__wikidata-scholar-claims/build-20261214/all/chunks-00000-00081.parquet: row group 62, references.list.element.snaks.list.element.value.list.element.datavalue.after, page 0: marked null, holds 1 values (18 entries, 17 nulls, rows 0 to 16)
+permutans__wikidata-scholar-claims/build-20261214/all/chunks-00000-00081.parquet: row group 62, references.list.element.snaks.list.element.value.list.element.datavalue.calendarmodel, page 0: marked null, holds 1 values (18 entries, 17 nulls, rows 0 to 16)
+permutans__wikidata-scholar-claims/build-20261214/all/chunks-00000-00081.parquet: row group 62, references.list.element.snaks.list.element.value.list.element.datavalue.entity-type, page 0: marked null, holds 1 values (18 entries, 17 nulls, rows 0 to 16)
+permutans__wikidata-scholar-claims/build-20261214/all/chunks-00000-00081.parquet: row group 62, references.list.element.snaks.list.element.value.list.element.datavalue.numeric-id, page 0: marked null, holds 1 values (18 entries, 17 nulls, rows 0 to 16)
+files                               2,289
+files_unread                            0
+rows                           40,358,812
+row_groups                          2,727
+chunks                             25,924
+chunks_under_lists                 11,669
+chunks_no_page_index                7,771
+chunks_offset_index_only            3,774
+pages                              14,620
+pages_under_lists                   7,290
+pages_marked_null                   1,503
+pages_decoded                       1,503
+pages_wrong                             9
+pages_unknown                           0
+written by wikidata-reshape 0.1.0 (fused partition writer): 2,285 files
+written by parquet-rs version 60.0.0: 2 files
+written by Polars (python) version 2.0.0 (build 22a147de3d2bb2e44b97338a2510816c7105c9f2): 2 files

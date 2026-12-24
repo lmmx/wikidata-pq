@@ -33,9 +33,22 @@ All in `reshape/src/`:
 
 Finding repeated references is as it was. A repeat's snaks are now indices, not copied cells. Fitting each chunk's saving to its counts of snaks attributes all of it to snaks decoded once and none to repeats. The fit is rough (11 chunks, R² 0.7), so this says only that repeats are not the main part.
 
+## On its own
+
+The runs above are over the claims' shared levels, which master does not have yet. On master (04ee65e) alone, against it, paired, 95% intervals:
+
+| corpus | CPUs | rounds | wall | CPU | peak RssAnon |
+|---|---|---|---|---|---|
+| 598 MB | 4 | 5 | 0.934 [0.831, 1.049] | 0.951 [0.846, 1.070] | 1.006 [0.982, 1.031] |
+| 598 MB | 2 | 4 | 0.960 [0.797, 1.157] | 0.959 [0.800, 1.150] | 0.992 [0.958, 1.027] |
+| large entities | 4 | 6 | 0.919 [0.837, 1.008] | 0.921 [0.852, 0.995] | 0.950 [0.934, 0.967] |
+| large entities | 2 | 6 | **0.910** [0.834, 0.993] | 0.910 [0.831, 0.996] | 0.908 [0.886, 0.931] |
+
+Only the last wall interval excludes no change. The host was noisy, so the others do not rule a gain out. The files were the same in every run.
+
 ## With the other changes in progress
 
-Measured since with three unmerged changes to the split (the shared levels, a batch's references held once, and lines cut and term tables built in the scan), this one's part of the four is:
+Measured since with three other changes to the split ([lines cut and term tables built in the scan](2026-12-24-split-lines-and-terms.md), and two not merged yet: the shared levels, and a batch's references held once), this one's part of the four is:
 
 | corpus | CPUs | rounds | wall | peak RssAnon |
 |---|---|---|---|---|

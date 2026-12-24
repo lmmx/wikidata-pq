@@ -165,6 +165,60 @@ impl Bits {
         self.len += 1;
     }
 
+    /// `n` bits (at most 57) from `from` on, all written, as the low bits of a word
+    #[inline]
+    fn window(&self, from: usize, n: usize) -> u64 {
+        debug_assert!(n <= 57 && from + n <= self.len);
+        let at = from / 8;
+        let word = match self.bytes.get(at..at + 8) {
+            Some(b) => u64::from_le_bytes(b.try_into().unwrap()),
+            None => {
+                let mut b = [0; 8];
+                let tail = &self.bytes[at.min(self.bytes.len())..];
+                b[..tail.len()].copy_from_slice(tail);
+                u64::from_le_bytes(b)
+            }
+        };
+        (word >> (from % 8)) & ((1u64 << n) - 1)
+    }
+
+    /// Whether the `n` bits from `from` on are all nulls
+    #[inline]
+    fn all_null(&self, from: usize, n: usize) -> bool {
+        let mut i = 0;
+        while i < n {
+            let k = (n - i).min(57);
+            if self.window(from + i, k) != 0 {
+                return false;
+            }
+            i += k;
+        }
+        true
+    }
+
+    /// The `n` bits from `from` on, again (no nulls owed)
+    #[inline]
+    fn repeat(&mut self, from: usize, n: usize) {
+        let mut i = 0;
+        while i < n {
+            // (at most 57 bits after at most 7 in the last byte: a word holds them)
+            let k = (n - i).min(57);
+            let w = self.window(from + i, k);
+            let used = self.len % 8;
+            let bits = (w << used).to_le_bytes();
+            let mut rest = 0;
+            if used != 0 {
+                *self.bytes.last_mut().unwrap() |= bits[0];
+                rest = 1;
+            }
+            self.len += k;
+            let more = self.len.div_ceil(8) - self.bytes.len();
+            self.bytes.extend_from_slice(&bits[rest..rest + more]);
+            self.nulls += k - w.count_ones() as usize;
+            i += k;
+        }
+    }
+
     /// `n` nulls at once
     #[inline]
     fn push_nulls(&mut self, n: usize) {
@@ -244,6 +298,58 @@ impl Col {
         }
     }
 
+    /// An empty column of the same plan as this one, with room for what this one holds: a
+    /// batch's columns end up much the size of the batch's before, so are not regrown
+    fn empty_like(&self) -> Col {
+        fn bits(v: &Bits) -> Bits {
+            Bits {
+                bytes: Vec::with_capacity(v.bytes.len()),
+                ..Bits::default()
+            }
+        }
+        fn starts(o: &[i64]) -> Vec<i64> {
+            let mut starts = Vec::with_capacity(o.len());
+            starts.push(0);
+            starts
+        }
+        match self {
+            Col::Str { valid, offsets, data } => Col::Str {
+                valid: bits(valid),
+                offsets: starts(offsets),
+                data: Vec::with_capacity(data.len()),
+            },
+            Col::Int { valid, values } => Col::Int {
+                valid: bits(valid),
+                values: Vec::with_capacity(values.len()),
+            },
+            Col::Float { valid, values } => Col::Float {
+                valid: bits(valid),
+                values: Vec::with_capacity(values.len()),
+            },
+            Col::Null(_) => Col::Null(0),
+            Col::Struct { valid, children } => Col::Struct {
+                valid: bits(valid),
+                children: children.iter().map(Col::empty_like).collect(),
+            },
+            Col::List { valid, offsets, items } => Col::List {
+                valid: bits(valid),
+                offsets: starts(offsets),
+                items: Box::new(items.empty_like()),
+            },
+            Col::Map {
+                valid,
+                offsets,
+                keys,
+                values,
+            } => Col::Map {
+                valid: bits(valid),
+                offsets: starts(offsets),
+                keys: Box::new(keys.empty_like()),
+                values: Box::new(values.empty_like()),
+            },
+        }
+    }
+
     /// A null (a struct's children each take one, as genson pads them). It is only
     /// counted here (the column's `lag`), and written with the nulls after it when the
     /// column next takes a value or is exported (see settle): a record's absent fields,
@@ -312,6 +418,81 @@ impl Col {
                     valid.push_nulls(n);
                     children.iter_mut().for_each(|c| c.owe(n));
                 }
+            }
+        }
+    }
+
+    /// Its rows from `from` on, `n` of them, again after its last: what decoding their text
+    /// again would add (see P::repeated). Rows all null are owed, as null() owes them
+    fn repeat(&mut self, from: usize, n: usize) {
+        if n == 0 {
+            return;
+        }
+        /// Offsets `from..=from + n`'s lengths again after the last; the items they span
+        #[inline]
+        fn again(offsets: &mut Vec<i64>, from: usize, n: usize) -> (usize, usize) {
+            let (a, b) = (offsets[from], offsets[from + n]);
+            let shift = offsets.last().unwrap() - a;
+            offsets.reserve(n);
+            for i in from + 1..=from + n {
+                offsets.push(offsets[i] + shift);
+            }
+            (a as usize, b as usize)
+        }
+        match self {
+            Col::Null(m) => {
+                *m += n;
+                return;
+            }
+            Col::Str { valid, .. }
+            | Col::Int { valid, .. }
+            | Col::Float { valid, .. }
+            | Col::Struct { valid, .. }
+            | Col::List { valid, .. }
+            | Col::Map { valid, .. } => {
+                // (the rows from valid.len on are those owed: null)
+                let written = valid.len.saturating_sub(from).min(n);
+                if written == 0 || valid.all_null(from, written) {
+                    valid.lag += n;
+                    return;
+                }
+            }
+        }
+        self.settle();
+        match self {
+            Col::Null(_) => {}
+            Col::Str { valid, offsets, data } => {
+                valid.repeat(from, n);
+                let (a, b) = again(offsets, from, n);
+                data.extend_from_within(a..b);
+            }
+            Col::Int { valid, values } => {
+                valid.repeat(from, n);
+                values.extend_from_within(from..from + n);
+            }
+            Col::Float { valid, values } => {
+                valid.repeat(from, n);
+                values.extend_from_within(from..from + n);
+            }
+            Col::Struct { valid, children } => {
+                valid.repeat(from, n);
+                children.iter_mut().for_each(|c| c.repeat(from, n));
+            }
+            Col::List { valid, offsets, items } => {
+                valid.repeat(from, n);
+                let (a, b) = again(offsets, from, n);
+                items.repeat(a, b - a);
+            }
+            Col::Map {
+                valid,
+                offsets,
+                keys,
+                values,
+            } => {
+                valid.repeat(from, n);
+                let (a, b) = again(offsets, from, n);
+                keys.repeat(a, b - a);
+                values.repeat(a, b - a);
             }
         }
     }
@@ -476,6 +657,70 @@ struct P<'a> {
     scratch: Vec<u8>,
     /// Where each mainsnak's P31 value id the routing regex would take is (see raw_snak)
     matches: Vec<(usize, usize)>,
+    /// The references decoded so far in this line (raw_reference)
+    refs: Refs,
+}
+
+/// The references an entity's claims have given so far, to find one given again. Most are:
+/// an entity's statements mostly cite the same few sources, each written out in full every
+/// time (over a dump, about 5 references in 6 and 4 bytes in 10 of the JSON are such
+/// repeats). Each is where its text is in the line, and its row in the references' column.
+/// One slot a hash of 8 bytes of the text (of the reference's own hash, as the dump writes
+/// it): a slot taken over only means a repeat decoded again, and a reference is taken as a
+/// repeat only if its whole text is the same.
+#[derive(Default)]
+struct Refs {
+    slots: Vec<RefSlot>,
+    /// The entity's number: a slot of another's is empty
+    entity: u32,
+}
+
+#[derive(Clone, Copy, Default)]
+struct RefSlot {
+    entity: u32,
+    start: u32,
+    len: u32,
+    row: usize,
+}
+
+const REF_SLOT_BITS: u32 = 9;
+
+impl Refs {
+    /// Every slot emptied, for the next entity
+    fn next(&mut self) {
+        self.entity = self.entity.wrapping_add(1);
+        if self.slots.is_empty() || self.entity == 0 {
+            self.slots.clear();
+            self.slots.resize(1 << REF_SLOT_BITS, RefSlot::default());
+            self.entity = 1;
+        }
+    }
+
+    /// The slot of the reference at b[at..] (`{"hash":"`, then its hash), if it is long enough
+    #[inline]
+    fn slot(b: &[u8], at: usize) -> Option<usize> {
+        let k = u64::from_le_bytes(b.get(at + 9..at + 17)?.try_into().unwrap());
+        Some((k.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> (64 - REF_SLOT_BITS)) as usize)
+    }
+
+    /// The length and the row of a reference given before with the text at b[at..]
+    #[inline]
+    fn find(&self, slot: usize, b: &[u8], at: usize) -> Option<(usize, usize)> {
+        let s = self.slots.get(slot)?;
+        let (start, len) = (s.start as usize, s.len as usize);
+        // (the text of a whole object, so no longer one begins with it)
+        (s.entity == self.entity && b.get(at..at + len)? == &b[start..start + len]).then_some((len, s.row))
+    }
+
+    #[inline]
+    fn keep(&mut self, slot: usize, start: usize, end: usize, row: usize) {
+        let entity = self.entity;
+        if let (Some(s), Ok(start), Ok(len)) =
+            (self.slots.get_mut(slot), u32::try_from(start), u32::try_from(end - start))
+        {
+            *s = RefSlot { entity, start, len, row };
+        }
+    }
 }
 
 impl<'a> P<'a> {
@@ -487,6 +732,7 @@ impl<'a> P<'a> {
             rewrites: 0,
             scratch: Vec::new(),
             matches: Vec::new(),
+            refs: Refs::default(),
         }
     }
 }
@@ -541,9 +787,9 @@ impl<'a> P<'a> {
     fn string_into(&mut self, out: &mut Vec<u8>) -> M {
         self.eat(b'"')?;
         loop {
-            let k = memchr2(b'"', b'\\', &self.b[self.i..]).ok_or(Misfit("truncated"))?;
-            out.extend_from_slice(&self.b[self.i..self.i + k]);
-            self.i += k;
+            let end = crate::find_end(self.b, self.i).ok_or(Misfit("truncated"))?;
+            out.extend_from_slice(&self.b[self.i..end]);
+            self.i = end;
             if self.b[self.i] == b'"' {
                 self.i += 1;
                 return Ok(());
@@ -619,14 +865,30 @@ impl<'a> P<'a> {
     /// An object key (one holding an escape is a misfit): its text
     fn key(&mut self) -> M<&'a [u8]> {
         self.eat(b'"')?;
-        let k = memchr2(b'"', b'\\', &self.b[self.i..]).ok_or(Misfit("truncated"))?;
-        if self.b[self.i + k] == b'\\' {
+        let end = crate::find_end(self.b, self.i).ok_or(Misfit("truncated"))?;
+        if self.b[end] == b'\\' {
             return Err(Misfit("a key holding an escape"));
         }
-        let key = &self.b[self.i..self.i + k];
-        self.i += k + 1;
+        let key = &self.b[self.i..end];
+        self.i = end + 1;
         self.eat(b':')?;
         Ok(key)
+    }
+    /// The field of `fields` whose key is here, its key passed: `next` the likeliest, its
+    /// name looked for in place before the key is read
+    #[inline]
+    fn field(&mut self, fields: &[Field], next: usize) -> M<usize> {
+        if let Some(f) = fields.get(next) {
+            let (name, b) = (f.name.as_bytes(), &self.b[self.i..]);
+            let n = name.len();
+            if b.len() > n + 2 && b[0] == b'"' && &b[1..1 + n] == name && b[1 + n] == b'"' && b[2 + n] == b':' {
+                // (a plan's names hold no quote or escape: the key is the name)
+                self.i += n + 3;
+                return Ok(next);
+            }
+        }
+        let k = self.key()?;
+        field_index(fields, k, next)
     }
     /// Past `open`; true if the container is empty (and past its close)
     fn open(&mut self, open: u8, close: u8) -> M<bool> {
@@ -801,15 +1063,7 @@ impl<'a> P<'a> {
         let mut seen: u64 = 0;
         let mut next = 0;
         loop {
-            let k = self.key()?;
-            let j = if fields.get(next).is_some_and(|f| f.name.as_bytes() == k) {
-                next
-            } else {
-                fields
-                    .iter()
-                    .position(|f| f.name.as_bytes() == k)
-                    .ok_or(Misfit("a member with no field"))?
-            };
+            let j = self.field(fields, next)?;
             if seen & (1 << j) != 0 {
                 return Err(Misfit("a repeated key"));
             }
@@ -1180,14 +1434,13 @@ impl<'a> P<'a> {
         }
         let (mut seen, mut next, mut mainsnak) = (0u64, 0, false);
         loop {
-            let k = self.key()?;
-            let j = field_index(fields, k, next)?;
+            let j = self.field(fields, next)?;
             if seen & (1 << j) != 0 {
                 return Err(Misfit("a repeated key"));
             }
             seen |= 1 << j;
             let (f, c) = (&fields[j].node, &mut children[j]);
-            match k {
+            match fields[j].name.as_bytes() {
                 b"mainsnak" => {
                     if self.peek()? != b'{' {
                         return Err(Misfit("raw: a mainsnak that is not an object"));
@@ -1318,8 +1571,26 @@ impl<'a> P<'a> {
         Ok(())
     }
 
-    /// A reference: its snaks reshaped, `"snaks":{}` if it has none
+    /// A reference: its rows again if the entity gave the same text before (Refs), else
+    /// decoded. What a decode adds is a function of the text alone, so the rows are the same.
+    /// (A decode's other effects, `rewrites` and `matches`, are read only for mainsnaks.)
     fn raw_reference(&mut self, node: &Node, col: &mut Col) -> M {
+        let (start, row) = (self.i, col.len());
+        let Some(slot) = Refs::slot(self.b, start) else {
+            return self.new_reference(node, col);
+        };
+        if let Some((len, from)) = self.refs.find(slot, self.b, start) {
+            col.repeat(from, 1);
+            self.i += len;
+            return Ok(());
+        }
+        self.new_reference(node, col)?;
+        self.refs.keep(slot, start, self.i, row);
+        Ok(())
+    }
+
+    /// A reference decoded: its snaks reshaped, `"snaks":{}` if it has none
+    fn new_reference(&mut self, node: &Node, col: &mut Col) -> M {
         if self.peek()? != b'{' {
             return Err(Misfit("raw: a reference that is not an object"));
         }
@@ -1331,13 +1602,12 @@ impl<'a> P<'a> {
         self.eat(b'{')?;
         let (mut seen, mut next, mut snaks) = (0u64, 0, false);
         loop {
-            let k = self.key()?;
-            let j = field_index(fields, k, next)?;
+            let j = self.field(fields, next)?;
             if seen & (1 << j) != 0 {
                 return Err(Misfit("a repeated key"));
             }
             seen |= 1 << j;
-            if k == b"snaks" {
+            if fields[j].name == "snaks" {
                 snaks = true;
                 self.raw_map(&fields[j].node, &mut children[j], Item::Snak)?;
             } else {
@@ -1548,13 +1818,12 @@ pub(crate) struct RawBuild {
     done: [Vec<Col>; 2],
     bytes: [usize; 2],
     batch_bytes: usize,
-    /// The set of the row before (a row is built there, and moved if its set is the other)
-    last: usize,
     /// Each row's set
     pub(crate) flags: Vec<u8>,
     /// Why the chunk takes the text path
     pub(crate) misfit: Option<&'static str>,
     scratch: Vec<u8>,
+    refs: Refs,
 }
 
 impl RawBuild {
@@ -1567,17 +1836,36 @@ impl RawBuild {
             done: [Vec::new(), Vec::new()],
             bytes: [0, 0],
             batch_bytes: batch_bytes.max(1),
-            last: 0,
             flags: Vec::new(),
             misfit: None,
             scratch: Vec::new(),
+            refs: Refs::default(),
         }
+    }
+
+    /// The set the row whose claims are at b[at..] will most likely be in: its first P31
+    /// statement's value, where the dump writes it as usual. Only where the row is built
+    /// first: the scan itself finds its set, and a row guessed wrong is moved (place)
+    fn guess(&self, b: &[u8], at: usize) -> usize {
+        const P31: &[u8] = b"\"P31\":[{\"mainsnak\":{\"snaktype\":\"value\",\"property\":\"P31\",\"";
+        const VALUE: &[u8] = b"datavalue\":{\"value\":";
+        let Some(p) = memchr::memmem::find(&b[at..], P31) else {
+            return 0;
+        };
+        // (a hash comes between in some statements)
+        let rest = &b[at + p + P31.len()..];
+        let rest = &rest[..rest.len().min(256)];
+        let Some(v) = memchr::memmem::find(rest, VALUE) else {
+            return 0;
+        };
+        let from = v + VALUE.len();
+        item_id(&rest[from..], from).is_some_and(|(s, e)| self.scholarly.contains(&rest[s..e])) as usize
     }
 
     /// The row's claims, the value at b[at..]: built, its set found; where the value
     /// ends, or None (and `misfit` says why) if the chunk takes the text path
     pub(crate) fn row(&mut self, b: &[u8], at: usize) -> Option<usize> {
-        let set = self.last;
+        let set = self.guess(b, at);
         let start = self.sets[set].len();
         let mut p = P {
             b,
@@ -1586,20 +1874,23 @@ impl RawBuild {
             rewrites: 0,
             scratch: std::mem::take(&mut self.scratch),
             matches: Vec::new(),
+            refs: std::mem::take(&mut self.refs),
         };
+        p.refs.next();
         if let Err(Misfit(why)) = p.raw_map(&self.plan, &mut self.sets[set], Item::Statement) {
             self.misfit = Some(why);
             return None;
         }
         let scholarly = p.matches.iter().any(|&(s, e)| self.scholarly.contains(&b[s..e]));
         self.scratch = p.scratch;
+        self.refs = p.refs;
         self.place(set, start, scholarly as usize, p.i - at);
         Some(p.i)
     }
 
     /// A row without claims: `{}`, as the reshape writes it, in the main set
     pub(crate) fn no_claims(&mut self) {
-        let set = self.last;
+        let set = 0;
         let start = self.sets[set].len();
         if let Err(Misfit(why)) = P::lit(&self.plan, &mut self.sets[set], b"{}") {
             self.misfit = Some(why);
@@ -1617,11 +1908,11 @@ impl RawBuild {
             self.sets[want].settle_all();
             self.sets[want].append(row);
         }
-        self.last = want;
         self.flags.push(want as u8);
         self.bytes[want] += bytes;
         if self.bytes[want] >= self.batch_bytes {
-            let full = std::mem::replace(&mut self.sets[want], Col::new(&self.plan.kind));
+            let room = self.sets[want].empty_like();
+            let full = std::mem::replace(&mut self.sets[want], room);
             self.done[want].push(full);
             self.bytes[want] = 0;
         }

@@ -17,7 +17,8 @@ use pyo3::ffi;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use rayon::prelude::*;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
+use std::hash::BuildHasherDefault;
 use std::os::raw::c_int;
 
 mod claims;
@@ -161,7 +162,7 @@ fn write_number(out: &mut Vec<u8>, raw: &[u8]) -> R {
 /// so their first 16-byte blocks are looked at here (SSE2, which every x86-64 has),
 /// before memchr2's search (whose call costs more than a short string's scan)
 #[inline(always)]
-fn find_end(b: &[u8], from: usize) -> Option<usize> {
+pub(crate) fn find_end(b: &[u8], from: usize) -> Option<usize> {
     #[cfg(target_arch = "x86_64")]
     {
         use std::arch::x86_64::*;
@@ -712,6 +713,75 @@ fn terms(
     })
 }
 
+/// The descriptions cells a chunk's lines have given so far, to find one given again: many
+/// entities have the very same descriptions, in every language they have (a scholarly
+/// article's by its date, a category's, a template's). By a hash of the text (see
+/// `cell_hash`): the text, where the cell written from it is in the column, and its
+/// mismatched terms.
+#[derive(Default)]
+struct Cells<'a>(HashMap<u64, Cell<'a>, BuildHasherDefault<fuse::terms::Fx>>);
+
+struct Cell<'a> {
+    text: &'a [u8],
+    out: std::ops::Range<usize>,
+    mismatched: u64,
+}
+
+/// A hash of the descriptions at b[at..], from 8 bytes of every 32 of them, up to what
+/// looks like their end: the next field's key, as the dump orders them. None if it is not
+/// there, or they are short. Only a guide to `Cells`: a cell is taken as given before if its
+/// whole text is the same
+fn cell_hash(b: &[u8], at: usize) -> Option<u64> {
+    if b.get(at) != Some(&b'{') {
+        return None;
+    }
+    let end = memchr::memmem::find(&b[at..], b"},\"aliases\":")?;
+    let text = &b[at..at + end];
+    if text.len() < 64 {
+        return None;
+    }
+    let mut h = text.len() as u64;
+    let last = &text[text.len() - 32..];
+    for c in text.chunks_exact(32).chain([last]) {
+        let w = u64::from_le_bytes(c[24..].try_into().unwrap());
+        h = (h.rotate_left(5) ^ w).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    }
+    Some(h ^ (h >> 32))
+}
+
+/// `terms`, for the descriptions: a cell whose text an earlier line gave is copied from the
+/// column, not scanned again (what the scan writes and counts is a function of the text)
+fn descriptions<'a>(
+    p: &mut Line<'a>,
+    out: &mut Vec<u8>,
+    run: &mut usize,
+    sc: &mut Scratch,
+    mismatched: &mut u64,
+    cells: &mut Cells<'a>,
+) -> R {
+    let (b, at) = (p.b, p.i);
+    let Some(hash) = cell_hash(b, at) else {
+        return terms(p, out, run, sc, mismatched);
+    };
+    if let Some(cell) = cells.0.get(&hash) {
+        // (a whole object's text, so no longer one begins with it)
+        if b[at..].starts_with(cell.text) {
+            out.extend_from_within(cell.out.clone());
+            *mismatched += cell.mismatched;
+            p.i = at + cell.text.len();
+            *run = p.i;
+            return Ok(());
+        }
+    }
+    let (start, mut own) = (out.len(), 0);
+    terms(p, out, run, sc, &mut own)?;
+    p.flush(out, run, p.i);
+    *mismatched += own;
+    let cell = Cell { text: &b[at..p.i], out: start..out.len(), mismatched: own };
+    cells.0.insert(hash, cell);
+    Ok(())
+}
+
 /// dump._alias_terms: {lang: [{language, value}]} as {lang: [value]}
 fn alias_terms(
     p: &mut Line,
@@ -817,20 +887,25 @@ fn part(k: &[u8]) -> usize {
 
 /// The line's row into `cols`; its claims, with `built`, built from the line into it (and
 /// none written to the claims column) rather than written as text (see claims_arrow.rs)
-fn entity_row(
-    line: &[u8],
+fn entity_row<'a>(
+    line: &'a [u8],
     cols: &mut Columns,
     stats: &mut Stats,
     sc: &mut Scratch,
+    cells: &mut Cells<'a>,
     mut built: Option<&mut claims_arrow::RawBuild>,
 ) -> R {
-    // A byte below 0x20 is whitespace between tokens (the dumps have none) or a control
+    // The dumps are ASCII, with no byte below 0x20 (as an i8, neither is any byte past
+    // ASCII): one pass finds both. Otherwise,
+    // a byte below 0x20 is whitespace between tokens (the dumps have none) or a control
     // character in a string (which orjson refuses): either is left to dump.entity_row
-    if line.iter().fold(false, |any, &c| any | (c < 0x20)) {
-        return Err(Fallback);
-    }
-    if simdutf8::basic::from_utf8(line).is_err() {
-        return Err(Fallback); // orjson refuses it
+    if line.iter().fold(false, |any, &c| any | ((c as i8) < 0x20)) {
+        if line.iter().any(|&c| c < 0x20) {
+            return Err(Fallback);
+        }
+        if simdutf8::basic::from_utf8(line).is_err() {
+            return Err(Fallback); // orjson refuses it
+        }
     }
     let p = &mut Line {
         b: line,
@@ -855,7 +930,8 @@ fn entity_row(
             let mut run = p.i;
             match c {
                 0 => out.extend_from_slice(p.plain_string()?),
-                1 | 2 => terms(p, out, &mut run, sc, &mut mismatched)?,
+                2 => descriptions(p, out, &mut run, sc, &mut mismatched, cells)?,
+                1 => terms(p, out, &mut run, sc, &mut mismatched)?,
                 3 => alias_terms(p, out, &mut run, sc, &mut mismatched)?,
                 4 => sitelinks(p, out, &mut run, sc, &mut sitelink_fields)?,
                 5 => match built.as_deref_mut() {
@@ -908,11 +984,13 @@ fn run(lines: &[&[u8]], base: usize) -> (Columns, Stats, Vec<usize>) {
     let mut cols = Columns::with_room(lines.len(), lines.iter().map(|l| l.len()).sum());
     let mut stats = Stats::default();
     let mut sc = Scratch::default();
+    let mut cells = Cells::default();
     let mut left = Vec::new();
     for (i, line) in lines.iter().enumerate() {
         let marks = cols.mark();
-        if entity_row(line, &mut cols, &mut stats, &mut sc, None).is_err() {
+        if entity_row(line, &mut cols, &mut stats, &mut sc, &mut cells, None).is_err() {
             cols.truncate(&marks);
+            cells.0.clear(); // (the line's may be of the bytes just let go)
             for c in 0..7 {
                 cols.end_cell(c); // an empty cell, filled in by Python
             }
@@ -1002,8 +1080,9 @@ fn entity_rows_built<'py>(
         let mut cols = Columns::with_room(slices.len(), slices.iter().map(|l| l.len()).sum());
         let mut stats = Stats::default();
         let mut sc = Scratch::default();
+        let mut cells = Cells::default();
         for line in &slices {
-            if entity_row(line, &mut cols, &mut stats, &mut sc, Some(&mut b)).is_err() {
+            if entity_row(line, &mut cols, &mut stats, &mut sc, &mut cells, Some(&mut b)).is_err() {
                 b.misfit.get_or_insert("a line left to entity_row");
                 return None;
             }

@@ -15,6 +15,19 @@
 
 Every run of a corpus wrote the same files, byte for byte. Each estimate is a cut of 10% or more. The 95% intervals at 2 CPUs reach cuts of 7 to 8%, so 10% there is the estimate, not a floor. The 598 MB corpus at 2 CPUs was first run for 5 rounds (0.905 [0.844, 0.970]); 5 more were added because that was too wide to read (0.886 [0.860, 0.913] alone), and the row is all 10. The 2 CPUs are two of the machine's four, by `taskset`.
 
+## Why the first CI bench showed nothing
+
+Bench 17.23.0 on this change: every end-to-end figure within noise, the misfit chunk's CPU +5.4% ± 3.8% and the split with a new field built +5.1% ± 1.1%.
+
+**Its slice put a snak's `datatype` before its `datavalue`, an order the dumps never use**, so no snak was in a layout and every one took the fallback. Scan CPU over master (1152c12), 7,500 entities, medians of 25 rounds, local:
+
+| lines | master | this | ratio |
+|---|---|---|---|
+| in the bench's order | 470 ms | 514 ms | 1.090 |
+| in the dump's order | 501 ms | 311 ms | **0.642** |
+
+So the fallback costs 9% more than decoding directly. A release would pay that only if the dumps' layout changed. Bench 18.0.0 writes the dump's order, and its lines are the dump's own, byte for byte (7,500 of 7,500; 11 before).
+
 ## Where the time went
 
 With both earlier changes the reshape was still the workers' largest cost: 34 of 67.6 s of a worker's wall on the 598 MB corpus. Decoding the snaks was 22% of it, new references 12%.

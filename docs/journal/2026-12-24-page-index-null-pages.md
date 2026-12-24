@@ -1,13 +1,14 @@
 # Pages marked null that hold values: parquet-rs before 60.2.0
 
-2026-12-24. Kept apart from the claims encoder and the split's speed. Everything here is local: nothing was read from the Hub, and CI has not run.
+2026-12-24. Kept apart from the claims encoder and the split's speed. The pipeline ran locally. The published files were read from the Hub once, anonymously and read-only, with Louis's authorisation for this check alone.
 
 ## Result
 
 - **The fault is real and can hide rows.** parquet-rs before 60.2.0 marks a data page null when its nulls are as many as its *rows*. Under a list a page has more entries than rows, so it can hold values and be marked null.
-- **The files now published should not have it.** By this repository's history, release 20260928 was written by pyarrow, which counts correctly. pq-glue's writer came 18 days later (#45). **This is inferred, not checked:** a look at each published file's `created_by` would settle it.
+- **The published files do not have it.** All 5,577 Parquet files of the 14 datasets were checked: 9.9 million pages, none wrongly marked. pyarrow 25.0.1 wrote every one, and it counts correctly.
 - **The next release should be expected to have it** if it is built with today's pq-glue 0.3.0: roughly 2 to 20 places in its claims files (estimated below).
-- **60.2.0 fixes it,** with the same values, and the same bytes in all but 1 of 19,362 column chunks. pq-glue and polars-genson each need a release built on it.
+- **No new dataset should be published before the fix is released** and this repository uses it.
+- **60.2.0 fixes it,** with the same values, and the same bytes in all but 1 of 19,362 column chunks. pq-glue and polars-genson each need a release built on it (lmmx/pq-glue#21, lmmx/polars-genson#325).
 - **Few readers are caught.** Of the six tried, only parquet-java's own record filter lost rows.
 
 ## The fault
@@ -45,12 +46,27 @@ Reading the lists whole, or filtering on a flat column such as `id`, is right ev
 
 | files | written by | can have it |
 |---|---|---|
-| release 20260928, as published (finalised by 2026-10-06) | pyarrow (`compact._write_file` at the time) | no, if the history holds |
+| release 20260928, as published (finalised by 2026-10-06) | pyarrow (`compact._write_file` at the time) | no (checked below) |
 | published claims from #45 (`5c7dc7c`, 2026-10-24) on | pq-glue | **yes** |
 | claims parts and group files from #39 (`c4a090f`, 2026-10-24) on | polars-genson, glued by pq-glue | **yes** (read by the pipeline alone, which does not prune by page) |
 | the other tables, any date | any | no: no lists, but for the links' `badges`, which has no null items |
 
-No release after 20260928 is on record: #97 still lists work for "after the next release". `pq_glue.concat` copies the page indexes it is given, so gluing neither makes the fault nor mends it. A new pq-glue does not repair an old file.
+`pq_glue.concat` copies the page indexes it is given, so gluing neither makes the fault nor mends it. A new pq-glue does not repair an old file.
+
+## The published files, checked
+
+`hub_pages.py` ran the check on each dataset's `main`, which is release 20260928, by range reads of footers and page indexes. No token was used, nothing was written, and no page of data was read, as there was no hit to confirm.
+
+| | files | pages | under lists | marked null | wrong |
+|---|--:|--:|--:|--:|--:|
+| `wikidata-claims` | 86 | 3,852,089 | 2,517,968 | 770,529 | 0 |
+| `wikidata-scholar-claims` | 102 | 5,104,476 | 3,413,845 | 1,848,330 | 0 |
+| the other 12 tables | 5,389 | 988,911 | 6,123 | 7,211 | 0 |
+| **all 14** | **5,577** | **9,945,476** | **5,937,936** | **2,626,070** | **0** |
+
+No file failed to be read, and no page was left undecided. The claims at the older tag 20260507 are clean too (34 files, 2,949,764 pages). The autoencoder's features dataset has no page index on its list columns, so it cannot have the fault. At the older tag only the claims were read, as only they have null items in lists.
+
+The figures of each dataset are in `published.txt`.
 
 ## The pipeline's own files
 
@@ -82,9 +98,8 @@ Two estimates, both scaled from the sample by bytes (174 times) and both rough:
 | the five row groups above | none wrong, and 15 to 25 column indexes each that 60.0.0 left out |
 | parquet-java on them, and on the 400,000 rows | every row found |
 | random nested tables (`test_page_index.py`) | none of 135 candidate pages wrong; 60.0.0 marks all 135 |
-| pq-glue 0.3.0 | builds unchanged; 31 Rust and 71 Python tests pass |
-| polars-genson 1.6.0, Python | 619 pass; 7 cannot run, on 60.0.0 either: their fixture is not in the source package |
-| genson-core, Rust | all pass but one, whose fixture is missing likewise |
+| pq-glue | 32 Rust and 75 Python tests pass, those for this fault included; they fail on 60.0.0 |
+| polars-genson | genson-core's Rust tests and 627 Python tests pass; the Python test for this fault fails on 1.6.0 |
 | the whole pipeline, final files | same rows, schemas, row groups and statistics; 19,361 of 19,362 column chunks the same bytes; 0.02% larger, for the page indexes it adds |
 
 The one chunk that differs is the Italian descriptions' `value`: 60.2.0 ends its dictionary at a slightly different place, 30 bytes smaller, the same values. It repeats, so it is the version and not chance. A byte-for-byte comparison across the two versions, such as the claims encoder's, should allow for it.
@@ -107,9 +122,7 @@ It reads footers and page indexes, and says which pages are wrong (exit 1), or c
 
 ## Not established
 
-- The published files' `created_by`, which needs the Hub.
 - Readers not in the table.
 - CI's result for the upgrade, and any change in speed. None was measured here.
-- polars-genson's 7 Python tests and one Rust test without fixtures.
 
-The scripts and raw output are beside this page, in `2026-12-24-page-index-null-pages/`. The two patches apply to the libraries' source packages (pq-glue 0.3.0, polars-genson 1.6.0) with `patch -p2`. The scripts name this session's scratch paths (`/tmp/w`), so change those to run them elsewhere.
+The scripts and raw output are beside this page, in `2026-12-24-page-index-null-pages/`. The two patches there are the first drafts of the upgrade, superseded by lmmx/pq-glue#21 and lmmx/polars-genson#325. The scripts name this session's scratch paths (`/tmp/w`), so change those to run them elsewhere.

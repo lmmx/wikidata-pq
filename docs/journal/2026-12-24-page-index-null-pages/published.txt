@@ -1,0 +1,34 @@
+wikidata-aliases 6ac11164 {'files': 637, 'rows': 172900090, 'chunks': 1935, 'chunks_under_lists': 0, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 0, 'pages': 32262, 'pages_under_lists': 0, 'pages_marked_null': 0, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-claims 39e6837b {'files': 86, 'rows': 789435443, 'chunks': 467418, 'chunks_under_lists': 306586, 'chunks_offset_index_only': 15078, 'chunks_no_page_index': 0, 'pages': 3852089, 'pages_under_lists': 2517968, 'pages_marked_null': 770529, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-claims b160b742 {'files': 34, 'rows': 774255243, 'chunks': 271998, 'chunks_under_lists': 178848, 'chunks_offset_index_only': 11178, 'chunks_no_page_index': 0, 'pages': 2949764, 'pages_under_lists': 1948654, 'pages_marked_null': 701427, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-claims_labels 8ac8a313 {'files': 637, 'rows': 331743410, 'chunks': 2768, 'chunks_under_lists': 0, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 0, 'pages': 78935, 'pages_under_lists': 0, 'pages_marked_null': 0, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-descriptions b5b1f423 {'files': 636, 'rows': 1575702074, 'chunks': 3888, 'chunks_under_lists': 0, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 0, 'pages': 289194, 'pages_under_lists': 0, 'pages_marked_null': 0, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-entities c7a3f6c8 {'files': 3, 'rows': 75432640, 'chunks': 480, 'chunks_under_lists': 0, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 0, 'pages': 36310, 'pages_under_lists': 0, 'pages_marked_null': 3890, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-id-matryoshka-sae-features 96b3b6bc {'files': 14, 'rows': 488274080, 'chunks': 93648, 'chunks_under_lists': 17127, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 93640, 'pages': 8, 'pages_under_lists': 0, 'pages_marked_null': 0, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-labels 51005b1a {'files': 638, 'rows': 646609374, 'chunks': 2349, 'chunks_under_lists': 0, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 0, 'pages': 120172, 'pages_under_lists': 0, 'pages_marked_null': 0, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-links d2c54070 {'files': 959, 'rows': 100518981, 'chunks': 3936, 'chunks_under_lists': 984, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 0, 'pages': 27366, 'pages_under_lists': 5935, 'pages_marked_null': 765, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-scholar-aliases e2c5907a {'files': 280, 'rows': 190427, 'chunks': 840, 'chunks_under_lists': 0, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 0, 'pages': 887, 'pages_under_lists': 0, 'pages_marked_null': 0, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-scholar-claims fffa83e5 {'files': 102, 'rows': 991358196, 'chunks': 946461, 'chunks_under_lists': 620797, 'chunks_offset_index_only': 30531, 'chunks_no_page_index': 0, 'pages': 5104476, 'pages_under_lists': 3413845, 'pages_marked_null': 1848330, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-scholar-claims_labels c611190c {'files': 632, 'rows': 71264107, 'chunks': 2732, 'chunks_under_lists': 0, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 0, 'pages': 24400, 'pages_under_lists': 0, 'pages_marked_null': 0, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-scholar-descriptions 5812fb3f {'files': 314, 'rows': 1806345924, 'chunks': 3453, 'chunks_under_lists': 0, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 0, 'pages': 328662, 'pages_under_lists': 0, 'pages_marked_null': 0, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-scholar-entities dbecd1d1 {'files': 2, 'rows': 46383002, 'chunks': 304, 'chunks_under_lists': 0, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 0, 'pages': 22374, 'pages_under_lists': 0, 'pages_marked_null': 2391, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-scholar-labels 576d43e7 {'files': 465, 'rows': 91832761, 'chunks': 1635, 'chunks_under_lists': 0, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 0, 'pages': 27597, 'pages_under_lists': 0, 'pages_marked_null': 0, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+wikidata-scholar-links a3399b01 {'files': 186, 'rows': 52684, 'chunks': 744, 'chunks_under_lists': 186, 'chunks_offset_index_only': 0, 'chunks_no_page_index': 0, 'pages': 752, 'pages_under_lists': 188, 'pages_marked_null': 165, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+all of the above {'files': 5625, 'rows': 7962298436, 'chunks': 1804589, 'chunks_under_lists': 1124528, 'chunks_offset_index_only': 56787, 'chunks_no_page_index': 93640, 'pages': 12895248, 'pages_under_lists': 7886590, 'pages_marked_null': 3327497, 'data_reads': 0, 'wrong': 0, 'unknown': 0}
+writers {'parquet-cpp-arrow version 25.0.1': 5623, 'Polars': 2}
+permutans/wikidata-claims 39e6837b 56 files 0 failed 219 s {'requests': 226, 'bytes': 213519182}
+permutans/wikidata-scholar-claims fffa83e5 102 files 0 failed 561 s {'requests': 411, 'bytes': 480950552}
+permutans/wikidata-claims_labels 8ac8a313 637 files 0 failed 18 s {'requests': 1282, 'bytes': 32235605}
+permutans/wikidata-labels 51005b1a 638 files 0 failed 18 s {'requests': 2580, 'bytes': 66202005}
+permutans/wikidata-descriptions b5b1f423 636 files 0 failed 19 s {'requests': 3961, 'bytes': 99055426}
+permutans/wikidata-aliases 6ac11164 637 files 0 failed 15 s {'requests': 5239, 'bytes': 129880175}
+permutans/wikidata-links d2c54070 959 files 0 failed 21 s {'requests': 7163, 'bytes': 164630727}
+permutans/wikidata-entities c7a3f6c8 3 files 0 failed 1 s {'requests': 7174, 'bytes': 166222112}
+permutans/wikidata-scholar-claims_labels c611190c 632 files 0 failed 15 s {'requests': 8446, 'bytes': 189582516}
+permutans/wikidata-scholar-labels 576d43e7 465 files 0 failed 11 s {'requests': 9387, 'bytes': 198096760}
+permutans/wikidata-scholar-descriptions 5812fb3f 314 files 0 failed 84 s {'requests': 10083, 'bytes': 218523016}
+permutans/wikidata-scholar-aliases e2c5907a 280 files 0 failed 6 s {'requests': 10645, 'bytes': 219696089}
+permutans/wikidata-scholar-links a3399b01 186 files 0 failed 4 s {'requests': 11019, 'bytes': 220315317}
+permutans/wikidata-scholar-entities dbecd1d1 2 files 0 failed 1 s {'requests': 11027, 'bytes': 221296445}
+permutans/wikidata-claims b160b742 34 files 0 failed 182 s {'requests': 139, 'bytes': 229135523}
+permutans/wikidata-id-matryoshka-sae-features 96b3b6bc 14 files 0 failed 20 s {'requests': 38, 'bytes': 10328163}

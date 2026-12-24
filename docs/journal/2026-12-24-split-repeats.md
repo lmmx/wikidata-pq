@@ -20,7 +20,7 @@ On the 598 MB corpus, before: 99 worker-seconds, of which the reshape (scan the 
 **Most of what the reshape decoded, it had just decoded.** In 700 lines from each of 6 chunks across the corpus:
 
 - **References are 46% of the JSON's bytes, and 83% of them repeat one the same entity gave already.** The repeats are 39% of all the bytes. An entity's statements cite the same few sources, and the dump writes each one out in full every time.
-- **Descriptions are 23% of the bytes; 17% are cells an earlier line of those gave** (a scholarly article's, a category's, in every language).
+- **Descriptions are 23% of the bytes, and 17% of all the bytes are descriptions an earlier line of those gave** (a scholarly article's, a category's, in every language).
 
 ## What changed
 

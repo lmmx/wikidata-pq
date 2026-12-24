@@ -71,6 +71,12 @@ class Decoder:
         note("read_decoded", t0, c0, n)
         return n
 
+    def lines(self, count):  # (a chunk's lines cut from the decoded blocks: a wait, then the cut)
+        t0, c0 = now(), cpu()
+        got = self.d.lines(count)
+        note("read_decoded", t0, c0, got.nbytes if got else 0)
+        return got
+
     def close(self): self.d.close()
     def cancel(self): self.d.cancel()
     def join(self): self.d.join()
@@ -89,27 +95,37 @@ def timed_feed(*a):
     note("feed", t0, c0)
 dump._feed = timed_feed
 
-lines = dump._dump_lines
 marks: dict = {}
-def timed_lines(path, fed):
-    marks["lines_start"], n, size = now(), 0, 0
-    for line in lines(path, fed):
-        if not n:
-            marks["first_record"] = now()
-        n += 1
-        size += len(line)
-        yield line
-    marks.update(last_record=now(), records=n, json_bytes=size)
-dump._dump_lines = timed_lines
+def size_of(batch):
+    return batch.nbytes if hasattr(batch, "nbytes") else sum(map(len, batch))
+
+def timed(source, count, size):
+    """`source` (a generator of the dump's lines, or of chunks of them), its records marked"""
+    def lines(*a):
+        marks["lines_start"], n, total = now(), 0, 0
+        for x in source(*a):
+            if not n:
+                marks["first_record"] = now()
+            n += count(x)
+            total += size(x)
+            yield x
+        marks.update(last_record=now(), records=n, json_bytes=total)
+    return lines
+
+if hasattr(dump, "_dump_chunks"):
+    dump._dump_chunks = timed(dump._dump_chunks, len, size_of)
+else:  # (a src/ from before the split read chunks)
+    dump._dump_lines = timed(dump._dump_lines, lambda line: 1, len)
 
 write_chunk = dump.write_chunk
 def timed_chunk(index, batch, *dirs):
     roles[threading.get_native_id()] = "worker"
+    size = size_of(batch)
     t0, c0 = now(), cpu()
     try:
         return write_chunk(index, batch, *dirs)
     finally:
-        note("chunk", t0, c0, index, sum(map(len, batch)))
+        note("chunk", t0, c0, index, size)
 dump.write_chunk = timed_chunk
 
 # The main thread's waits on the workers: `wait` blocks (timeout None) when the window is full

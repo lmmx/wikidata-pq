@@ -53,7 +53,7 @@ whose chunks it routes). The pipeline reads a release's chunks only once they ar
 
 import hashlib
 import http.client
-import io
+import itertools
 import os
 import re
 import shutil
@@ -77,7 +77,7 @@ import orjson
 import polars as pl
 import pyarrow as pa
 from tqdm import tqdm
-from wikidata_reshape import entity_rows
+from wikidata_reshape import Lines, entity_rows
 
 from . import claims_build, entities_build
 from .partitioning import fused
@@ -148,7 +148,7 @@ DECODERS = {
 # (IN_PROCESS_BZ2: its name, the backend of wikidata_reshape.Bz2Decoder that decodes it), on
 # WIKIDATA_BZ2_THREADS worker threads (bz2_threads: a physical core's each, at most 4), or lbzip2 (a
 # subprocess: DECODERS). Every in-process decoder is fed and read as lbzip2 is
-# (`_in_process_lines`). `native`, the default, is the mibz2 crate (lmmx/mibz2:
+# (`_in_process_chunks`). `native`, the default, is the mibz2 crate (lmmx/mibz2:
 # block-parallel as lbzip2 is, its inverse BWT walked as 12 interleaved chains, SIMD kernels
 # chosen at run time; byte for byte lbzip2's output, every block's and stream's CRC checked).
 # WIKIDATA_BZ2_DECODER=lbzip2 is the fallback, its output the same byte for byte (the
@@ -529,7 +529,7 @@ def reshape(lines: list[bytes]) -> tuple[pl.DataFrame, int, dict]:
     return frame, mismatched, fields
 
 
-def _reshape(lines: list[bytes], build: bool = True) -> tuple[pl.DataFrame, int, dict, dict[str, pa.Array]]:
+def _reshape(lines: list[bytes] | Lines, build: bool = True) -> tuple[pl.DataFrame, int, dict, dict[str, pa.Array]]:
     """A chunk's dump lines as its rows (`entity_row`'s, column by column), the count of
     mismatched terms, and the fields seen (see `entity_row`). The reshape is compiled
     (reshape/src/lib.rs: each line scanned once, its row copied from it in runs and
@@ -719,11 +719,19 @@ def _census_line(census: dict) -> str:
             f"{census['margin']:,} below")
 
 
-def write_chunk(index: int, lines: list[bytes], data_dir: Path, scholar_dir: Path) -> dict:
+def _nbytes(lines: list[bytes] | Lines) -> int:
+    return lines.nbytes if isinstance(lines, Lines) else sum(map(len, lines))
+
+
+def write_chunk(index: int, lines: list[bytes] | Lines, data_dir: Path, scholar_dir: Path) -> dict:
     """Reshape a chunk's dump lines and write its two parts (see `route_parts`). Returns
     its manifest entry, with each part's (`main`, `scholar`) and the parts' bytes, and its
-    ids by shard (`chunk_census`, under CENSUS: the split completes it, see `_Census`)."""
+    ids by shard (`chunk_census`, under CENSUS: the split completes it, see `_Census`).
+    `Lines` are released once reshaped: nothing after reads them, and their blocks go back to
+    the decoder while the chunk is written."""
     frame, mismatched, fields, arrays = _reshape(lines)
+    if isinstance(lines, Lines):
+        lines.release()
     entry = {
         "chunk": index,
         "file": f"chunk_{index}.parquet",
@@ -793,7 +801,8 @@ def _dump_lines(path: Path, fed: list[int]):
     for its suffix, see DECODERS) from the dump at `path`, or from its download as it is
     written (see `_feed`, which counts the bytes given to the decoder in fed[0])."""
     if path.suffix == ".bz2" and (name := bz2_decoder()) in IN_PROCESS_BZ2:
-        yield from _in_process_lines(path, fed, IN_PROCESS_BZ2[name])
+        for lines in _in_process_chunks(path, fed, IN_PROCESS_BZ2[name], CHUNK_ENTITIES):
+            yield from lines
         return
     cmd = decoder(path.suffix.removeprefix("."))
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=16 << 20)
@@ -815,51 +824,40 @@ def _dump_lines(path: Path, fed: list[int]):
             raise RuntimeError(f"{Path(cmd[0]).name} exited with {code}")
 
 
-class _DecoderOutput(io.RawIOBase):
-    """An in-process decoder's output as a raw stream, for an io.BufferedReader to read
-    lines from, as the split reads lbzip2's stdout."""
-
-    def __init__(self, decoder):
-        self.decoder = decoder
-
-    def readable(self) -> bool:
-        return True
-
-    def readinto(self, buffer) -> int:
-        return self.decoder.readinto(buffer)
-
-    def close(self) -> None:
-        if not self.closed:
-            self.decoder.cancel()  # (a decode not at its end stops; the feeder's next write fails)
-        super().close()
-
-
-def _in_process_lines(path: Path, fed: list[int], backend: str):
-    """`_dump_lines` by an in-process bz2 decoder (Bz2Decoder's `backend`, see
-    IN_PROCESS_BZ2): the same feeder (`_feed`, writing the dump, or its download as it is
-    written, into the decoder as into lbzip2's stdin, in its own thread), the same lines,
-    read the same way. A bad stream raises RuntimeError naming the error and the block,
-    once every line before that block is given."""
+def _in_process_chunks(path: Path, fed: list[int], backend: str, count: int):
+    """The dump's entity lines, `count` at a time (`Lines`, cut from the decoded blocks where
+    they are: reshape/src/lines.rs), by an in-process bz2 decoder (Bz2Decoder's `backend`,
+    see IN_PROCESS_BZ2): the same feeder (`_feed`, writing the dump, or its download as it is
+    written, into the decoder as into lbzip2's stdin, in its own thread), the same lines. A
+    bad stream raises RuntimeError naming the error and the block, once every whole chunk
+    before that block is given."""
     from wikidata_reshape import Bz2Decoder
 
     dec = Bz2Decoder(bz2_threads(), backend=backend)
     # (the decoder as built, for the log: its own count of threads, not the variable's)
     print(f"bz2: the {backend} decoder, {dec.threads} threads ({dec.kernels})", flush=True)
-    out = io.BufferedReader(_DecoderOutput(dec), 16 << 20)
     failed: list[BaseException] = []
     feeder = threading.Thread(target=_feed, args=(path, dec, fed, failed), daemon=True)
     feeder.start()
     try:
-        for line in out:
-            line = line.rstrip(b",\r\n")
-            if line.startswith(b"{"):
-                yield line
+        while lines := dec.lines(count):
+            yield lines
     finally:
-        out.close()
+        dec.cancel()  # (a decode not at its end stops; the feeder's next write fails)
         feeder.join()
         dec.join()
         if failed:
             raise failed[0]
+
+
+def _dump_chunks(path: Path, fed: list[int], count: int):
+    """`_dump_lines`, `count` lines at a time (the last chunk's fewer)."""
+    if path.suffix == ".bz2" and (name := bz2_decoder()) in IN_PROCESS_BZ2:
+        yield from _in_process_chunks(path, fed, IN_PROCESS_BZ2[name], count)
+        return
+    lines = _dump_lines(path, fed)
+    while batch := list(itertools.islice(lines, count)):
+        yield batch
 
 
 def _read_jsonl(path: Path) -> list[dict]:
@@ -912,8 +910,8 @@ def split(workers: int | None = None) -> None:
     pending_bytes = 0
     entities = 0
     # (the dump's size is known here only once it is downloaded: see _feed)
-    size = path.stat().st_size if path.exists() else None
-    bar = tqdm(total=size, unit="B", unit_scale=True, desc="dump (compressed)")
+    total = path.stat().st_size if path.exists() else None
+    bar = tqdm(total=total, unit="B", unit_scale=True, desc="dump (compressed)")
     fed = [0]
     # The bar is closed on every path, an error's too: one left open is closed by tqdm's
     # __del__ as the interpreter shuts down, and that crashed it (a segfault, exit 139,
@@ -940,30 +938,21 @@ def split(workers: int | None = None) -> None:
                     done[entry["chunk"]] = entry
                 numbering.advance(done)
 
-            index, batch, batch_bytes = 0, [], 0
-            for line in _dump_lines(path, fed):
-                batch.append(line)
-                batch_bytes += len(line)
-                if len(batch) < CHUNK_ENTITIES:
-                    continue
-                entities += len(batch)
+            index = 0
+            for lines in _dump_chunks(path, fed, CHUNK_ENTITIES):
+                entities += len(lines)
                 if index not in done:
-                    while pending and pending_bytes + batch_bytes > (
+                    size = _nbytes(lines)
+                    while pending and pending_bytes + size > (
                         window if len(pending) >= workers else MAX_PENDING_BYTES
                     ):
                         collect(block=True)
-                    pending[pool.submit(write_chunk, index, batch, *sets.values())] = batch_bytes
-                    pending_bytes += batch_bytes
+                    pending[pool.submit(write_chunk, index, lines, *sets.values())] = size
+                    pending_bytes += size
                     collect(block=False)
                 index += 1
-                batch, batch_bytes = [], 0
                 bar.set_postfix(chunks=index, entities=f"{entities:,}")
                 bar.update(fed[0] - bar.n)
-            if batch:
-                entities += len(batch)
-                if index not in done:
-                    pending[pool.submit(write_chunk, index, batch, *sets.values())] = batch_bytes
-                index += 1
             while pending:
                 collect(block=True)
             if census.ready:

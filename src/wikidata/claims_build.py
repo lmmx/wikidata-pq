@@ -36,7 +36,7 @@ import pq_glue
 import pyarrow as pa
 from typing import NamedTuple
 
-from wikidata_reshape import claims_batches, entity_rows_built
+from wikidata_reshape import Lines, claims_batches, entity_rows_built
 
 from . import release_schema
 from .claims_numeric import canonical_coordinates
@@ -238,7 +238,7 @@ class Built(NamedTuple):
     schema: pa.Schema | None = None
 
 
-def reshape_built(lines: list[bytes]) -> tuple[tuple, Built] | None:
+def reshape_built(lines: list[bytes] | Lines) -> tuple[tuple, Built] | None:
     """A chunk's rows as `entity_rows` gives them (its claims column's cells empty), and
     its claims built from its lines; or None for the text path (not built, a line left
     to dump.entity_row, or a misfit: see claims_arrow.rs RawBuild)."""

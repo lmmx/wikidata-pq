@@ -6,9 +6,9 @@
 
 - **The fault is real and can hide rows.** parquet-rs before 60.2.0 marks a data page null when its nulls are as many as its *rows*. Under a list a page has more entries than rows, so it can hold values and be marked null.
 - **The published files do not have it.** All 5,577 Parquet files of the 14 datasets were checked: 9.9 million pages, none wrongly marked. pyarrow 25.0.1 wrote every one, and it counts correctly.
-- **The next release should be expected to have it** if it is built with today's pq-glue 0.3.0: roughly 2 to 20 places in its claims files (estimated below).
-- **No new dataset should be published before the fix is released** and this repository uses it.
-- **60.2.0 fixes it,** with the same values, and the same bytes in all but 1 of 19,362 column chunks. pq-glue and polars-genson each need a release built on it (lmmx/pq-glue#21, lmmx/polars-genson#325).
+- **The next release would have been expected to have it** if built with pq-glue 0.3.0: roughly 2 to 20 places in its claims files (estimated below).
+- **This repository now requires the fix:** pq-glue 0.3.1 and polars-genson 1.6.1, both on arrow-rs 60.2.0.
+- **60.2.0 fixes it,** with the same values, and the same bytes in all but 1 of 19,362 column chunks. The two releases are lmmx/pq-glue#21 and lmmx/polars-genson#325.
 - **Few readers are caught.** Of the six tried, only parquet-java's own record filter lost rows.
 
 ## The fault
@@ -104,13 +104,15 @@ Two estimates, both scaled from the sample by bytes (174 times) and both rough:
 
 The one chunk that differs is the Italian descriptions' `value`: 60.2.0 ends its dictionary at a slightly different place, 30 bytes smaller, the same values. It repeats, so it is the version and not chance. A byte-for-byte comparison across the two versions, such as the claims encoder's, should allow for it.
 
-Upgrade in this order:
+The upgrade:
 
-1. **pq-glue:** raise the arrow and parquet floors to 60.2.0 and release. It writes the published files.
-2. **polars-genson:** the same, and release. It writes the claims parts.
-3. **wikidata-pq:** raise both floors. `reshape` has no arrow-rs of its own. If the claims encoder is integrated, it must move to 60.2.0 with them, or its files will differ from pq-glue's.
+1. **pq-glue 0.3.1:** the arrow and parquet floors at 60.2.0. It writes the published files.
+2. **polars-genson 1.6.1:** the same. It writes the claims parts.
+3. **wikidata-pq:** both floors raised. `reshape` has no arrow-rs of its own.
 
-A floor matters, not only a new lock file: 60.0.0 satisfies today's requirement.
+A floor matters, not only a new lock file: 60.0.0 satisfied the requirement before.
+
+The wheels as published were checked from PyPI. With 0.3.0 `test_page_index.py` finds all 135 candidate pages wrongly marked, with 0.3.1 none; polars-genson 1.6.0 marks a small list column wrongly, 1.6.1 does not.
 
 ## Checking files
 
@@ -123,6 +125,6 @@ It reads footers and page indexes, and says which pages are wrong (exit 1), or c
 ## Not established
 
 - Readers not in the table.
-- CI's result for the upgrade, and any change in speed. None was measured here.
+- Any change in speed. The pull request that raises the floors has CI's bench of it.
 
 The scripts and raw output are beside this page, in `2026-12-24-page-index-null-pages/`. The two patches there are the first drafts of the upgrade, superseded by lmmx/pq-glue#21 and lmmx/polars-genson#325. The scripts name this session's scratch paths (`/tmp/w`), so change those to run them elsewhere.

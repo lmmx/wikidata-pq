@@ -88,7 +88,7 @@ step="environment"
 uv sync --frozen --reinstall-package wikidata-reshape
 
 # --- The decoder each arm gets: derived, not logged (the split logs the decoder's threads
-#     only). mibz2 0.5.6's StreamDecoder::new, as the split builds it (dump._in_process_lines:
+#     only). mibz2 0.5.6's StreamDecoder::new, as the split builds it (dump._in_process_chunks:
 #     Bz2Decoder(threads), 2 blocks a thread, Kernels::detect unless WIKIDATA_BZ2_SIMD is
 #     off): Plan::for_threads (plan_with) on the physical cores and L3 as mibz2 reads them; its
 #     service core (exactly 10 threads, never while the plan there is workers); and its

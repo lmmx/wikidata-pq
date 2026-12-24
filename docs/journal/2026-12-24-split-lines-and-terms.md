@@ -1,6 +1,6 @@
 # The split made each line a Python object, and each term JSON text twice
 
-2026-12-24. Follows [the split's repeats](2026-12-24-split-repeats.md) and [the claims' shared levels](2026-12-24-claims-shared-levels.md), and is measured on top of both. Local only: nothing here has run on CI, which is the authority.
+2026-12-24. Follows [the split's repeats](2026-12-24-split-repeats.md) and the claims' shared levels (a change to the claims' encoder, not merged yet), and is measured on top of both. Local only: nothing here has run on CI, which is the authority.
 
 ## Result
 

@@ -14,6 +14,7 @@
 //! (null count, min and max) on each column chunk, and the footer in Thrift's compact
 //! protocol.
 
+use super::terms::{plain, Column};
 use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
@@ -58,13 +59,139 @@ impl Shape {
     }
 }
 
-/// One row group's columns: the ids, the key (one value for every row), the values, and
-/// (for the sitelinks) each row's badges, None for a null list
+/// One row group's rows, all of one key (see terms::Column, whose rows they are)
 pub struct Group<'a> {
-    pub ids: Vec<&'a [u8]>,
     pub key: &'a [u8],
-    pub values: Vec<&'a [u8]>,
-    pub badges: Vec<Option<Vec<&'a [u8]>>>,
+    pub entities: &'a [u32],
+    pub values: &'a [u8],
+    pub badge_counts: &'a [u32],
+    pub badges: &'a [u8],
+}
+
+/// The bytes of `rows` PLAIN values at the start of `b`
+fn plain_len(b: &[u8], rows: usize) -> usize {
+    (0..rows).fold(0, |at, _| at + 4 + value_len(b, at))
+}
+
+/// The length of the PLAIN value at b[at..]
+#[inline]
+fn value_len(b: &[u8], at: usize) -> usize {
+    u32::from_le_bytes(b[at..at + 4].try_into().unwrap()) as usize
+}
+
+/// The PLAIN values of `b`
+fn plain_values(b: &[u8]) -> impl Iterator<Item = &[u8]> {
+    let mut at = 0;
+    std::iter::from_fn(move || {
+        (at < b.len()).then(|| {
+            let start = at + 4;
+            at = start + value_len(b, at);
+            &b[start..at]
+        })
+    })
+}
+
+impl<'a> Group<'a> {
+    /// A key's rows as row groups of at most ROW_GROUP_ROWS rows
+    pub fn of(key: &'a [u8], c: &'a Column) -> Vec<Group<'a>> {
+        let (mut value, mut badge, mut out) = (0, 0, Vec::new());
+        for (i, entities) in c.entities.chunks(ROW_GROUP_ROWS).enumerate() {
+            let last = (i + 1) * ROW_GROUP_ROWS >= c.entities.len();
+            let counts = c.badge_counts.chunks(ROW_GROUP_ROWS).nth(i).unwrap_or(&[]);
+            let (values, badges) = (&c.values[value..], &c.badges[badge..]);
+            let values = if last { values } else { &values[..plain_len(values, entities.len())] };
+            let n = counts.iter().map(|&k| k as usize).sum();
+            let badges = if last { badges } else { &badges[..plain_len(badges, n)] };
+            value += values.len();
+            badge += badges.len();
+            out.push(Group { key, entities, values, badge_counts: counts, badges });
+        }
+        out
+    }
+}
+
+/// The ids of a chunk's (or a part's) entities, laid out to be written and compared many
+/// times over: an entity's id is in every key's rows that it has
+pub struct Ids<'a> {
+    text: Vec<&'a [u8]>,
+    /// Each id as PLAIN has it, if it fits, and the bytes of that (0 if it does not)
+    entry: Vec<([u8; ID_ENTRY], u8)>,
+    /// Each id's first 16 bytes, zeros past its end, as a number: in the ids' byte order but
+    /// where two are equal
+    head: Vec<u128>,
+}
+
+const ID_ENTRY: usize = 24;
+
+impl<'a> Ids<'a> {
+    pub fn new(text: Vec<&'a [u8]>) -> Self {
+        let entry = |v: &&[u8]| {
+            let mut e = [0; ID_ENTRY];
+            if v.len() > ID_ENTRY - 4 {
+                return (e, 0);
+            }
+            e[..4].copy_from_slice(&(v.len() as u32).to_le_bytes());
+            e[4..4 + v.len()].copy_from_slice(v);
+            (e, 4 + v.len() as u8)
+        };
+        let head = |v: &&[u8]| {
+            let mut h = [0; 16];
+            let n = v.len().min(16);
+            h[..n].copy_from_slice(&v[..n]);
+            u128::from_be_bytes(h)
+        };
+        Ids { entry: text.iter().map(entry).collect(), head: text.iter().map(head).collect(), text }
+    }
+    pub fn get(&self, entity: u32) -> &'a [u8] {
+        self.text[entity as usize]
+    }
+    #[inline]
+    fn less(&self, a: u32, b: u32) -> bool {
+        let (x, y) = (self.head[a as usize], self.head[b as usize]);
+        x < y || (x == y && a != b && self.get(a) < self.get(b))
+    }
+    /// The least and the greatest of the entities' ids, by their bytes
+    pub fn bounds(&self, entities: &[u32]) -> Option<(&'a [u8], &'a [u8])> {
+        let (&first, rest) = entities.split_first()?;
+        let (lo, hi) = rest.iter().fold((first, first), |(lo, hi), &e| {
+            (if self.less(e, lo) { e } else { lo }, if self.less(hi, e) { e } else { hi })
+        });
+        Some((self.get(lo), self.get(hi)))
+    }
+    #[inline]
+    fn plain(&self, out: &mut Vec<u8>, entity: u32) {
+        let (entry, n) = &self.entry[entity as usize];
+        if *n == 0 {
+            return plain(out, self.get(entity));
+        }
+        // (a copy of a fixed size, its end then cut: less than one of the id's own)
+        let len = out.len() + *n as usize;
+        out.extend_from_slice(entry);
+        out.truncate(len);
+    }
+}
+
+/// A statistic's min and max, unless one is longer than STAT_BYTES
+fn stats((lo, hi): (&[u8], &[u8])) -> Option<(Vec<u8>, Vec<u8>)> {
+    (lo.len() <= STAT_BYTES && hi.len() <= STAT_BYTES).then(|| (lo.to_vec(), hi.to_vec()))
+}
+
+/// The least and the greatest of PLAIN values, by their bytes (Parquet's order for UTF-8
+/// strings), or None if there are none
+fn plain_bounds(b: &[u8]) -> Option<(&[u8], &[u8])> {
+    // a value's first 8 bytes, zeros past its end, as a number: most comparisons are of two
+    let head = |v: &[u8]| {
+        u64::from_be_bytes(v.first_chunk::<8>().copied().unwrap_or_else(|| {
+            let mut h = [0; 8];
+            h[..v.len()].copy_from_slice(v);
+            h
+        }))
+    };
+    let mut values = plain_values(b).map(|v| (head(v), v));
+    let first = values.next()?;
+    // (pairs compare by the number, then the bytes)
+    let (lo, hi) = values.fold((first, first), |(lo, hi), v| (if v < lo { v } else { lo }, if v > hi { v } else { hi }));
+    Some((lo.1, hi.1))
 }
 
 // Parquet's enums (parquet.thrift)
@@ -191,6 +318,20 @@ struct Chunk {
 }
 
 impl Chunk {
+    /// A column chunk of PLAIN pages, none yet
+    fn plain(path: &'static [&'static str], num_values: usize, min_max: Option<(Vec<u8>, Vec<u8>)>) -> Self {
+        Chunk {
+            path,
+            encodings: &[PLAIN, RLE],
+            num_values: num_values as i64,
+            uncompressed: 0,
+            compressed: 0,
+            data_page_offset: -1,
+            dictionary_page_offset: None,
+            null_count: 0,
+            min_max,
+        }
+    }
     fn start(&self) -> i64 {
         self.dictionary_page_offset.unwrap_or(self.data_page_offset)
     }
@@ -199,6 +340,17 @@ impl Chunk {
 struct RowGroupMeta {
     chunks: Vec<Chunk>,
     num_rows: i64,
+}
+
+/// Where the page that starts at row `start` of `n` ends: past the row that brings its
+/// values (`size` each row's, asked for in order) to PAGE_BYTES
+fn page_end(start: usize, n: usize, mut size: impl FnMut(usize) -> usize) -> usize {
+    let (mut end, mut bytes) = (start, 0);
+    while end < n && bytes < PAGE_BYTES {
+        bytes += size(end);
+        end += 1;
+    }
+    end
 }
 
 /// Levels as RLE runs (Parquet's RLE/bit-packing hybrid, its RLE runs only), each value
@@ -235,28 +387,6 @@ fn level_block(out: &mut Vec<u8>, runs: impl FnOnce(&mut Vec<u8>)) {
     runs(out);
     let len = (out.len() - at - 4) as u32;
     out[at..at + 4].copy_from_slice(&len.to_le_bytes());
-}
-
-fn plain(out: &mut Vec<u8>, v: &[u8]) {
-    out.extend_from_slice(&(v.len() as u32).to_le_bytes());
-    out.extend_from_slice(v);
-}
-
-/// The min and max of `values`, by their bytes (Parquet's order for UTF-8 strings), or
-/// None if there are none or one is longer than STAT_BYTES
-fn min_max<'a>(values: impl Iterator<Item = &'a [u8]>) -> Option<(Vec<u8>, Vec<u8>)> {
-    let mut lo: Option<&[u8]> = None;
-    let mut hi: Option<&[u8]> = None;
-    for v in values {
-        if lo.is_none_or(|l| v < l) {
-            lo = Some(v);
-        }
-        if hi.is_none_or(|h| v > h) {
-            hi = Some(v);
-        }
-    }
-    let (lo, hi) = (lo?, hi?);
-    (lo.len() <= STAT_BYTES && hi.len() <= STAT_BYTES).then(|| (lo.to_vec(), hi.to_vec()))
 }
 
 /// Writes partition files, one after another, reusing its zstd context and buffers
@@ -304,46 +434,61 @@ impl Writer {
         Ok((offset, header_len + raw as i64, header_len + packed as i64))
     }
 
-    /// A column of strings, none null, as PLAIN data pages
-    fn strings(&mut self, path: &'static [&'static str], values: &[&[u8]]) -> io::Result<Chunk> {
-        let mut chunk = Chunk {
-            path,
-            encodings: &[PLAIN, RLE],
-            num_values: values.len() as i64,
-            uncompressed: 0,
-            compressed: 0,
-            data_page_offset: -1,
-            dictionary_page_offset: None,
-            null_count: 0,
-            min_max: min_max(values.iter().copied()),
-        };
+    /// A data page of PLAIN strings (its levels before them in `self.page`), added to `chunk`
+    fn plain_page(&mut self, chunk: &mut Chunk, n: usize) -> io::Result<()> {
+        let (offset, raw, packed) = self.flush_page(DATA_PAGE, |w| {
+            w.begin(5);
+            w.i32(1, n as i32);
+            w.i32(2, PLAIN);
+            w.i32(3, RLE);
+            w.i32(4, RLE);
+            w.end();
+        })?;
+        if chunk.data_page_offset < 0 {
+            chunk.data_page_offset = offset;
+        }
+        chunk.uncompressed += raw;
+        chunk.compressed += packed;
+        Ok(())
+    }
+
+    /// The column of the rows' ids, none null, as PLAIN data pages
+    fn ids(&mut self, ids: &Ids, entities: &[u32]) -> io::Result<Chunk> {
+        let mut chunk = Chunk::plain(&["id"], entities.len(), ids.bounds(entities).and_then(stats));
         let mut start = 0;
-        while start < values.len() {
-            let mut end = start;
-            let mut bytes = 0;
-            while end < values.len() && (end == start || bytes < PAGE_BYTES) {
-                bytes += values[end].len() + 4;
-                end += 1;
-            }
-            let n = end - start;
+        while start < entities.len() {
+            let end = page_end(start, entities.len(), |i| ids.get(entities[i]).len() + 4);
             self.page.clear();
-            level_block(&mut self.page, |o| rle_run(o, n, 1));
-            for v in &values[start..end] {
-                plain(&mut self.page, v);
+            level_block(&mut self.page, |o| rle_run(o, end - start, 1));
+            for &e in &entities[start..end] {
+                ids.plain(&mut self.page, e);
             }
-            let (offset, raw, packed) = self.flush_page(DATA_PAGE, |w| {
-                w.begin(5);
-                w.i32(1, n as i32);
-                w.i32(2, PLAIN);
-                w.i32(3, RLE);
-                w.i32(4, RLE);
-                w.end();
-            })?;
-            if chunk.data_page_offset < 0 {
-                chunk.data_page_offset = offset;
-            }
-            chunk.uncompressed += raw;
-            chunk.compressed += packed;
+            self.plain_page(&mut chunk, end - start)?;
+            start = end;
+        }
+        Ok(chunk)
+    }
+
+    /// A column of `n` strings, none null, given as PLAIN has them, as data pages
+    fn strings(&mut self, path: &'static [&'static str], n: usize, values: &[u8]) -> io::Result<Chunk> {
+        let mut chunk = Chunk::plain(path, n, plain_bounds(values).and_then(stats));
+        let (mut start, mut at) = (0, 0);
+        while start < n {
+            let from = at;
+            let end = if values.len() - at < PAGE_BYTES {
+                at = values.len();
+                n
+            } else {
+                page_end(start, n, |_| {
+                    let size = 4 + value_len(values, at);
+                    at += size;
+                    size
+                })
+            };
+            self.page.clear();
+            level_block(&mut self.page, |o| rle_run(o, end - start, 1));
+            self.page.extend_from_slice(&values[from..at]);
+            self.plain_page(&mut chunk, end - start)?;
             start = end;
         }
         Ok(chunk)
@@ -385,82 +530,48 @@ impl Writer {
         })
     }
 
-    /// A list of strings a row (None a null list), its elements never null: repetition
-    /// levels (bit width 1) and definition levels (bit width 2: 0 a null list, 3 an
-    /// element) and the elements PLAIN, the pages split between rows. The null count is
-    /// of null elements (none), as Polars counts it, not of null lists.
-    fn string_lists(&mut self, path: &'static [&'static str], rows: &[Option<Vec<&[u8]>>]) -> io::Result<Chunk> {
-        let levels = |r: &Option<Vec<&[u8]>>| r.as_ref().map_or(1, |l| l.len().max(1));
-        let mut chunk = Chunk {
-            path,
-            encodings: &[PLAIN, RLE],
-            num_values: rows.iter().map(levels).sum::<usize>() as i64,
-            uncompressed: 0,
-            compressed: 0,
-            data_page_offset: -1,
-            dictionary_page_offset: None,
-            null_count: 0,
-            min_max: min_max(rows.iter().flatten().flatten().copied()),
-        };
-        let mut start = 0;
-        while start < rows.len() {
-            let mut end = start;
-            let mut bytes = 0;
-            while end < rows.len() && (end == start || bytes < PAGE_BYTES) {
-                bytes += rows[end].iter().flatten().map(|v| v.len() + 4).sum::<usize>() + 2;
-                end += 1;
-            }
-            let part = &rows[start..end];
-            let n: usize = part.iter().map(levels).sum();
+    /// A list of strings a row (`counts` each row's, 0 a null list; `values` them all, as
+    /// PLAIN has them), its elements never null: repetition levels (bit width 1) and
+    /// definition levels (bit width 2: 0 a null list, 3 an element) and the elements PLAIN,
+    /// the pages split between rows. The null count is of null elements (none), as Polars
+    /// counts it, not of null lists.
+    fn string_lists(&mut self, path: &'static [&'static str], counts: &[u32], values: &[u8]) -> io::Result<Chunk> {
+        let levels = |counts: &[u32]| counts.iter().map(|&k| k.max(1) as usize).sum::<usize>();
+        let mut chunk = Chunk::plain(path, levels(counts), plain_bounds(values).and_then(stats));
+        let (mut start, mut at) = (0, 0);
+        while start < counts.len() {
+            let from = at;
+            let end = page_end(start, counts.len(), |i| {
+                let size = plain_len(&values[at..], counts[i] as usize);
+                at += size;
+                size + 2
+            });
+            let part = &counts[start..end];
             self.page.clear();
             level_block(&mut self.page, |o| {
-                rle_runs(o, part.iter().flat_map(|r| {
-                    let k = r.as_ref().map_or(1, |l| l.len().max(1));
-                    (0..k).map(|i| (i > 0) as u8)
-                }))
+                rle_runs(o, part.iter().flat_map(|&k| (0..k.max(1)).map(|i| (i > 0) as u8)))
             });
             level_block(&mut self.page, |o| {
-                rle_runs(o, part.iter().flat_map(|r| {
-                    let (k, d) = match r {
-                        None => (1, 0),
-                        Some(l) if l.is_empty() => (1, 1),
-                        Some(l) => (l.len(), 3),
-                    };
-                    std::iter::repeat_n(d, k)
-                }))
+                rle_runs(o, part.iter().flat_map(|&k| std::iter::repeat_n(if k == 0 { 0 } else { 3 }, k.max(1) as usize)))
             });
-            for v in part.iter().flatten().flatten() {
-                plain(&mut self.page, v);
-            }
-            let (offset, raw, packed) = self.flush_page(DATA_PAGE, |w| {
-                w.begin(5);
-                w.i32(1, n as i32);
-                w.i32(2, PLAIN);
-                w.i32(3, RLE);
-                w.i32(4, RLE);
-                w.end();
-            })?;
-            if chunk.data_page_offset < 0 {
-                chunk.data_page_offset = offset;
-            }
-            chunk.uncompressed += raw;
-            chunk.compressed += packed;
+            self.page.extend_from_slice(&values[from..at]);
+            self.plain_page(&mut chunk, levels(part))?;
             start = end;
         }
         Ok(chunk)
     }
 
-    fn row_group(&mut self, shape: &Shape, g: &Group) -> io::Result<RowGroupMeta> {
-        let n = g.ids.len();
+    fn row_group(&mut self, shape: &Shape, ids: &Ids, g: &Group) -> io::Result<RowGroupMeta> {
+        let n = g.entities.len();
         let key_path: &'static [&'static str] = if shape.key == "site" { &["site"] } else { &["language"] };
         let value_path: &'static [&'static str] = if shape.value == "title" { &["title"] } else { &["value"] };
         let mut chunks = vec![
-            self.strings(&["id"], &g.ids)?,
+            self.ids(ids, g.entities)?,
             self.constant(key_path, g.key, n)?,
-            self.strings(value_path, &g.values)?,
+            self.strings(value_path, n, g.values)?,
         ];
         if shape.badges {
-            chunks.push(self.string_lists(&["badges", "list", "element"], &g.badges)?);
+            chunks.push(self.string_lists(&["badges", "list", "element"], g.badge_counts, g.badges)?);
         }
         Ok(RowGroupMeta { chunks, num_rows: n as i64 })
     }
@@ -568,14 +679,14 @@ impl Writer {
     /// memory and written in one call (its directory made if missing). Returns its size
     /// and each row group's bytes (the row group's compressed column chunks; the first
     /// also counts the file's magic and the last its footer, so they add up to the file).
-    pub fn write_file(&mut self, path: &Path, shape: &Shape, groups: &[Group]) -> io::Result<(u64, Vec<u64>)> {
+    pub fn write_file(&mut self, path: &Path, shape: &Shape, ids: &Ids, groups: &[Group]) -> io::Result<(u64, Vec<u64>)> {
         self.file.clear();
         self.file.extend_from_slice(b"PAR1");
         let mut metas = Vec::with_capacity(groups.len());
         let mut sizes = Vec::with_capacity(groups.len());
         for g in groups {
             let at = self.file.len();
-            metas.push(self.row_group(shape, g)?);
+            metas.push(self.row_group(shape, ids, g)?);
             sizes.push((self.file.len() - at) as u64);
         }
         let body = self.file.len();

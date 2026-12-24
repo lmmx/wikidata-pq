@@ -12,15 +12,27 @@
 //! anyway), badges that are not a list of strings or null, a site that is not a plain
 //! path component.
 
-use super::terms::{Cell, Misfit, Rows, R};
+use super::terms::{plain, Cell, Misfit, Table, R};
 
 const SITE: u8 = 1;
 const TITLE: u8 = 2;
 const BADGES: u8 = 4;
 
+/// A link's parts as they are read, their buffers reused
+#[derive(Default)]
+struct Link {
+    site: Vec<u8>,
+    title: Vec<u8>,
+    badge: Vec<u8>,
+    /// The badges as a column has them (see Column)
+    badges: Vec<u8>,
+}
+
 /// One link's record ({site, title, badges}) appended to `rows`
-fn link(p: &mut Cell, rows: &mut Rows, entity: usize, scratch: &mut Vec<u8>, site: &mut Vec<u8>) -> R {
+fn link(p: &mut Cell, rows: &mut Table, entity: usize, scratch: &mut Vec<u8>, l: &mut Link) -> R {
     let mut seen = 0u8;
+    let mut badges = 0;
+    l.badges.clear();
     if p.open(b'{', b'}')? {
         return Err("a link without a site and title");
     }
@@ -37,10 +49,13 @@ fn link(p: &mut Cell, rows: &mut Rows, entity: usize, scratch: &mut Vec<u8>, sit
         seen |= field;
         match field {
             SITE => {
-                site.clear();
-                p.string_into(site)?;
+                l.site.clear();
+                p.string_into(&mut l.site)?;
             }
-            TITLE => p.string_into(&mut rows.data)?,
+            TITLE => {
+                l.title.clear();
+                p.string_into(&mut l.title)?;
+            }
             _ => match p.peek()? {
                 b'n' => {
                     for &c in b"null" {
@@ -50,9 +65,11 @@ fn link(p: &mut Cell, rows: &mut Rows, entity: usize, scratch: &mut Vec<u8>, sit
                 b'[' => {
                     if !p.open(b'[', b']')? {
                         loop {
-                            p.string_into(&mut rows.badge_data)
+                            l.badge.clear();
+                            p.string_into(&mut l.badge)
                                 .map_err(|_| "a badge that is not a string")?;
-                            rows.badge_ends.push(rows.badge_data.len());
+                            plain(&mut l.badges, &l.badge);
+                            badges += 1;
                             if !p.more(b']')? {
                                 break;
                             }
@@ -69,12 +86,15 @@ fn link(p: &mut Cell, rows: &mut Rows, entity: usize, scratch: &mut Vec<u8>, sit
     if seen & (SITE | TITLE) != SITE | TITLE {
         return Err("a link without a site and title");
     }
-    let k = rows.intern(site)?;
-    rows.push(entity, k);
+    let column = rows.column(&l.site)?;
+    column.entities.push(entity as u32);
+    plain(&mut column.values, &l.title);
+    column.badge_counts.push(badges);
+    column.badges.extend_from_slice(&l.badges);
     Ok(())
 }
 
-fn sitelinks_cell(rows: &mut Rows, entity: usize, cell: &[u8], scratch: &mut Vec<u8>, site: &mut Vec<u8>) -> R {
+fn sitelinks_cell(rows: &mut Table, entity: usize, cell: &[u8], scratch: &mut Vec<u8>, l: &mut Link) -> R {
     let mut p = Cell::new(cell);
     if !p.open(b'{', b'}')? {
         loop {
@@ -82,7 +102,7 @@ fn sitelinks_cell(rows: &mut Rows, entity: usize, cell: &[u8], scratch: &mut Vec
             if p.peek()? != b'{' {
                 return Err("a link that is not an object");
             }
-            link(&mut p, rows, entity, scratch, site)?;
+            link(&mut p, rows, entity, scratch, l)?;
             if !p.more(b'}')? {
                 break;
             }
@@ -92,11 +112,11 @@ fn sitelinks_cell(rows: &mut Rows, entity: usize, cell: &[u8], scratch: &mut Vec
 }
 
 /// A chunk's sitelinks cells as the links table's rows, or the first cell that does not fit
-pub fn build<'a>(n: usize, cell: impl Fn(usize) -> &'a [u8]) -> Result<Rows, Misfit> {
-    let mut rows = Rows::new();
-    let (mut scratch, mut site) = (Vec::new(), Vec::new());
+pub fn build<'a>(n: usize, cell: impl Fn(usize) -> &'a [u8]) -> Result<Table, Misfit> {
+    let mut rows = Table::default();
+    let (mut scratch, mut l) = (Vec::new(), Link::default());
     for i in 0..n {
-        sitelinks_cell(&mut rows, i, cell(i), &mut scratch, &mut site).map_err(|why| Misfit { row: i, why })?;
+        sitelinks_cell(&mut rows, i, cell(i), &mut scratch, &mut l).map_err(|why| Misfit { row: i, why })?;
     }
     Ok(rows)
 }

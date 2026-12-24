@@ -539,9 +539,10 @@ def _reshape(lines: list[bytes] | Lines, build: bool = True) -> tuple[pl.DataFra
 
     The claims are built from the lines in the same scan where they can be (see
     claims_build.reshape_built), and are then among the arrays (claims_build.BUILT, with
-    each row's set), the claims column's cells empty; otherwise the chunk is reshaped
+    each row's set), the claims column's cells empty, as are the terms' and sitelinks' if
+    their tables were built in that scan too (Built.terms); otherwise the chunk is reshaped
     with its claims as text, as before (and always without `build`: `reshape`'s rows)."""
-    built = claims_build.reshape_built(lines) if build else None
+    built = claims_build.reshape_built(lines, terms=fused.SPLIT_TERMS == "built") if build else None
     if built is not None:
         (columns, mismatched, entity_fields, sitelink_fields, left), built = built
     else:
@@ -1040,7 +1041,9 @@ def route_parts(
             ids = frame.get_column("id").filter(mask)
             why = claims_build.write_claims(ids, claims, rows, claims_dst)
         terms, terms_why = None, "not built"
-        if arrays is not None:
+        if built is not None and built.terms is not None:
+            terms = fused.write_built(built.terms, name == "scholar", arrays["id"], set_dir / ROUTED, entry["file"])
+        elif arrays is not None:
             texts = {t: arrays[c] for t, c in fused.FUSED.items()}
             rows = None if mask.all() else pa.array(mask.arg_true().cast(pl.Int64).to_numpy())
             terms, terms_why = fused.write_one_file(arrays["id"], texts, rows, set_dir / ROUTED, entry["file"])

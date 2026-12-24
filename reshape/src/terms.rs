@@ -48,59 +48,73 @@ pub struct Misfit {
 
 pub type R<T = ()> = Result<T, &'static str>;
 
-/// A table's rows: for each, its entity (its index in the chunk), its partition key (an
-/// index into `keys`), its value; and for the sitelinks its badges (an empty list where
-/// they are null or empty, which genson makes null)
+/// A table's partition keys (languages, or sites), each with its index
 #[derive(Default)]
-pub struct Rows {
-    pub entity: Vec<u32>,
-    pub key: Vec<u32>,
-    pub keys: Vec<Vec<u8>>,
+pub struct Keys {
+    pub names: Vec<Vec<u8>>,
     index: HashMap<Vec<u8>, u32, BuildHasherDefault<Fx>>,
-    /// the values, row r's at data[ends[r]..ends[r + 1]]
-    pub data: Vec<u8>,
-    pub ends: Vec<usize>,
-    /// the badges: row r's are badges[badge_rows[r]..badge_rows[r + 1]], each at
-    /// badge_data[badge_ends[i]..badge_ends[i + 1]]
-    pub badge_rows: Vec<u32>,
-    pub badge_data: Vec<u8>,
-    pub badge_ends: Vec<usize>,
 }
 
-impl Rows {
-    pub fn new() -> Self {
-        Rows { ends: vec![0], badge_rows: vec![0], badge_ends: vec![0], ..Default::default() }
-    }
-    pub fn len(&self) -> usize {
-        self.entity.len()
-    }
-    pub fn value(&self, r: usize) -> &[u8] {
-        &self.data[self.ends[r]..self.ends[r + 1]]
-    }
-    pub fn badges(&self, r: usize) -> impl Iterator<Item = &[u8]> {
-        (self.badge_rows[r] as usize..self.badge_rows[r + 1] as usize)
-            .map(move |i| &self.badge_data[self.badge_ends[i]..self.badge_ends[i + 1]])
-    }
-    pub fn has_badges(&self, r: usize) -> bool {
-        self.badge_rows[r + 1] > self.badge_rows[r]
-    }
+impl Keys {
     /// The key's index, interned
     pub fn intern(&mut self, key: &[u8]) -> R<u32> {
         if let Some(&k) = self.index.get(key) {
             return Ok(k);
         }
         check_key(key)?;
-        let k = self.keys.len() as u32;
-        self.keys.push(key.to_vec());
+        let k = self.names.len() as u32;
+        self.names.push(key.to_vec());
         self.index.insert(key.to_vec(), k);
         Ok(k)
     }
-    /// End the row whose value was just decoded into `data`
-    pub fn push(&mut self, entity: usize, key: u32) {
-        self.entity.push(entity as u32);
-        self.key.push(key);
-        self.ends.push(self.data.len());
-        self.badge_rows.push(self.badge_ends.len() as u32 - 1);
+}
+
+/// A key's rows in a table, in their order, as its row groups will hold them
+#[derive(Default)]
+pub struct Column {
+    /// Each row's entity (its index in the chunk)
+    pub entities: Vec<u32>,
+    /// The rows' values as Parquet's PLAIN encoding has them: each its length (4 bytes,
+    /// little-endian), then its bytes
+    pub values: Vec<u8>,
+    /// For the sitelinks, each row's count of badges (0 where they are null or empty, which
+    /// genson makes null), and the badges, laid out as the values are
+    pub badge_counts: Vec<u32>,
+    pub badges: Vec<u8>,
+}
+
+/// `v` at the end of `out` as PLAIN has it
+#[inline]
+pub fn plain(out: &mut Vec<u8>, v: &[u8]) {
+    out.extend_from_slice(&(v.len() as u32).to_le_bytes());
+    out.extend_from_slice(v);
+}
+
+/// What `write` appends to `out`, as one PLAIN value
+fn plain_with(out: &mut Vec<u8>, write: impl FnOnce(&mut Vec<u8>) -> R) -> R {
+    let at = out.len();
+    out.extend_from_slice(&[0; 4]);
+    write(out)?;
+    let len = (out.len() - at - 4) as u32;
+    out[at..at + 4].copy_from_slice(&len.to_le_bytes());
+    Ok(())
+}
+
+/// A table's rows: its keys, and each key's rows
+#[derive(Default)]
+pub struct Table {
+    pub keys: Keys,
+    pub columns: Vec<Column>,
+}
+
+impl Table {
+    /// The rows of `key`
+    pub fn column(&mut self, key: &[u8]) -> R<&mut Column> {
+        let k = self.keys.intern(key)? as usize;
+        if k == self.columns.len() {
+            self.columns.push(Column::default());
+        }
+        Ok(&mut self.columns[k])
     }
 }
 
@@ -264,13 +278,13 @@ impl<'a> Cell<'a> {
 }
 
 /// One entity's labels or descriptions cell ({lang: value}) appended to `rows`
-fn map_cell(rows: &mut Rows, entity: usize, cell: &[u8], scratch: &mut Vec<u8>) -> R {
+fn map_cell(rows: &mut Table, entity: usize, cell: &[u8], scratch: &mut Vec<u8>) -> R {
     let mut p = Cell::new(cell);
     if !p.open(b'{', b'}')? {
         loop {
-            let k = rows.intern(p.key(scratch)?)?;
-            p.string_into(&mut rows.data)?;
-            rows.push(entity, k);
+            let column = rows.column(p.key(scratch)?)?;
+            plain_with(&mut column.values, |out| p.string_into(out))?;
+            column.entities.push(entity as u32);
             if !p.more(b'}')? {
                 break;
             }
@@ -280,11 +294,11 @@ fn map_cell(rows: &mut Rows, entity: usize, cell: &[u8], scratch: &mut Vec<u8>) 
 }
 
 /// One entity's aliases cell ({lang: [value]}) appended to `rows`
-fn list_map_cell(rows: &mut Rows, entity: usize, cell: &[u8], scratch: &mut Vec<u8>) -> R {
+fn list_map_cell(rows: &mut Table, entity: usize, cell: &[u8], scratch: &mut Vec<u8>) -> R {
     let mut p = Cell::new(cell);
     if !p.open(b'{', b'}')? {
         loop {
-            let k = rows.intern(p.key(scratch)?)?;
+            let column = rows.column(p.key(scratch)?)?;
             if p.peek()? != b'[' {
                 return Err("aliases that are not a list");
             }
@@ -294,8 +308,8 @@ fn list_map_cell(rows: &mut Rows, entity: usize, cell: &[u8], scratch: &mut Vec<
                 return Err("an empty list of aliases");
             }
             loop {
-                p.string_into(&mut rows.data)?;
-                rows.push(entity, k);
+                plain_with(&mut column.values, |out| p.string_into(out))?;
+                column.entities.push(entity as u32);
                 if !p.more(b']')? {
                     break;
                 }
@@ -319,8 +333,8 @@ pub enum Terms {
 
 /// A chunk's cells (`cell(i)` the i-th entity's) as the table's rows, or the first cell
 /// that does not fit
-pub fn build<'a>(kind: Terms, n: usize, cell: impl Fn(usize) -> &'a [u8]) -> Result<Rows, Misfit> {
-    let mut rows = Rows::new();
+pub fn build<'a>(kind: Terms, n: usize, cell: impl Fn(usize) -> &'a [u8]) -> Result<Table, Misfit> {
+    let mut rows = Table::default();
     let mut scratch = Vec::new();
     for i in 0..n {
         let res = match kind {

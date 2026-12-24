@@ -12,7 +12,7 @@
 //! between tokens, an escape in a key, a repeated entity field, deep nesting) is left
 //! for dump.entity_row to reshape (or reject), so the rows are the same whatever the
 //! dump holds.
-use memchr::{memchr, memchr2};
+use memchr::{memchr, memchr2, memmem::Finder};
 use pyo3::ffi;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -20,7 +20,7 @@ use rayon::prelude::*;
 use std::collections::{BTreeSet, HashMap};
 use std::hash::BuildHasherDefault;
 use std::os::raw::c_int;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock, Mutex};
 
 use lines::{Chunk, Lines, Text};
 
@@ -739,7 +739,9 @@ fn cell_hash(b: &[u8], at: usize) -> Option<u64> {
     if b.get(at) != Some(&b'{') {
         return None;
     }
-    let end = memchr::memmem::find(&b[at..], b"},\"aliases\":")?;
+    // (made once: it costs more than finding the end of short descriptions)
+    static NEXT: LazyLock<Finder> = LazyLock::new(|| Finder::new(b"},\"aliases\":"));
+    let end = NEXT.find(&b[at..])?;
     let text = &b[at..at + end];
     if text.len() < 64 {
         return None;
@@ -890,7 +892,8 @@ fn part(k: &[u8]) -> usize {
 }
 
 /// The line's row into `cols`; its claims, with `built`, built from the line into it (and
-/// none written to the claims column) rather than written as text (see claims_arrow.rs)
+/// none written to the claims column) rather than written as text (see claims_arrow.rs); and
+/// likewise, with `tables`, its terms and sitelinks (see scan.rs)
 fn entity_row<'a>(
     text: Text<'a>,
     cols: &mut Columns,
@@ -898,6 +901,7 @@ fn entity_row<'a>(
     sc: &mut Scratch,
     cells: &mut Cells<'a>,
     mut built: Option<&mut claims_arrow::RawBuild>,
+    mut tables: Option<&mut fuse::scan::Scan<'a>>,
 ) -> R {
     // The dumps are ASCII, with no byte below 0x20 (as an i8, neither is any byte past
     // ASCII): one pass finds both, the one that cut the line if it was cut here (lines.rs).
@@ -936,6 +940,15 @@ fn entity_row<'a>(
             let mut run = p.i;
             match c {
                 0 => out.extend_from_slice(p.plain_string()?),
+                1..=4 if tables.is_some() => {
+                    if let Some(t) = tables.as_deref_mut() {
+                        if t.cell(p, c - 1, &mut sc.sink).is_err() {
+                            t.why = Some("terms: not as the dump writes them");
+                            return Err(Fallback);
+                        }
+                    }
+                    run = p.i;
+                }
                 2 => descriptions(p, out, &mut run, sc, &mut mismatched, cells)?,
                 1 => terms(p, out, &mut run, sc, &mut mismatched)?,
                 3 => alias_terms(p, out, &mut run, sc, &mut mismatched)?,
@@ -972,6 +985,7 @@ fn entity_row<'a>(
         if !seen[c] {
             match (c, built.as_deref_mut()) {
                 (5, Some(b)) => b.no_claims(),
+                (1..=4, _) if tables.is_some() => {} // (counted empty: see Scan::line)
                 _ => cols.data[c].extend_from_slice(b"{}"),
             }
         }
@@ -994,7 +1008,7 @@ fn run(lines: &[Text], base: usize) -> (Columns, Stats, Vec<usize>) {
     let mut left = Vec::new();
     for (i, &line) in lines.iter().enumerate() {
         let marks = cols.mark();
-        if entity_row(line, &mut cols, &mut stats, &mut sc, &mut cells, None).is_err() {
+        if entity_row(line, &mut cols, &mut stats, &mut sc, &mut cells, None, None).is_err() {
             cols.truncate(&marks);
             cells.0.clear(); // (the line's may be of the bytes just let go)
             for c in 0..7 {
@@ -1097,20 +1111,30 @@ fn entity_rows<'py>(
     out(py, (all, stats, left))
 }
 
+/// Each row's set, and each set's batches of claims
+type BuiltClaims<'py> = (Bound<'py, PyBytes>, [Vec<Vec<PyObject>>; 2]);
+
 /// A chunk's rows as entity_rows gives them, with its claims built from its lines (no
 /// claims text: the claims column's cells are empty) and each row's set, by its routing
 /// (0 main, 1 scholarly: see claims_arrow.rs RawBuild), as
 /// (rows, (flags, [the main set's batches, the scholarly set's], each batch's arrays as
-/// Col::export lists them), None), each batch about `batch_bytes` of the lines' claims; or (None, None, why) if the chunk takes the text path (entity_rows, then
-/// claims_batches): a line left to entity_row, or a misfit
+/// Col::export lists them), None, tables), each batch about `batch_bytes` of the lines' claims;
+/// or (None, None, why, None) if the chunk takes the text path (entity_rows, then
+/// claims_batches): a line left to entity_row, or a misfit.
+///
+/// With `terms`, its term and sitelink tables are built in the same scan (`tables`, a
+/// BuiltTerms, else None) and their columns' cells are empty; `why` begins with "terms" if it
+/// was they that did not fit: the chunk's claims may still, without `terms`
 #[pyfunction]
+#[pyo3(signature = (lines, plan, scholarly, batch_bytes, terms=false))]
 fn entity_rows_built<'py>(
     py: Python<'py>,
     lines: Input<'py>,
     plan: &Bound<'py, PyAny>,
     scholarly: Vec<String>,
     batch_bytes: usize,
-) -> PyResult<(Option<Out<'py>>, Option<(Bound<'py, PyBytes>, [Vec<Vec<PyObject>>; 2])>, Option<String>)> {
+    terms: bool,
+) -> PyResult<(Option<Out<'py>>, Option<BuiltClaims<'py>>, Option<String>, Option<fuse::BuiltTerms>)> {
     let plan = claims_arrow::plan_of(plan)?;
     let ids = scholarly.into_iter().map(String::into_bytes).collect();
     let held = lines.hold()?;
@@ -1121,23 +1145,32 @@ fn entity_rows_built<'py>(
         let mut stats = Stats::default();
         let mut sc = Scratch::default();
         let mut cells = Cells::default();
+        let mut tables = terms.then(fuse::scan::Scan::default);
         for &line in &slices {
-            if entity_row(line, &mut cols, &mut stats, &mut sc, &mut cells, Some(&mut b)).is_err() {
-                b.misfit.get_or_insert("a line left to entity_row");
+            if entity_row(line, &mut cols, &mut stats, &mut sc, &mut cells, Some(&mut b), tables.as_mut()).is_err() {
+                b.misfit = b.misfit.or(tables.and_then(|t| t.why)).or(Some("a line left to entity_row"));
                 return None;
             }
             if b.misfit.is_some() {
                 return None;
             }
+            if let (Some(t), Some(&set)) = (&mut tables, b.flags.last()) {
+                t.line(line.b, set as usize);
+            }
         }
-        Some((cols, stats))
+        let tables = tables.map(|t| t.done());
+        if tables.as_ref().is_some_and(|t| t.has_links()) {
+            add_fields(&mut stats.sitelink_fields, &[b"site", b"title", b"badges"]);
+        }
+        Some((cols, stats, tables))
     });
     match done {
-        None => Ok((None, None, Some(b.misfit.unwrap_or("not built").to_string()))),
-        Some((cols, stats)) => {
+        None => Ok((None, None, Some(b.misfit.unwrap_or("not built").to_string()), None)),
+        Some((cols, stats, tables)) => {
             let flags = PyBytes::new(py, &b.flags);
             let rows = out(py, (cols, stats, Vec::new()))?;
-            Ok((Some(rows), Some((flags, b.export(py)?)), None))
+            let tables = tables.map(|t| fuse::BuiltTerms(Mutex::new(t)));
+            Ok((Some(rows), Some((flags, b.export(py)?)), None, tables))
         }
     }
 }

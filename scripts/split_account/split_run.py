@@ -145,6 +145,8 @@ wrap(dump, "_reshape", "reshape")          # in a worker: scan the lines, build 
 wrap(dump, "route_parts", "write")         # in a worker: lay out, encode, compress and write
 wrap(claims_build, "write_built", "write_claims")
 wrap(fused, "write_one_file", "write_terms")
+if hasattr(fused, "write_built"):
+    wrap(fused, "write_built", "write_terms")  # (the tables built in the scan)
 wrap(entities_build, "write_entities", "write_entities")
 wrap(dump, "chunk_census", "census")
 wrap(dump._Numbering, "advance", "number")  # in the main thread: move and record the parts

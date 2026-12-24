@@ -12,8 +12,11 @@ pub mod links;
 pub mod partition;
 #[path = "terms.rs"]
 pub mod terms;
+// the tables built in the reshape's scan of the lines
+#[path = "scan.rs"]
+pub(crate) mod scan;
 
-use partition::{Group, Shape, Writer, LINKS, ROW_GROUP_ROWS, TERMS};
+use partition::{Group, Ids, Shape, Writer, LINKS, TERMS};
 use pyo3::exceptions::{PyOSError, PyValueError};
 use pyo3::ffi;
 use pyo3::prelude::*;
@@ -22,7 +25,8 @@ use std::ffi::OsStr;
 use std::hash::BuildHasherDefault;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
-use terms::{Fx, Misfit, Rows, Terms};
+use std::sync::{Mutex, PoisonError};
+use terms::{Column, Fx, Keys, Misfit, Table, Terms};
 
 /// A Python object's bytes, through the buffer protocol (any format, read as bytes)
 struct View(ffi::Py_buffer);
@@ -86,109 +90,83 @@ impl<'a> Strings<'a> {
 /// the key's row groups' (see partition::Writer::write_file), else its file's
 type KeyFile = (String, u64, String, String, u64, usize, usize);
 
-/// The rows of each key, in the keys' byte order: (key, its rows in their order)
-fn by_key(rows: &Rows) -> Vec<(usize, Vec<u32>)> {
-    let mut counts = vec![0usize; rows.keys.len()];
-    for &k in &rows.key {
-        counts[k as usize] += 1;
-    }
-    let mut order: Vec<usize> = (0..rows.keys.len()).collect();
-    order.sort_unstable_by(|&a, &b| rows.keys[a].cmp(&rows.keys[b]));
-    let mut slots: Vec<Vec<u32>> = counts.iter().map(|&c| Vec::with_capacity(c)).collect();
-    for (r, &k) in rows.key.iter().enumerate() {
-        slots[k as usize].push(r as u32);
-    }
-    order.into_iter().map(|k| (k, std::mem::take(&mut slots[k]))).collect()
-}
-
-/// A key's rows as row groups of at most ROW_GROUP_ROWS rows
-fn groups<'a>(rows: &'a Rows, key: usize, members: &[u32], ids: &Ids<'a>, shape: &Shape) -> Vec<Group<'a>> {
-    members
-        .chunks(ROW_GROUP_ROWS)
-        .map(|part| Group {
-            ids: part.iter().map(|&r| ids.get(rows.entity[r as usize] as usize)).collect(),
-            key: &rows.keys[key],
-            values: part.iter().map(|&r| rows.value(r as usize)).collect(),
-            badges: if shape.badges {
-                part.iter()
-                    .map(|&r| rows.has_badges(r as usize).then(|| rows.badges(r as usize).collect()))
-                    .collect()
-            } else {
-                Vec::new()
-            },
-        })
-        .collect()
+/// The keys that have rows, in their byte order
+fn by_key(keys: &Keys, columns: &[Column]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..columns.len()).filter(|&k| !columns[k].entities.is_empty()).collect();
+    order.sort_unstable_by(|&a, &b| keys.names[a].cmp(&keys.names[b]));
+    order
 }
 
 /// The distinct ids of the entities a table has a row for (as Polars' n_unique of its
 /// file's id column counts them): each entity marked once, then its id hashed once
-fn distinct_ids(rows: &Rows, ids: &Ids, n: usize) -> u64 {
+fn distinct_ids(columns: &[Column], ids: &Ids, n: usize) -> u64 {
     let mut seen = vec![false; n];
-    for &e in &rows.entity {
+    for &e in columns.iter().flat_map(|c| &c.entities) {
         seen[e as usize] = true;
     }
     let mut set: HashSet<&[u8], BuildHasherDefault<Fx>> = HashSet::default();
     for (e, _) in seen.iter().enumerate().filter(|(_, &s)| s) {
-        set.insert(ids.get(e));
+        set.insert(ids.get(e as u32));
     }
     set.len() as u64
 }
 
-fn id_bounds(rows: &Rows, members: &[u32], ids: &Ids) -> (String, String) {
-    let mut it = members.iter().map(|&r| ids.get(rows.entity[r as usize] as usize));
-    let first = it.next().unwrap_or_default();
-    let (lo, hi) = it.fold((first, first), |(lo, hi), v| (lo.min(v), hi.max(v)));
-    (String::from_utf8_lossy(lo).into_owned(), String::from_utf8_lossy(hi).into_owned())
+/// A key's file: its name, rows and ids' bounds, then the bytes and row groups given
+fn key_file(keys: &Keys, columns: &[Column], k: usize, ids: &Ids, bytes: u64, first: usize, groups: usize) -> KeyFile {
+    let text = |v: &[u8]| String::from_utf8_lossy(v).into_owned();
+    let entities = &columns[k].entities;
+    let (lo, hi) = ids.bounds(entities).unwrap_or_default();
+    (text(&keys.names[k]), entities.len() as u64, text(lo), text(hi), bytes, first, groups)
 }
 
 /// Write a table's partition files: one a key at `dst/{key}.parquet`, or with `one_file`
 /// one file at `dst`, its row groups by key
 fn write_table(
     w: &mut Writer,
-    rows: &Rows,
+    (keys, columns): (&Keys, &[Column]),
     ids: &Ids,
     shape: &Shape,
     dst: &Path,
     one_file: bool,
 ) -> std::io::Result<Vec<KeyFile>> {
-    let keys = by_key(rows);
-    let mut out = Vec::with_capacity(keys.len());
+    let order = by_key(keys, columns);
+    let groups = |k: usize| Group::of(&keys.names[k], &columns[k]);
+    let mut out = Vec::with_capacity(order.len());
     if one_file {
         let mut all = Vec::new();
-        let mut spans = Vec::with_capacity(keys.len());
-        for (k, members) in &keys {
-            let gs = groups(rows, *k, members, ids, shape);
+        let mut spans = Vec::with_capacity(order.len());
+        for &k in &order {
+            let gs = groups(k);
             spans.push((all.len(), gs.len()));
             all.extend(gs);
         }
         if all.is_empty() {
             return Ok(out); // no rows, no file, as the sink
         }
-        let (_, sizes) = w.write_file(dst, shape, &all)?;
-        for ((k, members), (first, n)) in keys.iter().zip(spans) {
-            let (lo, hi) = id_bounds(rows, members, ids);
+        let (_, sizes) = w.write_file(dst, shape, ids, &all)?;
+        for (&k, (first, n)) in order.iter().zip(spans) {
             let bytes = sizes[first..first + n].iter().sum();
-            let key = String::from_utf8_lossy(&rows.keys[*k]).into_owned();
-            out.push((key, members.len() as u64, lo, hi, bytes, first, n));
+            out.push(key_file(keys, columns, k, ids, bytes, first, n));
         }
         return Ok(out);
     }
     let mut path = PathBuf::from(dst);
     let mut name = Vec::new();
-    for (k, members) in &keys {
-        let gs = groups(rows, *k, members, ids, shape);
+    for &k in &order {
+        let gs = groups(k);
         name.clear();
-        name.extend_from_slice(&rows.keys[*k]);
+        name.extend_from_slice(&keys.names[k]);
         name.extend_from_slice(b".parquet");
         path.push(OsStr::from_bytes(&name));
-        let (size, _) = w.write_file(&path, shape, &gs)?;
+        let (size, _) = w.write_file(&path, shape, ids, &gs)?;
         path.pop();
-        let (lo, hi) = id_bounds(rows, members, ids);
-        let key = String::from_utf8_lossy(&rows.keys[*k]).into_owned();
-        out.push((key, members.len() as u64, lo, hi, size, 0, gs.len()));
+        out.push(key_file(keys, columns, k, ids, size, 0, gs.len()));
     }
     Ok(out)
 }
+
+/// The tables' shapes, in their order: labels, descriptions, aliases, sitelinks
+const SHAPES: [&Shape; 4] = [&TERMS, &TERMS, &TERMS, &LINKS];
 
 /// A column passed from Python: (data buffer, int64 offsets buffer, the array's offset)
 type ColArg<'py> = (Bound<'py, PyAny>, Bound<'py, PyAny>, usize);
@@ -196,23 +174,6 @@ type ColArg<'py> = (Bound<'py, PyAny>, Bound<'py, PyAny>, usize);
 /// What each table came to: its key files and its distinct ids, or the first cell that
 /// did not fit
 type Outcome = Result<(Vec<KeyFile>, u64), Misfit>;
-
-/// The rows a call builds: the chunk's ids, and the positions in the chunk's columns of
-/// the part's rows (all of them, in order, if none are given)
-struct Ids<'a> {
-    ids: Strings<'a>,
-    rows: Option<Vec<usize>>,
-}
-
-impl<'a> Ids<'a> {
-    fn pos(&self, i: usize) -> usize {
-        self.rows.as_ref().map_or(i, |r| r[i])
-    }
-    /// The id of the part's i-th row
-    fn get(&self, i: usize) -> &'a [u8] {
-        self.ids.get(self.pos(i))
-    }
-}
 
 /// Build the tables of a chunk's part and write their partition files.
 ///
@@ -265,18 +226,20 @@ pub fn fused_partitions<'py>(
         None => None,
     };
     let n = positions.as_ref().map_or(len, |p| p.len());
-    let ids = Ids { ids: Strings::new(id_views.0.bytes(), id_views.1.bytes(), ids.2, len)?, rows: positions };
+    let ids = Strings::new(id_views.0.bytes(), id_views.1.bytes(), ids.2, len)?;
+    // the position in the chunk's columns of the part's i-th row
+    let pos = |i: usize| positions.as_ref().map_or(i, |p| p[i]);
     let cols = views
         .iter()
         .map(|v| v.as_ref().map(|(d, o, off)| Strings::new(d.bytes(), o.bytes(), *off, len)).transpose())
         .collect::<PyResult<Vec<_>>>()?;
     let result: Result<Vec<Option<Outcome>>, std::io::Error> = py.allow_threads(|| {
-        let built: Vec<Option<Result<Rows, Misfit>>> = cols
+        let built: Vec<Option<Result<Table, Misfit>>> = cols
             .iter()
             .enumerate()
             .map(|(t, c)| {
                 c.as_ref().map(|c| {
-                    let cell = |i| c.get(ids.pos(i));
+                    let cell = |i| c.get(pos(i));
                     match t {
                         0 | 1 => terms::build(Terms::Map, n, cell),
                         2 => terms::build(Terms::ListMap, n, cell),
@@ -288,14 +251,15 @@ pub fn fused_partitions<'py>(
         if built.iter().flatten().any(|b| b.is_err()) {
             return Ok(built.into_iter().map(|b| b.map(|b| b.map(|_| (Vec::new(), 0)))).collect());
         }
+        let ids = Ids::new((0..n).map(|i| ids.get(pos(i))).collect());
         let mut w = Writer::default();
         let mut out = Vec::with_capacity(4);
         for (t, b) in built.into_iter().enumerate() {
             out.push(match (b, &dsts[t]) {
                 (Some(Ok(rows)), Some(dst)) => {
-                    let shape = if t == 3 { &LINKS } else { &TERMS };
-                    let distinct = distinct_ids(&rows, &ids, n);
-                    Some(Ok((write_table(&mut w, &rows, &ids, shape, Path::new(dst), one_file)?, distinct)))
+                    let distinct = distinct_ids(&rows.columns, &ids, n);
+                    let rows = (&rows.keys, &rows.columns[..]);
+                    Some(Ok((write_table(&mut w, rows, &ids, SHAPES[t], Path::new(dst), one_file)?, distinct)))
                 }
                 _ => None,
             });
@@ -319,6 +283,48 @@ pub fn fused_partitions<'py>(
     Ok(("ok", files, distinct).into_pyobject(py)?.into_any().unbind())
 }
 
+/// A chunk's tables built in the reshape's scan (scan.rs), until each part's are written
+#[pyclass(frozen)]
+pub(crate) struct BuiltTerms(pub(crate) Mutex<scan::Tables>);
+
+#[pymethods]
+impl BuiltTerms {
+    /// Write a part's tables, one file each: `set` the part's (0 main, 1 scholarly), `ids` the
+    /// chunk's ids (as fused_partitions takes them, `len` of them), `dsts` where each table's
+    /// file goes. Returns, for each table, its key files and its distinct ids as
+    /// fused_partitions gives them, and the part's entities with an empty cell, counted as
+    /// the cells were scanned. The part's rows are let go: it is written once.
+    fn write<'py>(
+        &self,
+        py: Python<'py>,
+        set: usize,
+        len: usize,
+        ids: ColArg<'py>,
+        dsts: [String; 4],
+    ) -> PyResult<Vec<(Vec<KeyFile>, u64, u64)>> {
+        let (data, offsets) = (View::get(&ids.0)?, View::get(&ids.1)?);
+        let ids = Strings::new(data.bytes(), offsets.bytes(), ids.2, len)?;
+        py.allow_threads(|| {
+            let mut built = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            if built.entities() != len || set > 1 {
+                return Err(PyValueError::new_err("not the chunk's ids, or no such set"));
+            }
+            let ids = Ids::new((0..len).map(|i| ids.get(i)).collect());
+            let mut w = Writer::default();
+            let mut out = Vec::with_capacity(4);
+            for (t, dst) in dsts.iter().enumerate() {
+                let (keys, columns, empty) = built.take(t, set).ok_or_else(|| PyValueError::new_err("a part already written"))?;
+                let distinct = distinct_ids(&columns, &ids, len);
+                let files = write_table(&mut w, (keys, &columns), &ids, SHAPES[t], Path::new(dst), true)
+                    .map_err(|e| PyOSError::new_err(e.to_string()))?;
+                out.push((files, distinct, empty));
+            }
+            Ok(out)
+        })
+    }
+}
+
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<BuiltTerms>()?;
     m.add_function(wrap_pyfunction!(fused_partitions, m)?)
 }

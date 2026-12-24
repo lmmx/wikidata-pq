@@ -36,7 +36,7 @@ import pq_glue
 import pyarrow as pa
 from typing import NamedTuple
 
-from wikidata_reshape import Lines, claims_batches, entity_rows_built
+from wikidata_reshape import BuiltTerms, Lines, claims_batches, entity_rows_built
 
 from . import release_schema
 from .claims_numeric import canonical_coordinates
@@ -230,22 +230,29 @@ BUILT = "built claims"
 class Built(NamedTuple):
     """A chunk's claims built from its lines: each row's set (True: the scholarly set's,
     as is_scholarly routes it) and each set's claims column, its rows in order, in the
-    release schema's `version` (and its genson output `schema`)."""
+    release schema's `version` (and its genson output `schema`). And its term and sitelink
+    tables, if they were built in the same scan (fused.write_built)."""
 
     scholarly: pl.Series
     claims: dict[str, pa.ChunkedArray]
     version: int = 0
     schema: pa.Schema | None = None
+    terms: BuiltTerms | None = None
 
 
-def reshape_built(lines: list[bytes] | Lines) -> tuple[tuple, Built] | None:
+def reshape_built(lines: list[bytes] | Lines, terms: bool = False) -> tuple[tuple, Built] | None:
     """A chunk's rows as `entity_rows` gives them (its claims column's cells empty), and
     its claims built from its lines; or None for the text path (not built, a line left
-    to dump.entity_row, or a misfit: see claims_arrow.rs RawBuild)."""
+    to dump.entity_row, or a misfit: see claims_arrow.rs RawBuild). With `terms`, its term
+    and sitelink tables too, their columns' cells then empty, unless the scan finds one it
+    does not expect (see scan.rs): the chunk is then scanned again, its terms left as text."""
     version, plan, schema = current()
     if plan is None:
         return None
-    rows, built, _why = entity_rows_built(lines, plan, list(SCHOLARLY_CLASSES), BATCH_TEXT_BYTES)
+    args = lines, plan, list(SCHOLARLY_CLASSES), BATCH_TEXT_BYTES
+    rows, built, why, tables = entity_rows_built(*args, terms=terms)
+    if rows is None and terms and why.startswith("terms"):
+        rows, built, why, tables = entity_rows_built(*args)
     if rows is None:
         return None
     flags, sets = built
@@ -253,7 +260,7 @@ def reshape_built(lines: list[bytes] | Lines) -> tuple[tuple, Built] | None:
     claims = {name: pa.chunked_array([_arrays(plan, t, iter(nodes)) for nodes in batches], t)
               for name, batches in zip(("main", "scholar"), sets)}
     scholarly = pl.Series("claims", np.frombuffer(flags, dtype=np.uint8).astype(bool))
-    return rows, Built(scholarly, claims, version, schema)
+    return rows, Built(scholarly, claims, version, schema, tables)
 
 
 def write_built(ids: pl.Series, claims: pa.ChunkedArray, dst: Path, version: int = 0,

@@ -8,7 +8,8 @@ does: every non-ASCII character escaped as \\uXXXX (a surrogate pair beyond the 
 as `\\/`, and a float in PHP's shortest form, exponential below 1e-4 and from 1e17
 (`2.77778e-5`, `1.0e+20`, where orjson writes `0.0000277778` and `1e+20`); since bench
 11.0.0 (before it, orjson's escaping: each line's bytes the split's reshape copies were
-the dumps' less their escapes, about 13% of a line's bytes).
+the dumps' less their escapes, about 13% of a line's bytes). Since bench 18.0.0 a snak's
+`datavalue` is before its `datatype`, as the dumps have it; before it, after.
 The same lines are also written gzip-compressed beside it (OUT.json.gz), at level 9 as
 the gz dump is: the first 48 MiB of wikidata-20261020-all.json.gz decompress to 347 MB,
 which gzip -9 compresses to within 0.01% of those 48 MiB (pigz -9, used when installed,
@@ -35,10 +36,13 @@ import pyarrow.parquet as pq
 
 
 def _snak(snak: dict) -> dict:
-    """dump._snak undone: the datavalue's value and type as its `datavalue`."""
-    out = {k: v for k, v in snak.items() if k not in ("datavalue", "datavalue_type")}
+    """dump._snak undone: the datavalue's value and type as its `datavalue`, and before the
+    snak's `datatype`, where the dumps have it (a row's snak has its datavalue last)."""
+    out = {k: v for k, v in snak.items() if k not in ("datavalue", "datavalue_type", "datatype")}
     if "datavalue" in snak:
         out["datavalue"] = {"value": snak["datavalue"], "type": snak.get("datavalue_type")}
+    if "datatype" in snak:
+        out["datatype"] = snak["datatype"]
     return out
 
 

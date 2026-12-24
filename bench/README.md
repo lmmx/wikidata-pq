@@ -99,7 +99,9 @@ a change to those stages; a claim about release throughput needs a full run.
 - **The split:** before the pipeline, `split-dump` then `route-release` on a slice of a
   dump made of the sample's own entities (`dumpslice.py`), its lines written as the dumps
   write theirs (every non-ASCII character as `\uXXXX`, `/` as `\/`, floats in PHP's
-  form; since bench 11.0.0, before which they were in orjson's form), checked to give
+  form; since bench 11.0.0, before which they were in orjson's form; a snak's fields in the
+  dumps' order since 18.0.0; `bench/test_dumpslice.py` checks a line of the dump comes back
+  the same bytes), checked to give
   back exactly the sample's rows. After the timed run, and outside its figures, the split
   from the gz dump, and the split on the slice in orjson's form (bench 10.0.0's), so the
   change shows on the same runs (`orjson_split_*`, `split_eta_10`).

@@ -327,42 +327,6 @@ impl Col {
         }
     }
 
-    /// An empty column of the same plan as this one, with room for what this one holds: a
-    /// batch's columns end up much the size of the batch's before, so are not regrown
-    fn empty_like(&self) -> Col {
-        fn starts(o: &[i64]) -> Vec<i64> {
-            let mut starts = Vec::with_capacity(o.len());
-            starts.push(0);
-            starts
-        }
-        let body = match &self.body {
-            Body::Str { offsets, data } => Body::Str {
-                offsets: starts(offsets),
-                data: Vec::with_capacity(data.len()),
-            },
-            Body::Int(values) => Body::Int(Vec::with_capacity(values.len())),
-            Body::Float(values) => Body::Float(Vec::with_capacity(values.len())),
-            Body::Null => Body::Null,
-            Body::Struct(children) => Body::Struct(children.iter().map(Col::empty_like).collect()),
-            Body::List { offsets, items } => Body::List {
-                offsets: starts(offsets),
-                items: Box::new(items.empty_like()),
-            },
-            Body::Map { offsets, keys, values } => Body::Map {
-                offsets: starts(offsets),
-                keys: Box::new(keys.empty_like()),
-                values: Box::new(values.empty_like()),
-            },
-        };
-        Col {
-            valid: Bits {
-                bytes: Vec::with_capacity(self.valid.bytes.len()),
-                ..Bits::default()
-            },
-            body,
-        }
-    }
-
     /// A null (a struct's children each take one, as genson pads them). It is only
     /// counted here (the column's `lag`), and written with the nulls after it when the
     /// column next takes a value or is exported (see settle): a record's absent fields,
@@ -1805,8 +1769,7 @@ impl RawBuild {
         self.flags.push(want as u8);
         self.bytes[want] += bytes;
         if self.bytes[want] >= self.batch_bytes {
-            let room = self.sets[want].empty_like();
-            let full = std::mem::replace(&mut self.sets[want], room);
+            let full = std::mem::replace(&mut self.sets[want], Col::new(&self.plan.kind));
             self.done[want].push(full);
             self.bytes[want] = 0;
         }

@@ -1,6 +1,6 @@
 # The split built each snak through thirty columns to fill eight
 
-2026-12-24. Follows [the repeated references](2026-12-24-split-repeats.md) and [the claims' shared levels](2026-12-24-claims-shared-levels.md), and is measured over both. Local only: nothing here has run on CI, which is the authority.
+2026-12-24. Follows [the repeated references](2026-12-24-split-repeats.md) and is measured over it and one change not yet merged: the claims encoder writing its columns' shared levels once. Local only: nothing here had run on CI, which is the authority, when this was written.
 
 ## Result
 
@@ -33,6 +33,19 @@ All in `reshape/src/`:
 
 Finding repeated references is as it was. A repeat's snaks are now indices, not copied cells. Fitting each chunk's saving to its counts of snaks attributes all of it to snaks decoded once and none to repeats. The fit is rough (11 chunks, R² 0.7), so this says only that repeats are not the main part.
 
+## With the other changes in progress
+
+Measured since with three unmerged changes to the split (the shared levels, a batch's references held once, and lines cut and term tables built in the scan), this one's part of the four is:
+
+| corpus | CPUs | rounds | wall | peak RssAnon |
+|---|---|---|---|---|
+| 598 MB | 2 | 5 | 0.908 [0.826, 0.999] | 0.882 [0.822, 0.946] |
+| | 4 | 5 | 0.903 [0.820, 0.993] | 0.943 [0.932, 0.954] |
+| large entities | 2 | 10 | 0.894 [0.844, 0.947] | 0.928 [0.896, 0.961] |
+| | 4 | 10 | 0.889 [0.841, 0.939] | 0.891 [0.866, 0.917] |
+
+On the 598 MB corpus the intervals only just exclude no change.
+
 ## Checks
 
 - `scripts/test_snaks.py` is new: snaks at the layouts' edges (fields reordered, missing or added, escapes, strings and numbers at and past what a record holds, more datatypes than are numbered) against the text path, alone and in mixed chunks. 300 chunks pass. Three builds broken on purpose fail it: one string a byte too long for its record, decoded snaks dropped from a column, and a taken-back row left behind. A build with overflow checks and debug assertions passes 100 chunks.
@@ -51,7 +64,6 @@ Finding repeated references is as it was. A repeat's snaks are now indices, not 
 
 - **CI**, whose slice is 4 chunks of large entities.
 - **A whole release.** These are local figures for the split alone. The corpus is 24 windows across the dump.
-- **Any combination with other changes in progress** to references, lines or term tables. The savings will not simply add.
 
 ## To repeat
 

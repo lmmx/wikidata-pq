@@ -19,6 +19,19 @@ The aim was at least 10% off the wall at both CPU counts. The 598 MB corpus pass
 
 The 2-CPU runs on the 598 MB corpus were 4 rounds, then 5 more because the first 4 were noisy (0.908 [0.812, 1.016]). All 9 are in the table.
 
+### On its own
+
+The runs above are on top of the claims' shared levels, which master does not have yet. On master (04ee65e) alone, against it, paired, 95% intervals:
+
+| corpus | CPUs | rounds | wall | CPU | peak RssAnon |
+|---|---|---|---|---|---|
+| 598 MB | 4 | 5 | 0.966 [0.879, 1.061] | 0.976 [0.892, 1.069] | 1.011 [0.976, 1.046] |
+| 598 MB | 2 | 4 | 1.003 [0.901, 1.116] | 1.005 [0.900, 1.122] | 0.967 [0.922, 1.014] |
+| large entities | 4 | 6 | 1.044 [0.945, 1.153] | 1.006 [0.945, 1.071] | 1.011 [0.975, 1.049] |
+| large entities | 2 | 6 | **0.953** [0.914, 0.994] | 0.948 [0.912, 0.986] | 0.891 [0.830, 0.956] |
+
+Only the last row shows a gain. The host was noisy: by the last runs master itself took about a fifth more CPU for the same work than in the afternoon, so the other rows neither show a gain nor rule one out. The files were the same in every run. Without the shared levels more of a chunk's time goes on writing its claims than on anything else (43% on the 598 MB corpus at 4 CPUs), which this does not touch.
+
 ## Where the time went
 
 Before, on the 598 MB corpus and 4 CPUs: 86 CPU-seconds, of which the workers 43, the encoders' pools 18, the decoder 17 and the main thread 7.

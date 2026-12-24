@@ -32,7 +32,7 @@ import orjson
 import polars as pl
 import pyarrow as pa
 import pyarrow.compute as pc
-from wikidata_reshape import fused_partitions
+from wikidata_reshape import BuiltTerms, fused_partitions
 
 from ..config import PARTITION_COLS, Table
 from .core import _write_sidecar_rows
@@ -184,7 +184,7 @@ def write_fused_partitions(frame: pl.DataFrame, name: str, output_dir: Path, aud
 # order), the key column kept as the sink keeps it; beside it `{stem}.json`, its index:
 # `keys`, a list of (key, rows, min id, max id, bytes, first row group, row groups), and
 # `empty`, the part's entities whose cell is empty (`{}` or `[]`: no row), counted from
-# the cells apart from the build, for process's id check (check_built_ids); written last.
+# the cells apart from the rows built, for process's id check (check_built_ids); written last.
 # A table with no rows has its index (empty) and no file. The group's close
 # (push.core._partition_table) makes each key's group file from its row groups in its
 # chunks' files, copied as bytes from the spans the indexes give (partitioning.rowgroups),
@@ -211,26 +211,45 @@ def write_one_file(
     nothing is left written)."""
     if SPLIT_TERMS == "json":
         return None, "not built (WIKIDATA_SPLIT_TERMS=json)"
-    dsts = {t: routed / t / file for t in texts}
-    for t, f in dsts.items():  # an earlier attempt's, interrupted
-        f.unlink(missing_ok=True)
-        index_path(f.parent, file).unlink(missing_ok=True)
-        f.parent.mkdir(parents=True, exist_ok=True)
+    dsts = _destinations(texts, routed, file)
     distinct: dict[Table, int] = {}
     tables, why = build_terms(large_strings(ids), texts, rows, dsts, one_file=True, distinct=distinct)
     if tables is None:
         for f in dsts.values():
             f.unlink(missing_ok=True)
         return None, why
-    sizes = {}
-    for t, f in dsts.items():
-        keys = tables.get(t, [])
-        tmp = index_path(f.parent, file).with_suffix(".json.tmp")
-        index = {"keys": [list(k) for k in keys], "ids": distinct[t], "empty": empty_cells(texts[t], rows)}
-        tmp.write_bytes(orjson.dumps(index))
-        tmp.replace(index_path(f.parent, file))
-        sizes[t] = f.stat().st_size if keys else 0
-    return sizes, None
+    return {t: _write_index(f, tables.get(t, []), distinct[t], empty_cells(texts[t], rows))
+            for t, f in dsts.items()}, None
+
+
+def write_built(terms: BuiltTerms, scholarly: bool, ids: pa.Array, routed: Path, file: str) -> dict[Table, int]:
+    """`write_one_file` for the tables built in the scan of the chunk's lines (Built.terms):
+    the `scholarly` part's, or the main one's. The same files; `ids` the chunk's, not the
+    part's. The entities with an empty cell were counted by the scan as it came to each
+    cell, not from the rows it made."""
+    dsts = _destinations(FUSED, routed, file)
+    built = terms.write(int(scholarly), len(ids), _buffers(ids), [str(f) for f in dsts.values()])
+    return {t: _write_index(f, *table) for (t, f), table in zip(dsts.items(), built)}
+
+
+def _destinations(tables, routed: Path, file: str) -> dict[Table, Path]:
+    """Where each table's file goes, with nothing there"""
+    dsts = {t: routed / t / file for t in tables}
+    for f in dsts.values():  # an earlier attempt's, interrupted
+        f.unlink(missing_ok=True)
+        index_path(f.parent, file).unlink(missing_ok=True)
+        f.parent.mkdir(parents=True, exist_ok=True)
+    return dsts
+
+
+def _write_index(f: Path, keys: list[tuple], ids: int, empty: int) -> int:
+    """Write the index of the table at `f`; returns the table's bytes (0 if it has no rows,
+    and so no file)"""
+    index = index_path(f.parent, f.name)
+    tmp = index.with_suffix(".json.tmp")
+    tmp.write_bytes(orjson.dumps({"keys": [list(k) for k in keys], "ids": ids, "empty": empty}))
+    tmp.replace(index)
+    return f.stat().st_size if keys else 0
 
 
 def empty_cells(text: pa.Array, rows: pa.Array | None) -> int:

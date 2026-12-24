@@ -1,7 +1,8 @@
 //! An in-process bz2 decoder for Python: `Bz2Decoder`, a decoder process's two pipes in one
 //! object. `write` and `close` are its stdin: dump._feed writes the dump into it from its
-//! own thread, as into lbzip2's. `readinto` is its stdout, wrapped in an io.BufferedReader,
-//! so the split reads its lines exactly as it reads lbzip2's. Every wait lets go of the GIL.
+//! own thread, as into lbzip2's. `lines` gives the decoded dump's lines a chunk at a time, cut
+//! from the decoded blocks where they are (lines.rs); `readinto` gives its bytes, as lbzip2's
+//! stdout would. (One or the other: they read the same stream.) Every wait lets go of the GIL.
 //!
 //! The decoding itself is a `Backend`'s: a small interface any in-process, block-parallel
 //! Rust decoder can be put behind (feed compressed chunks, read decoded bytes in order,
@@ -10,10 +11,12 @@
 //! mibz2 crate (lmmx/mibz2, from crates.io). Another is a `Backend` impl and a name in `backend()`
 //! (and in dump.IN_PROCESS_BZ2).
 
+use crate::lines::{Cutter, Lines};
 use mibz2::{Kernels, StreamDecoder};
 use pyo3::buffer::PyBuffer;
 use pyo3::exceptions::{PyBrokenPipeError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
+use std::sync::{Mutex, PoisonError};
 
 /// An in-process bz2 decoder, used from two threads at once: one writing, one reading
 trait Backend: Send + Sync {
@@ -26,6 +29,10 @@ trait Backend: Send + Sync {
     /// stream is found bad (after every byte of the blocks before the bad one), or after
     /// `cancel`
     fn read(&self, buf: &mut [u8]) -> Result<usize, String>;
+    /// The next decoded bytes, in order, in a buffer of their own (None only at the end);
+    /// errors as `read`'s. `spent` is a buffer given before and done with, to be reused (or an
+    /// empty one)
+    fn block(&self, spent: Vec<u8>) -> Result<Option<Vec<u8>>, String>;
     /// Stop: the writer's next write fails, the reader's next read fails
     fn cancel(&self);
     /// Cancel, and wait for its threads
@@ -50,6 +57,9 @@ impl Backend for Native {
     }
     fn read(&self, buf: &mut [u8]) -> Result<usize, String> {
         self.dec.read(buf).map_err(|e| e.to_string())
+    }
+    fn block(&self, spent: Vec<u8>) -> Result<Option<Vec<u8>>, String> {
+        self.dec.read_block(spent).map_err(|e| e.to_string())
     }
     fn cancel(&self) {
         self.dec.cancel()
@@ -85,10 +95,14 @@ fn backend(name: &str, threads: usize, slots: usize) -> PyResult<Box<dyn Backend
     }
 }
 
+/// The blocks `lines` cuts before it looks for a signal (Ctrl-C)
+const BLOCKS_A_TURN: usize = 16;
+
 #[pyclass(frozen, name = "Bz2Decoder")]
 struct Bz2Decoder {
     dec: Box<dyn Backend>,
     name: String,
+    cutter: Mutex<Cutter>,
 }
 
 #[pymethods]
@@ -102,7 +116,7 @@ impl Bz2Decoder {
             return Err(PyValueError::new_err("threads must be at least 1"));
         }
         let dec = self::backend(backend, threads, slots.unwrap_or(2 * threads))?;
-        Ok(Bz2Decoder { dec, name: backend.to_string() })
+        Ok(Bz2Decoder { dec, name: backend.to_string(), cutter: Mutex::default() })
     }
 
     /// Compressed bytes in, blocking while the input queued is full. BrokenPipeError once
@@ -149,6 +163,39 @@ impl Bz2Decoder {
         res.map_err(|e| PyRuntimeError::new_err(format!("{} bz2 decoder: {e}", self.name)))
     }
 
+    /// The next `count` entity lines of the decoded dump (fewer only at its end, None past it):
+    /// those that begin with a brace, without the comma and line end after them.
+    /// RuntimeError if the stream is bad, naming what and where, once every chunk of `count`
+    /// lines before the bad block is given.
+    fn lines(&self, py: Python<'_>, count: usize) -> PyResult<Option<Lines>> {
+        if count == 0 {
+            return Err(PyValueError::new_err("count must be at least 1"));
+        }
+        loop {
+            let more = py.allow_threads(|| {
+                let mut cutter = self.cutter.lock().unwrap_or_else(PoisonError::into_inner);
+                for _ in 0..BLOCKS_A_TURN {
+                    if cutter.cut(count) {
+                        return Ok(false);
+                    }
+                    match self.dec.block(cutter.spent())? {
+                        Some(bytes) => cutter.block(bytes)?,
+                        None => {
+                            cutter.end();
+                            return Ok(false);
+                        }
+                    }
+                }
+                Ok::<_, String>(true)
+            });
+            if !more.map_err(|e| PyRuntimeError::new_err(format!("{} bz2 decoder: {e}", self.name)))? {
+                let mut cutter = self.cutter.lock().unwrap_or_else(PoisonError::into_inner);
+                return Ok(cutter.take());
+            }
+            py.check_signals()?;
+        }
+    }
+
     /// Stop the decode: a writer's next write fails, the reader's next read fails
     fn cancel(&self) {
         self.dec.cancel()
@@ -177,5 +224,6 @@ impl Bz2Decoder {
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<Lines>()?;
     m.add_class::<Bz2Decoder>()
 }

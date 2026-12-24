@@ -43,7 +43,7 @@ from .claims_numeric import canonical_coordinates
 from .claims_refs import with_refs
 from .claims_schema import CLAIMS_AVRO, check_ids, claims_schema
 from .partitioning.claims import statements
-from .partitioning.core import ARROW_ROW_GROUP_ROWS, write_table
+from .partitioning.core import ARROW_ROW_GROUP_ROWS, column_encoding, write_table
 from .scholarly import SCHOLARLY_CLASSES
 
 # Where a part's claims partition file is, beside the part: `claims/` in its directory
@@ -303,9 +303,23 @@ def _batches(text: pa.Array, rows: pa.Array | None) -> list[tuple[int, int]]:
     return list(zip(cuts, cuts[1:])) or [(0, 0)]
 
 
+def write_statements(table: pa.Table, dst: Path) -> None:
+    """Write a row group of claims statements to `dst` as write_table does, with the levels of
+    each list and struct encoded once for all the leaf columns under it (shared_levels), not
+    once for each of the 93: the file is the same byte for byte without it. A column of a type
+    that it does not share (pq_glue.unshared_columns) is written right, but slowly:
+    scripts/test_claims_shared.py checks that the claims have none."""
+    tmp = dst.with_suffix(".tmp")
+    pq_glue.write_parquet(
+        table, tmp, row_group_size=ARROW_ROW_GROUP_ROWS, shared_levels=True,
+        column_encoding=column_encoding(table.schema),
+    )
+    tmp.replace(dst)
+
+
 class RowGroups:
     """A claims partition file written a row group at a time: statements added in order,
-    each full row group of ARROW_ROW_GROUP_ROWS rows written (write_table) to a file of its
+    each full row group of ARROW_ROW_GROUP_ROWS rows written (write_statements) to a file of its
     own as soon as it is full and let go, and the files glued into one at the end
     (pq_glue.concat, which copies their encoded row groups). So no more than a row group
     and a batch are held at once, and the file has the row groups write_table gives the
@@ -334,7 +348,7 @@ class RowGroups:
             left -= batch.num_rows
         self.held -= rows
         f = self.work / f"{len(self.files)}.parquet"
-        write_table(pa.Table.from_batches(take, schema=self.schema), f)
+        write_statements(pa.Table.from_batches(take, schema=self.schema), f)
         self.files.append(f)
 
     def close(self, dst: Path) -> None:

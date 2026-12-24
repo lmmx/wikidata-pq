@@ -1,0 +1,5 @@
+13 claims tables (745,098 rows), RAYON_NUM_THREADS=1, sum of each table's best of 2, s, a line a round.
+pq-glue with the option off, on, and the first encoder (in wikidata-pq's reshape):
+off 2.781 shared 1.104 first 1.066
+off 2.759 shared 1.059 first 1.062
+off 2.825 shared 1.088 first 1.139

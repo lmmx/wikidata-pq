@@ -74,6 +74,11 @@ pub(crate) enum Kind {
     Record {
         fields: Vec<Field>,
         has_int_field: bool,
+        /// The fields an absent member is null at, a bit each (see P::absent)
+        nulls: u64,
+        /// The field a string in place of the record goes to (see P::promoted), if one
+        /// takes it and every other may be null
+        string: Option<usize>,
     },
     Array(Box<Node>),
     Map(Box<Node>),
@@ -84,10 +89,23 @@ pub(crate) struct Node {
     nullable: bool,
 }
 
+impl Node {
+    /// Whether an absent or null value is null here, not a misfit (see P::absent)
+    fn may_be_absent(&self) -> bool {
+        self.nullable || matches!(self.kind, Kind::Phantom(_) | Kind::Null)
+    }
+}
+
 pub(crate) struct Field {
     name: String,
     promoted: Promoted,
     node: Node,
+}
+
+/// A bit for each of a record's `n` fields (at most 64)
+#[inline]
+fn every_field(n: usize) -> u64 {
+    u64::MAX.checked_shr(64 - n as u32).unwrap_or(0)
 }
 
 /// The plan from Python's nested tuples (claims_build.plan): ("str"|"int"|"float"|"null",
@@ -127,9 +145,21 @@ pub(crate) fn plan_of(obj: &Bound<'_, PyAny>) -> PyResult<Node> {
             let has_int_field = fields
                 .iter()
                 .any(|f| !matches!(f.node.kind, Kind::Phantom(_)) && f.promoted == Promoted::Int);
+            let nulls = fields
+                .iter()
+                .enumerate()
+                .fold(0, |m, (j, f)| m | (f.node.may_be_absent() as u64) << j);
+            let mut strings = (0..fields.len())
+                .filter(|&j| !matches!(fields[j].node.kind, Kind::Phantom(_)) && fields[j].promoted == Promoted::String);
+            let string = match (strings.next(), strings.next()) {
+                (Some(j), None) if nulls | 1 << j == every_field(fields.len()) => Some(j),
+                _ => None,
+            };
             Kind::Record {
                 fields,
                 has_int_field,
+                nulls,
+                string,
             }
         }
         other => {
@@ -228,125 +258,108 @@ impl Bits {
     }
 }
 
-/// A column being built, its shape the plan node's
-enum Col {
+/// A column being built, its shape the plan node's. Its nulls owed (`valid.lag`) are where
+/// every column has them, so that a null costs the same few instructions whatever it is of
+struct Col {
+    valid: Bits,
+    body: Body,
+}
+
+enum Body {
     Str {
-        valid: Bits,
         offsets: Vec<i64>,
         data: Vec<u8>,
     },
-    Int {
-        valid: Bits,
-        values: Vec<i64>,
-    },
-    Float {
-        valid: Bits,
-        values: Vec<f64>,
-    },
-    Null(usize),
-    Struct {
-        valid: Bits,
-        children: Vec<Col>,
-    },
+    Int(Vec<i64>),
+    Float(Vec<f64>),
+    /// Nulls alone, never written: all of them stay owed
+    Null,
+    Struct(Vec<Col>),
     List {
-        valid: Bits,
         offsets: Vec<i64>,
         items: Box<Col>,
     },
     /// A list of {key, value} entries (no entry is null)
     Map {
-        valid: Bits,
         offsets: Vec<i64>,
         keys: Box<Col>,
         values: Box<Col>,
     },
 }
 
+/// Offsets `from..=from + n`'s lengths again after the last; the items they span
+#[inline]
+fn repeat_offsets(offsets: &mut Vec<i64>, from: usize, n: usize) -> (usize, usize) {
+    let (a, b) = (offsets[from], offsets[from + n]);
+    let shift = offsets.last().unwrap() - a;
+    offsets.reserve(n);
+    for i in from + 1..=from + n {
+        offsets.push(offsets[i] + shift);
+    }
+    (a as usize, b as usize)
+}
+
 impl Col {
     fn new(kind: &Kind) -> Col {
-        match kind {
-            Kind::Str => Col::Str {
-                valid: Bits::default(),
+        let body = match kind {
+            Kind::Str => Body::Str {
                 offsets: vec![0],
                 data: Vec::new(),
             },
-            Kind::Int => Col::Int {
-                valid: Bits::default(),
-                values: Vec::new(),
-            },
-            Kind::Float => Col::Float {
-                valid: Bits::default(),
-                values: Vec::new(),
-            },
-            Kind::Null => Col::Null(0),
-            Kind::Phantom(inner) => Col::new(inner),
-            Kind::Record { fields, .. } => Col::Struct {
-                valid: Bits::default(),
-                children: fields.iter().map(|f| Col::new(&f.node.kind)).collect(),
-            },
-            Kind::Array(item) => Col::List {
-                valid: Bits::default(),
+            Kind::Int => Body::Int(Vec::new()),
+            Kind::Float => Body::Float(Vec::new()),
+            Kind::Null => Body::Null,
+            Kind::Phantom(inner) => return Col::new(inner),
+            Kind::Record { fields, .. } => Body::Struct(fields.iter().map(|f| Col::new(&f.node.kind)).collect()),
+            Kind::Array(item) => Body::List {
                 offsets: vec![0],
                 items: Box::new(Col::new(&item.kind)),
             },
-            Kind::Map(value) => Col::Map {
-                valid: Bits::default(),
+            Kind::Map(value) => Body::Map {
                 offsets: vec![0],
                 keys: Box::new(Col::new(&Kind::Str)),
                 values: Box::new(Col::new(&value.kind)),
             },
+        };
+        Col {
+            valid: Bits::default(),
+            body,
         }
     }
 
     /// An empty column of the same plan as this one, with room for what this one holds: a
     /// batch's columns end up much the size of the batch's before, so are not regrown
     fn empty_like(&self) -> Col {
-        fn bits(v: &Bits) -> Bits {
-            Bits {
-                bytes: Vec::with_capacity(v.bytes.len()),
-                ..Bits::default()
-            }
-        }
         fn starts(o: &[i64]) -> Vec<i64> {
             let mut starts = Vec::with_capacity(o.len());
             starts.push(0);
             starts
         }
-        match self {
-            Col::Str { valid, offsets, data } => Col::Str {
-                valid: bits(valid),
+        let body = match &self.body {
+            Body::Str { offsets, data } => Body::Str {
                 offsets: starts(offsets),
                 data: Vec::with_capacity(data.len()),
             },
-            Col::Int { valid, values } => Col::Int {
-                valid: bits(valid),
-                values: Vec::with_capacity(values.len()),
-            },
-            Col::Float { valid, values } => Col::Float {
-                valid: bits(valid),
-                values: Vec::with_capacity(values.len()),
-            },
-            Col::Null(_) => Col::Null(0),
-            Col::Struct { valid, children } => Col::Struct {
-                valid: bits(valid),
-                children: children.iter().map(Col::empty_like).collect(),
-            },
-            Col::List { valid, offsets, items } => Col::List {
-                valid: bits(valid),
+            Body::Int(values) => Body::Int(Vec::with_capacity(values.len())),
+            Body::Float(values) => Body::Float(Vec::with_capacity(values.len())),
+            Body::Null => Body::Null,
+            Body::Struct(children) => Body::Struct(children.iter().map(Col::empty_like).collect()),
+            Body::List { offsets, items } => Body::List {
                 offsets: starts(offsets),
                 items: Box::new(items.empty_like()),
             },
-            Col::Map {
-                valid,
-                offsets,
-                keys,
-                values,
-            } => Col::Map {
-                valid: bits(valid),
+            Body::Map { offsets, keys, values } => Body::Map {
                 offsets: starts(offsets),
                 keys: Box::new(keys.empty_like()),
                 values: Box::new(values.empty_like()),
             },
+        };
+        Col {
+            valid: Bits {
+                bytes: Vec::with_capacity(self.valid.bytes.len()),
+                ..Bits::default()
+            },
+            body,
         }
     }
 
@@ -355,142 +368,76 @@ impl Col {
     /// column next takes a value or is exported (see settle): a record's absent fields,
     /// and a promoted scalar's other fields, are most of a snak's columns, and most of
     /// them are null row after row
-    #[inline]
+    #[inline(always)]
     fn null(&mut self) {
-        match self {
-            Col::Null(n) => *n += 1,
-            Col::Str { valid, .. }
-            | Col::Int { valid, .. }
-            | Col::Float { valid, .. }
-            | Col::Struct { valid, .. }
-            | Col::List { valid, .. }
-            | Col::Map { valid, .. } => valid.lag += 1,
-        }
+        self.valid.lag += 1;
     }
 
     /// `n` nulls owed (see null)
-    #[inline]
+    #[inline(always)]
     fn owe(&mut self, n: usize) {
-        match self {
-            Col::Null(m) => *m += n,
-            Col::Str { valid, .. }
-            | Col::Int { valid, .. }
-            | Col::Float { valid, .. }
-            | Col::Struct { valid, .. }
-            | Col::List { valid, .. }
-            | Col::Map { valid, .. } => valid.lag += n,
-        }
+        self.valid.lag += n;
     }
 
     /// The nulls owed written (a struct's passed on to its children, owed by them), before
     /// the column takes a value or is exported
-    #[inline]
+    #[inline(always)]
     fn settle(&mut self) {
-        match self {
-            Col::Null(_) => {}
-            Col::Str { valid, offsets, .. }
-            | Col::List { valid, offsets, .. }
-            | Col::Map { valid, offsets, .. } => {
-                if valid.lag > 0 {
-                    let n = std::mem::take(&mut valid.lag);
-                    valid.push_nulls(n);
-                    let last = *offsets.last().unwrap();
-                    offsets.resize(offsets.len() + n, last);
-                }
+        if self.valid.lag > 0 {
+            self.settle_owed();
+        }
+    }
+
+    fn settle_owed(&mut self) {
+        let Col { valid, body } = self;
+        if let Body::Null = body {
+            return;
+        }
+        let n = std::mem::take(&mut valid.lag);
+        valid.push_nulls(n);
+        match body {
+            Body::Null => {}
+            Body::Str { offsets, .. } | Body::List { offsets, .. } | Body::Map { offsets, .. } => {
+                let last = *offsets.last().unwrap();
+                offsets.resize(offsets.len() + n, last);
             }
-            Col::Int { valid, values } => {
-                if valid.lag > 0 {
-                    let n = std::mem::take(&mut valid.lag);
-                    valid.push_nulls(n);
-                    values.resize(values.len() + n, 0);
-                }
-            }
-            Col::Float { valid, values } => {
-                if valid.lag > 0 {
-                    let n = std::mem::take(&mut valid.lag);
-                    valid.push_nulls(n);
-                    values.resize(values.len() + n, 0.0);
-                }
-            }
-            Col::Struct { valid, children } => {
-                if valid.lag > 0 {
-                    let n = std::mem::take(&mut valid.lag);
-                    valid.push_nulls(n);
-                    children.iter_mut().for_each(|c| c.owe(n));
-                }
-            }
+            Body::Int(values) => values.resize(values.len() + n, 0),
+            Body::Float(values) => values.resize(values.len() + n, 0.0),
+            Body::Struct(children) => children.iter_mut().for_each(|c| c.owe(n)),
         }
     }
 
     /// Its rows from `from` on, `n` of them, again after its last: what decoding their text
-    /// again would add (see P::repeated). Rows all null are owed, as null() owes them
+    /// again would add (see P::raw_reference). Rows all null are owed, as null() owes them
+    #[inline]
     fn repeat(&mut self, from: usize, n: usize) {
-        if n == 0 {
-            return;
+        // (the rows from valid.len on are those owed: null)
+        let written = self.valid.len.saturating_sub(from).min(n);
+        if written == 0 || self.valid.all_null(from, written) {
+            self.valid.lag += n;
+        } else {
+            self.repeat_rows(from, n);
         }
-        /// Offsets `from..=from + n`'s lengths again after the last; the items they span
-        #[inline]
-        fn again(offsets: &mut Vec<i64>, from: usize, n: usize) -> (usize, usize) {
-            let (a, b) = (offsets[from], offsets[from + n]);
-            let shift = offsets.last().unwrap() - a;
-            offsets.reserve(n);
-            for i in from + 1..=from + n {
-                offsets.push(offsets[i] + shift);
-            }
-            (a as usize, b as usize)
-        }
-        match self {
-            Col::Null(m) => {
-                *m += n;
-                return;
-            }
-            Col::Str { valid, .. }
-            | Col::Int { valid, .. }
-            | Col::Float { valid, .. }
-            | Col::Struct { valid, .. }
-            | Col::List { valid, .. }
-            | Col::Map { valid, .. } => {
-                // (the rows from valid.len on are those owed: null)
-                let written = valid.len.saturating_sub(from).min(n);
-                if written == 0 || valid.all_null(from, written) {
-                    valid.lag += n;
-                    return;
-                }
-            }
-        }
+    }
+
+    fn repeat_rows(&mut self, from: usize, n: usize) {
         self.settle();
-        match self {
-            Col::Null(_) => {}
-            Col::Str { valid, offsets, data } => {
-                valid.repeat(from, n);
-                let (a, b) = again(offsets, from, n);
+        self.valid.repeat(from, n);
+        match &mut self.body {
+            Body::Null => unreachable!("a column of nulls has no value"),
+            Body::Str { offsets, data } => {
+                let (a, b) = repeat_offsets(offsets, from, n);
                 data.extend_from_within(a..b);
             }
-            Col::Int { valid, values } => {
-                valid.repeat(from, n);
-                values.extend_from_within(from..from + n);
-            }
-            Col::Float { valid, values } => {
-                valid.repeat(from, n);
-                values.extend_from_within(from..from + n);
-            }
-            Col::Struct { valid, children } => {
-                valid.repeat(from, n);
-                children.iter_mut().for_each(|c| c.repeat(from, n));
-            }
-            Col::List { valid, offsets, items } => {
-                valid.repeat(from, n);
-                let (a, b) = again(offsets, from, n);
+            Body::Int(values) => values.extend_from_within(from..from + n),
+            Body::Float(values) => values.extend_from_within(from..from + n),
+            Body::Struct(children) => children.iter_mut().for_each(|c| c.repeat(from, n)),
+            Body::List { offsets, items } => {
+                let (a, b) = repeat_offsets(offsets, from, n);
                 items.repeat(a, b - a);
             }
-            Col::Map {
-                valid,
-                offsets,
-                keys,
-                values,
-            } => {
-                valid.repeat(from, n);
-                let (a, b) = again(offsets, from, n);
+            Body::Map { offsets, keys, values } => {
+                let (a, b) = repeat_offsets(offsets, from, n);
                 keys.repeat(a, b - a);
                 values.repeat(a, b - a);
             }
@@ -501,41 +448,29 @@ impl Col {
     /// null count, validity (if it has a null), offsets and values
     fn export(mut self, py: Python<'_>, out: &mut Vec<PyObject>) -> PyResult<()> {
         self.settle();
-        match self {
-            Col::Str {
-                valid,
-                offsets,
-                data,
-            } => node(py, out, valid, Some(offsets), Some(Data::Bytes(data))),
-            Col::Int { valid, values } => node(py, out, valid, None, Some(Data::Offsets(values))),
-            Col::Float { valid, values } => node(py, out, valid, None, Some(Data::Floats(values))),
-            Col::Null(n) => {
+        let Col { valid, body } = self;
+        match body {
+            Body::Str { offsets, data } => node(py, out, valid, Some(offsets), Some(Data::Bytes(data))),
+            Body::Int(values) => node(py, out, valid, None, Some(Data::Offsets(values))),
+            Body::Float(values) => node(py, out, valid, None, Some(Data::Floats(values))),
+            Body::Null => {
                 let valid = Bits {
                     bytes: Vec::new(),
-                    len: n,
-                    nulls: n,
+                    len: valid.lag,
+                    nulls: valid.lag,
                     lag: 0,
                 };
                 node(py, out, valid, None, None)
             }
-            Col::Struct { valid, children } => {
+            Body::Struct(children) => {
                 node(py, out, valid, None, None)?;
                 children.into_iter().try_for_each(|c| c.export(py, out))
             }
-            Col::List {
-                valid,
-                offsets,
-                items,
-            } => {
+            Body::List { offsets, items } => {
                 node(py, out, valid, Some(offsets), None)?;
                 items.export(py, out)
             }
-            Col::Map {
-                valid,
-                offsets,
-                keys,
-                values,
-            } => {
+            Body::Map { offsets, keys, values } => {
                 node(py, out, valid, Some(offsets), None)?;
                 keys.export(py, out)?;
                 values.export(py, out)
@@ -874,6 +809,15 @@ impl<'a> P<'a> {
         self.eat(b':')?;
         Ok(key)
     }
+    /// Past `key` (its quotes and its colon with it) if it is here
+    #[inline]
+    fn at_key(&mut self, key: &[u8]) -> bool {
+        let here = self.b[self.i..].starts_with(key);
+        if here {
+            self.i += key.len();
+        }
+        here
+    }
     /// The field of `fields` whose key is here, its key passed: `next` the likeliest, its
     /// name looked for in place before the key is read
     #[inline]
@@ -920,10 +864,11 @@ impl<'a> P<'a> {
             return self.absent(node, col);
         }
         col.settle();
-        match (&node.kind, col) {
+        let Col { valid, body } = col;
+        match (&node.kind, body) {
             (Kind::Phantom(_), _) => return Err(Misfit("a field claims.avsc lacks")),
             (Kind::Null, _) => return Err(Misfit("a value where claims.avsc has only nulls")),
-            (Kind::Str, Col::Str { valid, offsets, data }) => {
+            (Kind::Str, Body::Str { offsets, data }) => {
                 if tok != Tok::Str {
                     return Err(Misfit("a non-string at a string"));
                 }
@@ -931,7 +876,7 @@ impl<'a> P<'a> {
                 offsets.push(data.len() as i64);
                 valid.push(true);
             }
-            (Kind::Int, Col::Int { valid, values }) => {
+            (Kind::Int, Body::Int(values)) => {
                 if tok != Tok::Num {
                     return Err(Misfit("a non-number at an integer"));
                 }
@@ -939,28 +884,30 @@ impl<'a> P<'a> {
                 values.push(n.as_i64().ok_or(Misfit("a fraction or too large an integer"))?);
                 valid.push(true);
             }
-            (Kind::Float, Col::Float { valid, values }) => {
+            (Kind::Float, Body::Float(values)) => {
                 if tok != Tok::Num {
                     return Err(Misfit("a non-number at a number"));
                 }
                 values.push(self.num()?.as_f64());
                 valid.push(true);
             }
-            (
-                Kind::Record {
-                    fields,
-                    has_int_field,
-                },
-                Col::Struct { valid, children },
-            ) => {
-                match tok {
-                    Tok::Obj => self.record(fields, children)?,
-                    Tok::Str | Tok::Num => self.promoted(fields, *has_int_field, children, tok)?,
+            (Kind::Record { fields, has_int_field, nulls, string }, Body::Struct(children)) => {
+                match (tok, string) {
+                    (Tok::Obj, _) => self.record(fields, *nulls, children)?,
+                    (Tok::Str, Some(j)) => {
+                        // (as promoted(), which would find field j and null the others)
+                        for c in children.iter_mut() {
+                            c.null();
+                        }
+                        children[*j].valid.lag -= 1;
+                        self.put(&fields[*j].node, &mut children[*j])?;
+                    }
+                    (Tok::Str | Tok::Num, _) => self.promoted(fields, *has_int_field, children, tok)?,
                     _ => return Err(Misfit("an array at a record")),
                 }
                 valid.push(true);
             }
-            (Kind::Array(item), Col::List { valid, offsets, items }) => {
+            (Kind::Array(item), Body::List { offsets, items }) => {
                 if tok != Tok::Arr {
                     return Err(Misfit("a non-array at an array"));
                 }
@@ -981,15 +928,7 @@ impl<'a> P<'a> {
                 offsets.push(offsets.last().unwrap() + n);
                 valid.push(true);
             }
-            (
-                Kind::Map(value),
-                Col::Map {
-                    valid,
-                    offsets,
-                    keys,
-                    values,
-                },
-            ) => {
+            (Kind::Map(value), Body::Map { offsets, keys, values }) => {
                 if tok != Tok::Obj {
                     return Err(Misfit("a non-object at a map"));
                 }
@@ -999,10 +938,12 @@ impl<'a> P<'a> {
                     offsets.push(*offsets.last().unwrap());
                     return Ok(());
                 }
-                let Col::Str {
+                let Col {
                     valid: kvalid,
-                    offsets: koffsets,
-                    data: kdata,
+                    body: Body::Str {
+                        offsets: koffsets,
+                        data: kdata,
+                    },
                 } = &mut **keys
                 else {
                     unreachable!("a map's keys are strings")
@@ -1048,7 +989,7 @@ impl<'a> P<'a> {
 
     /// A null, or an absent member: null where claims.avsc allows it
     fn absent(&mut self, node: &Node, col: &mut Col) -> M {
-        if !node.nullable && !matches!(node.kind, Kind::Phantom(_) | Kind::Null) {
+        if !node.may_be_absent() {
             return Err(Misfit("a null where claims.avsc has no null"));
         }
         col.null();
@@ -1056,7 +997,7 @@ impl<'a> P<'a> {
     }
 
     /// An object's members into its record's fields (by name, mostly in order)
-    fn record(&mut self, fields: &[Field], children: &mut [Col]) -> M {
+    fn record(&mut self, fields: &[Field], nulls: u64, children: &mut [Col]) -> M {
         if self.open(b'{', b'}')? {
             return Err(Misfit("an empty object at a record"));
         }
@@ -1074,10 +1015,19 @@ impl<'a> P<'a> {
                 break;
             }
         }
-        for (j, (f, c)) in fields.iter().zip(children.iter_mut()).enumerate() {
-            if seen & (1 << j) == 0 {
-                self.absent(&f.node, c)?;
-            }
+        Self::absent_fields(nulls, children, seen)
+    }
+
+    /// The fields of a record not `seen`: absent, null where `nulls` lets them be
+    #[inline]
+    fn absent_fields(nulls: u64, children: &mut [Col], seen: u64) -> M {
+        let mut left = !seen & every_field(children.len());
+        if left & !nulls != 0 {
+            return Err(Misfit("a null where claims.avsc has no null"));
+        }
+        while left != 0 {
+            children[left.trailing_zeros() as usize].null();
+            left &= left - 1;
         }
         Ok(())
     }
@@ -1278,12 +1228,8 @@ fn field_index(fields: &[Field], k: &[u8], next: usize) -> M<usize> {
 
 /// The last value of a string column, if its last row is one (not null)
 fn last_str(col: &Col) -> Option<&[u8]> {
-    match col {
-        Col::Str {
-            valid,
-            offsets,
-            data,
-        } if valid.lag == 0 && offsets.len() >= 2 => {
+    match &col.body {
+        Body::Str { offsets, data } if col.valid.lag == 0 && offsets.len() >= 2 => {
             let n = offsets.len();
             Some(&data[offsets[n - 2] as usize..offsets[n - 1] as usize])
         }
@@ -1300,22 +1246,13 @@ impl<'a> P<'a> {
     }
 
     /// A record node and its column's fields and children (settled), or a misfit
-    fn record_parts<'n>(node: &'n Node, col: &'n mut Col) -> M<(&'n [Field], &'n mut [Col], &'n mut Bits)> {
+    fn record_parts<'n>(node: &'n Node, col: &'n mut Col) -> M<(&'n [Field], u64, &'n mut [Col], &'n mut Bits)> {
         col.settle();
-        match (&node.kind, col) {
-            (Kind::Record { fields, .. }, Col::Struct { valid, children }) => Ok((fields, children, valid)),
+        let Col { valid, body } = col;
+        match (&node.kind, body) {
+            (Kind::Record { fields, nulls, .. }, Body::Struct(children)) => Ok((fields, *nulls, children, valid)),
             _ => Err(Misfit("raw: a record the plan does not have")),
         }
-    }
-
-    /// The fields of a record not given: absent
-    fn absent_fields(&mut self, fields: &[Field], children: &mut [Col], seen: u64) -> M {
-        for (j, (f, c)) in fields.iter().zip(children.iter_mut()).enumerate() {
-            if seen & (1 << j) == 0 {
-                self.absent(&f.node, c)?;
-            }
-        }
-        Ok(())
     }
 
     /// A map of lists of `item` (dump._map: `[]` or null is `{}`)
@@ -1333,16 +1270,8 @@ impl<'a> P<'a> {
             _ => return Err(Misfit("raw: a map that is neither an object, [] nor null")),
         }
         col.settle();
-        let (
-            Kind::Map(value),
-            Col::Map {
-                valid,
-                offsets,
-                keys,
-                values,
-            },
-        ) = (&node.kind, col)
-        else {
+        let Col { valid, body } = col;
+        let (Kind::Map(value), Body::Map { offsets, keys, values }) = (&node.kind, body) else {
             return Err(Misfit("raw: a map the plan does not have"));
         };
         if self.open(b'{', b'}')? {
@@ -1350,10 +1279,12 @@ impl<'a> P<'a> {
             offsets.push(*offsets.last().unwrap());
             return Ok(());
         }
-        let Col::Str {
+        let Col {
             valid: kvalid,
-            offsets: koffsets,
-            data: kdata,
+            body: Body::Str {
+                offsets: koffsets,
+                data: kdata,
+            },
         } = &mut **keys
         else {
             unreachable!("a map's keys are strings")
@@ -1398,7 +1329,8 @@ impl<'a> P<'a> {
             return Err(Misfit("raw: a list that is not an array"));
         }
         col.settle();
-        let (Kind::Array(it), Col::List { valid, offsets, items }) = (&node.kind, col) else {
+        let Col { valid, body } = col;
+        let (Kind::Array(it), Body::List { offsets, items }) = (&node.kind, body) else {
             return Err(Misfit("raw: a list the plan does not have"));
         };
         if self.open(b'[', b']')? {
@@ -1428,7 +1360,7 @@ impl<'a> P<'a> {
         if self.peek()? != b'{' {
             return Err(Misfit("raw: a statement that is not an object"));
         }
-        let (fields, children, valid) = Self::record_parts(node, col)?;
+        let (fields, nulls, children, valid) = Self::record_parts(node, col)?;
         if self.open(b'{', b'}')? {
             return Err(Misfit("raw: a statement without a mainsnak"));
         }
@@ -1460,7 +1392,7 @@ impl<'a> P<'a> {
         if !mainsnak {
             return Err(Misfit("raw: a statement without a mainsnak"));
         }
-        self.absent_fields(fields, children, seen)?;
+        Self::absent_fields(nulls, children, seen)?;
         valid.push(true);
         Ok(())
     }
@@ -1480,14 +1412,13 @@ impl<'a> P<'a> {
         if self.b.get(self.i + 1) == Some(&b'}') {
             return self.put(node, col); // {} as it is
         }
-        let (fields, children, valid) = Self::record_parts(node, col)?;
+        let (fields, nulls, children, valid) = Self::record_parts(node, col)?;
         self.eat(b'{')?;
         let (mut seen, mut next, mut datavalue) = (0u64, 0, false);
         let (mut p31, mut braces, mut uncertain, mut value_obj) = (false, false, false, false);
         let mut id = None;
         loop {
-            let k = self.key()?;
-            if k == b"datavalue" {
+            if self.at_key(b"\"datavalue\":") {
                 if datavalue {
                     return Err(Misfit("a repeated key"));
                 }
@@ -1504,9 +1435,8 @@ impl<'a> P<'a> {
                 let (mut value, mut kind) = (false, false);
                 if !self.open(b'{', b'}')? {
                     loop {
-                        let dk = self.key()?;
-                        match dk {
-                            b"value" if !value => {
+                        match () {
+                            _ if !value && self.at_key(b"\"value\":") => {
                                 value = true;
                                 let (at, r0) = (self.i, self.rewrites);
                                 let obj = self.peek()? == b'{';
@@ -1518,7 +1448,7 @@ impl<'a> P<'a> {
                                     id = item_id(v, at);
                                 }
                             }
-                            b"type" if !kind => {
+                            _ if !kind && self.at_key(b"\"type\":") => {
                                 kind = true;
                                 self.put(&fields[jt].node, &mut children[jt])?;
                             }
@@ -1536,7 +1466,8 @@ impl<'a> P<'a> {
                     Self::lit(&fields[jt].node, &mut children[jt], b"null")?;
                 }
             } else {
-                let j = field_index(fields, k, next)?;
+                let j = self.field(fields, next)?;
+                let k = fields[j].name.as_bytes();
                 if seen & (1 << j) != 0 {
                     return Err(Misfit(if k == b"datavalue_type" {
                         "raw: a datavalue beside a datavalue_type"
@@ -1558,7 +1489,7 @@ impl<'a> P<'a> {
                 break;
             }
         }
-        self.absent_fields(fields, children, seen)?;
+        Self::absent_fields(nulls, children, seen)?;
         valid.push(true);
         if main && p31 && !braces && value_obj {
             if uncertain {
@@ -1598,7 +1529,7 @@ impl<'a> P<'a> {
             self.i += 2;
             return Self::lit(node, col, b"{\"snaks\":{}}");
         }
-        let (fields, children, valid) = Self::record_parts(node, col)?;
+        let (fields, nulls, children, valid) = Self::record_parts(node, col)?;
         self.eat(b'{')?;
         let (mut seen, mut next, mut snaks) = (0u64, 0, false);
         loop {
@@ -1623,7 +1554,7 @@ impl<'a> P<'a> {
             Self::lit(&fields[j].node, &mut children[j], b"{}")?;
             seen |= 1 << j;
         }
-        self.absent_fields(fields, children, seen)?;
+        Self::absent_fields(nulls, children, seen)?;
         valid.push(true);
         Ok(())
     }
@@ -1660,24 +1591,16 @@ impl Bits {
 impl Col {
     /// Its rows, the nulls owed among them
     fn len(&self) -> usize {
-        match self {
-            Col::Null(n) => *n,
-            Col::Str { valid, .. }
-            | Col::Int { valid, .. }
-            | Col::Float { valid, .. }
-            | Col::Struct { valid, .. }
-            | Col::List { valid, .. }
-            | Col::Map { valid, .. } => valid.len + valid.lag,
-        }
+        self.valid.len + self.valid.lag
     }
 
     /// Every null owed, down the whole column, written
     fn settle_all(&mut self) {
         self.settle();
-        match self {
-            Col::Struct { children, .. } => children.iter_mut().for_each(Col::settle_all),
-            Col::List { items, .. } => items.settle_all(),
-            Col::Map { keys, values, .. } => {
+        match &mut self.body {
+            Body::Struct(children) => children.iter_mut().for_each(Col::settle_all),
+            Body::List { items, .. } => items.settle_all(),
+            Body::Map { keys, values, .. } => {
                 keys.settle_all();
                 values.settle_all();
             }
@@ -1687,60 +1610,53 @@ impl Col {
 
     /// The rows from `k` on, taken off as a column of their own (the column settled)
     fn split_tail(&mut self, k: usize) -> Col {
-        fn tail_offsets(offsets: &mut Vec<i64>, k: usize) -> (Vec<i64>, i64) {
+        fn tail_offsets(offsets: &mut Vec<i64>, k: usize) -> (Vec<i64>, usize) {
             let base = offsets[k];
             let tail = offsets[k..].iter().map(|o| o - base).collect();
             offsets.truncate(k + 1);
-            (tail, base)
+            (tail, base as usize)
         }
-        match self {
-            Col::Null(n) => {
-                let t = *n - k;
-                *n = k;
-                Col::Null(t)
+        let body = match &mut self.body {
+            Body::Null => {
+                let valid = Bits {
+                    lag: self.valid.lag - k,
+                    ..Bits::default()
+                };
+                self.valid.lag = k;
+                return Col {
+                    valid,
+                    body: Body::Null,
+                };
             }
-            Col::Str { valid, offsets, data } => {
-                let (o, base) = tail_offsets(offsets, k);
-                Col::Str {
-                    valid: valid.split_off(k),
-                    offsets: o,
-                    data: data.split_off(base as usize),
+            Body::Str { offsets, data } => {
+                let (offsets, base) = tail_offsets(offsets, k);
+                Body::Str {
+                    offsets,
+                    data: data.split_off(base),
                 }
             }
-            Col::Int { valid, values } => Col::Int {
-                valid: valid.split_off(k),
-                values: values.split_off(k),
-            },
-            Col::Float { valid, values } => Col::Float {
-                valid: valid.split_off(k),
-                values: values.split_off(k),
-            },
-            Col::Struct { valid, children } => Col::Struct {
-                valid: valid.split_off(k),
-                children: children.iter_mut().map(|c| c.split_tail(k)).collect(),
-            },
-            Col::List { valid, offsets, items } => {
-                let (o, base) = tail_offsets(offsets, k);
-                Col::List {
-                    valid: valid.split_off(k),
-                    offsets: o,
-                    items: Box::new(items.split_tail(base as usize)),
+            Body::Int(values) => Body::Int(values.split_off(k)),
+            Body::Float(values) => Body::Float(values.split_off(k)),
+            Body::Struct(children) => Body::Struct(children.iter_mut().map(|c| c.split_tail(k)).collect()),
+            Body::List { offsets, items } => {
+                let (offsets, base) = tail_offsets(offsets, k);
+                Body::List {
+                    offsets,
+                    items: Box::new(items.split_tail(base)),
                 }
             }
-            Col::Map {
-                valid,
-                offsets,
-                keys,
-                values,
-            } => {
-                let (o, base) = tail_offsets(offsets, k);
-                Col::Map {
-                    valid: valid.split_off(k),
-                    offsets: o,
-                    keys: Box::new(keys.split_tail(base as usize)),
-                    values: Box::new(values.split_tail(base as usize)),
+            Body::Map { offsets, keys, values } => {
+                let (offsets, base) = tail_offsets(offsets, k);
+                Body::Map {
+                    offsets,
+                    keys: Box::new(keys.split_tail(base)),
+                    values: Box::new(values.split_tail(base)),
                 }
             }
+        };
+        Col {
+            valid: self.valid.split_off(k),
+            body,
         }
     }
 
@@ -1750,59 +1666,37 @@ impl Col {
             let shift = *offsets.last().unwrap();
             offsets.extend(other[1..].iter().map(|o| o + shift));
         }
-        match (self, other) {
-            (Col::Null(n), Col::Null(m)) => *n += m,
-            (
-                Col::Str { valid, offsets, data },
-                Col::Str {
-                    valid: v,
-                    offsets: o,
-                    data: d,
-                },
-            ) => {
-                valid.append(&v);
-                let shift = data.len() as i64;
-                offsets.extend(o[1..].iter().map(|x| x + shift));
+        match (&mut self.body, other.body) {
+            (Body::Null, Body::Null) => {
+                self.valid.lag += other.valid.lag;
+                return;
+            }
+            (Body::Str { offsets, data }, Body::Str { offsets: o, data: d }) => {
+                more_offsets(offsets, &o);
                 data.extend_from_slice(&d);
             }
-            (Col::Int { valid, values }, Col::Int { valid: v, values: x }) => {
-                valid.append(&v);
-                values.extend_from_slice(&x);
-            }
-            (Col::Float { valid, values }, Col::Float { valid: v, values: x }) => {
-                valid.append(&v);
-                values.extend_from_slice(&x);
-            }
-            (Col::Struct { valid, children }, Col::Struct { valid: v, children: c }) => {
-                valid.append(&v);
-                children.iter_mut().zip(c).for_each(|(a, b)| a.append(b));
-            }
-            (Col::List { valid, offsets, items }, Col::List { valid: v, offsets: o, items: i }) => {
-                valid.append(&v);
+            (Body::Int(values), Body::Int(x)) => values.extend_from_slice(&x),
+            (Body::Float(values), Body::Float(x)) => values.extend_from_slice(&x),
+            (Body::Struct(children), Body::Struct(c)) => children.iter_mut().zip(c).for_each(|(a, b)| a.append(b)),
+            (Body::List { offsets, items }, Body::List { offsets: o, items: i }) => {
                 more_offsets(offsets, &o);
                 items.append(*i);
             }
             (
-                Col::Map {
-                    valid,
-                    offsets,
-                    keys,
-                    values,
-                },
-                Col::Map {
-                    valid: v,
+                Body::Map { offsets, keys, values },
+                Body::Map {
                     offsets: o,
                     keys: k,
                     values: x,
                 },
             ) => {
-                valid.append(&v);
                 more_offsets(offsets, &o);
                 keys.append(*k);
                 values.append(*x);
             }
             _ => unreachable!("columns of one plan"),
         }
+        self.valid.append(&other.valid);
     }
 }
 

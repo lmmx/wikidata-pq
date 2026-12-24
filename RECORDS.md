@@ -11,6 +11,7 @@ the commit before's mean wall time over the commit after's, over the rounds.
 
 | date | bench | commit | previous | speed | wall (s), previous / new | peak RSS (GB), previous / new | device written (MB), previous / new | rounds | run |
 |---|---|---|---|---|---|---|---|---|---|
+| 2026-12-24 | 17.23.0 | `19d923e` | `4916f34` | 1.00× ± 0.02 (+0.0%) | 2.22 / 2.22 | 1.566 / 1.601 | 840 / 791 | 3 | [run](https://github.com/lmmx/wikidata-pq/actions/runs/51595937600) |
 | 2026-12-23 | 17.23.0 | `7858909` | `661b05c` | 1.00× ± 0.04 (+0.0%) | 2.35 / 2.35 | 1.478 / 1.468 | 769 / 846 | 3 | [run](https://github.com/lmmx/wikidata-pq/actions/runs/51204897342) |
 | 2026-12-22 | 17.23.0 | `331cb34` | `ed2ddaf` | 0.98× ± 0.03 (+1.8%) | 2.11 / 2.15 | 1.579 / 1.576 | 840 / 764 | 3 | [run](https://github.com/lmmx/wikidata-pq/actions/runs/51164434879) |
 | 2026-11-19 | 17.23.0 | `ed2ddaf` | `2ae608e` | 1.02× ± 0.04 (-1.9%) | 2.65 / 2.59 | 1.259 / 1.237 | 774 / 854 | 3 | [run](https://github.com/lmmx/wikidata-pq/actions/runs/44619485092) |

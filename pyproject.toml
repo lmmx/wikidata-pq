@@ -12,7 +12,7 @@ dependencies = [
     "orjson>=3.11.1",
     "polars>=2.0.0",
     "polars-genson>=1.6.1",
-    "pq-glue>=0.3.1",
+    "pq-glue>=0.4.0",
     "pyarrow>=25",
     "tqdm>=4.67.1",
     "wikidata-reshape",

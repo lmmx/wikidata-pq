@@ -12,6 +12,28 @@ or a change to how results are shown or stored, is a minor or patch version. Eac
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 harness follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [18.0.0] - 2026-12-24
+
+### Changed
+
+- **The dump slice's snaks have their fields in the dumps' order** (`dumpslice._snak`):
+  `datavalue`, then `datatype`. A chunk's rows hold a snak's datavalue last
+  (`dump._snak`), and the slice left it there, after the datatype. The dumps never write
+  that: of 724,022 snaks in every seventh line of 11 chunks across the 20261214 dump, all
+  have the datatype last.
+  - **Why:** the reshape's speed depends on a line's layout, so the slice timed code that a
+    release does not run. #252, which reads the dumps' layouts directly, took 0.64 of
+    master's scan CPU on lines in the dumps' order and 1.09 on the same entities in the
+    slice's (local, 7,500 entities); its CI bench showed no gain, and one-chunk splits 5%
+    slower.
+  - **Checked:** 7,500 entities of the 20261214 dump, made rows and then lines again, are
+    now the dump's own lines, byte for byte. Before, 11 were, those without a datavalue.
+    `bench/test_dumpslice.py` keeps one such line.
+  - **What it changes:** every split figure's input (`split`, `split_gz`, `misfit`,
+    `evolve`, the decoder's comparison), the slice in orjson's form too, so
+    `orjson_split_*` and `split_eta_10` no longer have bench 10.0.0's lines exactly. The
+    split's parity, the rows it writes and every other stage's input are the same.
+
 ## [17.23.0] - 2026-11-18
 
 ### Changed

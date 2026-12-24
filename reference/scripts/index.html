@@ -1398,6 +1398,14 @@
 <td>every table of both sets on the Hub, from the Parquet footers only: branches and tags, keys and rows on <code>main</code> and the release's branch, against the local card metadata, the entities routed to each set, and 20260507</td>
 </tr>
 <tr>
+<td><code>check_page_index.py FILE_OR_DIR...</code></td>
+<td>the pages a Parquet file's page index marks all null though they hold values, which parquet-rs before 60.2.0 can write in a list's columns (<a href="../../journal/2026-12-24-page-index-null-pages/">journal</a>); reads local files only, their footers and page indexes</td>
+</tr>
+<tr>
+<td><code>test_page_index.py</code></td>
+<td>tests of <code>check_page_index.py</code>, and of the installed pq-glue, on files whose pages are known</td>
+</tr>
+<tr>
 <td><code>rebuild_entities.py build\|hub\|promote [RELEASE]</code></td>
 <td>the entities table of both sets made again from the dump, by the pipeline's own code, then compacted, sorted and promoted on its own; the repair for release 20260928 (<a href="../../journal/2026-10-06-entities-dropped/">journal</a>)</td>
 </tr>

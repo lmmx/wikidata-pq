@@ -26,6 +26,7 @@ use lines::{Chunk, Lines, Text};
 
 mod claims;
 mod claims_arrow;
+mod snaks; // a batch of claims' snaks as the scan keeps them (claims_arrow.rs)
 mod fuse; // the term and sitelink tables built and partitioned in the split (fuse.rs)
 // The split's in-process bz2 decoders, behind one Python class (WIKIDATA_BZ2_DECODER):
 // `native`, the mibz2 crate (lmmx/mibz2), the default (lbzip2, a subprocess, the fallback)
@@ -900,7 +901,7 @@ fn entity_row<'a>(
     stats: &mut Stats,
     sc: &mut Scratch,
     cells: &mut Cells<'a>,
-    mut built: Option<&mut claims_arrow::RawBuild>,
+    mut built: Option<&mut claims_arrow::RawBuild<'a>>,
     mut tables: Option<&mut fuse::scan::Scan<'a>>,
 ) -> R {
     // The dumps are ASCII, with no byte below 0x20 (as an i8, neither is any byte past
@@ -1158,6 +1159,7 @@ fn entity_rows_built<'py>(
                 t.line(line.b, set as usize);
             }
         }
+        b.finish();
         let tables = tables.map(|t| t.done());
         if tables.as_ref().is_some_and(|t| t.has_links()) {
             add_fields(&mut stats.sitelink_fields, &[b"site", b"title", b"badges"]);

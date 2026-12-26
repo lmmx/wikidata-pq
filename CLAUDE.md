@@ -16,10 +16,15 @@ the repositories' history or metadata:
   Before pushing or merging, check `git log --format='%an <%ae> | %cn <%ce>%n%B'` for every
   new commit, including subagents' commits.
 - **PR titles and bodies, release notes, changelogs, repository metadata:** no "Generated
-  with/by Claude Code" lines, robot emoji footers, model names or session links. The
-  GitHub integration appends such a footer to a PR body when the PR is created. Edit the
-  body straight after creating it, removing the footer and keeping the technical content.
-  An edited body stays as edited.
+  with/by Claude Code" lines, robot emoji footers, model names or session links. Leave the
+  footer out of what you write. Where the GitHub integration appends one to a PR body all
+  the same, at creation and again at every edit, the check below removes it.
+- **The `no-ai-attribution` check** (`.github/workflows/no-ai-attribution.yml`) runs on
+  every PR and every push to master, over every introduced commit's author, committer and
+  message, and the PR's live title and body. Never merge a PR on which it is failing,
+  cancelled or missing. Fix the commits on your own branch; never loosen the check to pass.
+- **Squash merges** pass an explicit title and message, both free of attribution. GitHub
+  otherwise composes the message from the PR's commits.
 - Never fabricate authorship, rewrite other people's attribution, or rewrite published
   history to hide provenance.
 

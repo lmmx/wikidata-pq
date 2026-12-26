@@ -1,0 +1,40 @@
+# Tests a PR's own edit of the attribution rule: its fixtures, then the rule as edited, over
+# the PR itself. Advisory: the gate is no-ai-attribution.yml, which runs master's copy.
+name: attribution rule
+
+on:
+  pull_request:
+    paths:
+      - ".github/*attribution*"
+      - ".github/strip_ai_footer.py"
+      - ".github/workflows/*attribution*.yml"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  attribution-rule-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+      PR: ${{ github.event.pull_request.number }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compliant and noncompliant fixtures
+        run: python3 .github/test_ai_attribution.py
+      - name: The rule as edited, over this PR as the gate would leave it
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/live.json"
+          jq -j '.body // ""' "$RUNNER_TEMP/live.json" | python3 .github/strip_ai_footer.py > "$RUNNER_TEMP/body"
+          jq --rawfile body "$RUNNER_TEMP/body" '.body = $body' "$RUNNER_TEMP/live.json" > "$RUNNER_TEMP/pull.json"
+          python3 .github/check_ai_attribution.py pr "$BASE" "$HEAD" "$RUNNER_TEMP/pull.json"

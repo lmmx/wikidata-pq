@@ -1,0 +1,76 @@
+# No AI attribution in this repository's history or pull request metadata (CLAUDE.md,
+# Attribution). After lmmx/mibz2's workflow. A squash merge composes master's commit from
+# the PR's title and commit messages, so a trailer on any PR commit reaches master (#17,
+# #18). The check fails a PR whose commits, title or body carry one, and fails on master if
+# one gets through a hand-edited merge message.
+#
+# - pull_request_target, not pull_request: GitHub takes this file, and the job the scripts,
+#   from master, so a PR that edits either is still judged by master's. An edit takes effect
+#   once merged (attribution-rule.yml tests it on the PR).
+# - SECURITY: the token can write, so nothing of the PR's is ever checked out or run. Its
+#   commits are fetched as objects and only read with git, and its text goes through files.
+# - No path filter, and no condition on the job: a skipped job would satisfy a required
+#   check, so every PR runs it, one that only changes CI included.
+# - The title and body are read live from the API, not from the event's payload, which is
+#   stale once the footer is stripped and is replayed by a re-run.
+# - Cloud agent sessions can only write a PR body through a path that appends a footer, at
+#   every edit. The job strips it, then checks: an edit made with GITHUB_TOKEN starts no
+#   run, so a separate job could not turn this one green. The title is never edited.
+name: no AI attribution
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: no-ai-attribution-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  no-ai-attribution: # (the required check's name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR: ${{ github.event.pull_request.number }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # The pushed commit, or master's for a PR (whatever the PR's base): never the PR's
+          ref: ${{ github.event_name == 'push' && github.sha || github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the PR's commits, to read
+        if: github.event_name == 'pull_request_target'
+        run: git fetch --no-tags origin "refs/pull/$PR/head"
+      - name: Strip an integration footer from the PR body
+        if: github.event_name == 'pull_request_target'
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/pulls/$PR" | jq -j '.body // ""' > "$RUNNER_TEMP/body"
+          python3 .github/strip_ai_footer.py < "$RUNNER_TEMP/body" > "$RUNNER_TEMP/stripped"
+          if cmp -s "$RUNNER_TEMP/body" "$RUNNER_TEMP/stripped"; then
+            echo "no footer in the PR body"
+            exit 0
+          fi
+          jq -Rs '{body: .}' "$RUNNER_TEMP/stripped" > "$RUNNER_TEMP/patch.json"
+          gh api -X PATCH "repos/$REPO/pulls/$PR" --input "$RUNNER_TEMP/patch.json" > /dev/null
+          echo "stripped the footer from the PR body"
+      - name: Check every introduced commit, and the PR's live title and body
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            python3 .github/check_ai_attribution.py push "$BASE" "$HEAD"
+          else
+            gh api "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/pull.json"
+            python3 .github/check_ai_attribution.py pr "$BASE" "$HEAD" "$RUNNER_TEMP/pull.json"
+          fi

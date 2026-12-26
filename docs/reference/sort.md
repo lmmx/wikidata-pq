@@ -54,7 +54,8 @@ memory, so they go through id-range buckets, each step resumable and run by
 3. **Sorting buckets** (`sort_buckets`). Each bucket's fragments are read in source order,
    sorted in memory, written as a scratch file (zstd 1, no content-defined chunking or
    page index: packing reads it once), checked, listed in `sorted.jsonl` with the
-   bucket's sums, and the fragments deleted.
+   bucket's sums, and the fragments deleted (a restart reuses it only if its
+   size and sha256 are those listed, and sorts the bucket again if not).
 4. **Packing** (`pack_key`). Consecutive sorted buckets are joined into part files of about
    `COMPACT_FILE_BYTES` (the count from the source files' size, as the scratch files are
    larger). Batches are re-cut across bucket boundaries so all row groups have the same

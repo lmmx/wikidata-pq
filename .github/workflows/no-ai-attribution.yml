@@ -22,7 +22,7 @@ on:
   pull_request_target:
     types: [opened, synchronize, reopened, edited]
   push:
-    branches: [master, "attribution-test/**"]
+    branches: [master, "attribution-test/push"]
 
 permissions:
   contents: read

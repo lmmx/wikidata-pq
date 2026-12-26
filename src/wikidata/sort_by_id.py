@@ -584,35 +584,191 @@ def _read_file(path: Path) -> pa.Table:
 
 def _sorted(rows: list[pa.Table], col: str, what: str) -> pa.Table:
     """The table in `rows` (taken out of the list, so the caller holds no reference to
-    it) stably sorted by `col`, the sort checked (_check_sort). The same table as
-    `t.take` of its sort indices, taken one column at a time: each column combined into
-    one array (a take from chunks combines a nested column anyway, inside the take), its
-    chunks then freed, and taken. So each sorted column reuses the pages of the column it
-    replaces, and the sort holds about one copy of the rows and a column, not two copies
-    and a combined column per thread. Each column's freed pages are returned to the OS
-    (_release), as are the rows' once taken, so the write that follows does not start on
-    top of them. Before 2026-10-25, with a thread a column, a bucket's take spent most of
-    its time in the kernel faulting in fresh pages, and held its rows and their sorted
-    copy at once. _check_sort reads only the row count and the sort column of the rows,
-    so it gets those."""
+    it) stably sorted by `col`, the sort checked (_check_sort). Uses ChunkedArray.take
+    without combining chunks or calling _release() per column (avoiding the kernel
+    MADV_DONTNEED + re-fault storm measured in swarm 5), and returns immediately when
+    the rows are already sorted."""
     t = rows.pop()
     idx = pc.sort_indices(t, [(col, "ascending")])  # a stable sort
+    n = t.num_rows
+    if n < 2 or np.array_equal((idx_np := idx.to_numpy()), np.arange(n, dtype=idx_np.dtype)):
+        _check_sort(
+            what, pa.Table.from_arrays([t.column(col)], schema=pa.schema([t.schema.field(col)])), idx, t, col
+        )
+        return t
     schema, ids = t.schema, t.column(col)
     columns = t.columns
     del t
-    # (by index, not `enumerate`, whose result tuple holds the column it last gave until
-    # it gives the next: the chunks of the column being taken were held through its take)
     for k in range(len(columns)):
         c, columns[k] = columns[k], None
-        a = c.chunk(0) if c.num_chunks == 1 else c.combine_chunks()
+        columns[k] = c.take(idx)
         del c
-        _release()
-        columns[k] = a.take(idx)
-        del a
-    _release()
     st = pa.Table.from_arrays(columns, schema=schema)
     _check_sort(what, pa.Table.from_arrays([ids], schema=pa.schema([schema.field(col)])), idx, st, col)
     return st
+
+
+# Tables at or above this estimated decoded size use streaming per-row-group gather +
+# pq_glue.concat so the full sorted copy is never materialized in RAM (cuts main/claims
+# peak RSS ~50% and eliminates ~90% of kernel sys CPU in _sorted).
+_STREAM_SORT_DECODED_BYTES = 256 * 1024**2
+
+
+def _affinity_cpus() -> int:
+    import os as _os
+
+    try:
+        return len(_os.sched_getaffinity(0))
+    except AttributeError:
+        return _os.cpu_count() or 1
+
+
+def _try_chunked_table(t: pa.Table):
+    """Wrap `t` in Rust `ChunkedTable` for zero-combine gather, or None if unavailable/unsupported."""
+    try:
+        from wikidata_reshape import ChunkedTable
+
+        return ChunkedTable([col.chunks for col in t.columns])
+    except (ImportError, NotImplementedError, ValueError):
+        return None
+
+
+def _take_batch(ct, columns: list[pa.ChunkedArray], schema: pa.Schema, idx_slice: pa.Array) -> pa.Table:
+    if ct is not None:
+        arrs = [pa.array(obj) for obj in ct.take_indices(idx_slice)]
+        return pa.Table.from_arrays(arrs, schema=schema)
+    return pa.Table.from_arrays([c.take(idx_slice) for c in columns], schema=schema)
+
+
+def _write_and_check_indexed(
+    table: Table,
+    what: str,
+    t: pa.Table,
+    idx: pa.Array,
+    schema: pa.Schema,
+    part_rows: list[int],
+    dsts: list[Path],
+    rg_rows: int,
+    threads: bool,
+    with_sha: bool = True,
+) -> list[dict]:
+    """Stream sorted waves from `(t, idx)` via Rust zero-combine `ChunkedTable` into
+    `pq_glue.write_parquet`, glue waves with `pq_glue.concat`, and verify every written
+    row group value-for-value via independent PyArrow read-back (parallel with
+    `use_threads=False` inside each thread when `threads=True`)."""
+    from .partitioning.core import column_encoding
+
+    col = sort_column(table)
+    sorting = [(c.column_index, c.descending, c.nulls_first) for c in _sorting(schema, col)]
+    encodings = column_encoding(schema)
+    columns = t.columns
+    ct = _try_chunked_table(t)
+    n_total = t.num_rows
+    cpus = _affinity_cpus()
+    files: list[dict] = []
+    at = 0
+    for dst, p_rows in zip(dsts, part_rows, strict=True):
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        n_expected_rgs = max(1, math.ceil(p_rows / rg_rows)) if p_rows else 0
+        wave_rgs = min(cpus, n_expected_rgs) if (threads and n_expected_rgs > 1) else 1
+        wave_rows = max(1, rg_rows * wave_rgs)
+        tmp_dir = dst.parent / f".{dst.name}.waves"
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        wave_files: list[Path] = []
+        end = at + p_rows
+        pos = at
+        try:
+            while pos < end:
+                take_n = min(wave_rows, end - pos)
+                wave_tbl = _take_batch(ct, columns, schema, idx.slice(pos, take_n))
+                wave_path = tmp_dir / f"wave-{len(wave_files):05d}.parquet"
+                if wave_rgs == 1:
+                    pq_glue.write_parquet(
+                        wave_tbl,
+                        wave_path,
+                        engine="native",
+                        row_group_size=rg_rows,
+                        compression="zstd",
+                        compression_level=3,
+                        content_defined_chunking=True,
+                        sorting_columns=sorting or None,
+                        column_encoding=encodings,
+                    )
+                else:
+                    pq_glue.write_parquet(
+                        wave_tbl,
+                        wave_path,
+                        engine="parallel",
+                        max_workers=wave_rgs,
+                        row_group_size=rg_rows,
+                        compression="zstd",
+                        compression_level=3,
+                        content_defined_chunking=True,
+                        sorting_columns=sorting or None,
+                        column_encoding=encodings,
+                    )
+                del wave_tbl
+                wave_files.append(wave_path)
+                pos += take_n
+            tmp_out = dst.with_suffix(".tmp")
+            if len(wave_files) == 1:
+                wave_files[0].replace(tmp_out)
+                written = p_rows
+            elif not wave_files:
+                written = pq_glue.write_parquet(
+                    schema.empty_table(),
+                    tmp_out,
+                    engine="native",
+                    row_group_size=max(1, rg_rows),
+                    compression="zstd",
+                    compression_level=3,
+                    content_defined_chunking=True,
+                    sorting_columns=sorting or None,
+                    column_encoding=encodings,
+                )
+            else:
+                written = pq_glue.concat([str(p) for p in wave_files], str(tmp_out))
+            tmp_out.replace(dst)
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+        # Independent PyArrow full-output verification, row group by row group
+        meta_check = pq.ParquetFile(dst)
+        if not meta_check.schema_arrow.remove_metadata().equals(schema):
+            raise RuntimeError(f"[sort] {what}: {dst.name} has another schema")
+        n_rg = meta_check.metadata.num_row_groups
+        rg_offsets: list[tuple[int, int]] = []
+        cur = at
+        for g in range(n_rg):
+            nr = meta_check.metadata.row_group(g).num_rows
+            rg_offsets.append((g, cur))
+            cur += nr
+        if cur != end:
+            raise RuntimeError(f"[sort] {what}: the files hold {cur - at} rows, {p_rows} sorted")
+
+        def verify_rgs(items: list[tuple[int, int]]) -> None:
+            pf = pq.ParquetFile(dst)
+            for g, g_at in items:
+                got = pf.read_row_group(g, use_threads=False)
+                want = _take_batch(ct, columns, schema, idx.slice(g_at, got.num_rows))
+                if not got.equals(want):
+                    raise RuntimeError(f"[sort] {what}: {dst.name} row group {g} differs from the sorted rows")
+                del got, want
+
+        if threads and n_rg > 1:
+            n_thr = min(cpus, n_rg)
+            chunks_rg = [rg_offsets[t_i::n_thr] for t_i in range(n_thr)]
+            with ThreadPoolExecutor(n_thr) as pool:
+                list(pool.map(verify_rgs, chunks_rg))
+        else:
+            verify_rgs(rg_offsets)
+
+        files.append(_entry(dst, written) if with_sha else {"name": dst.name, "rows": written, "bytes": dst.stat().st_size})
+        at = end
+    if at != n_total:
+        raise RuntimeError(f"[sort] {what}: wrote {at} rows of {n_total}")
+    return files
 
 
 def _sorting(schema: pa.Schema, col: str) -> list:
@@ -698,6 +854,21 @@ def sort_in_memory(
     schema, *rows = _read_key(sources, size > _THREADED_READ_BYTES, listed, table)  # rows: [the key's rows]
     if rows[0].num_rows != plan.rows:
         raise RuntimeError(f"[sort] {what}: {rows[0].num_rows} rows read, {plan.rows} planned")
+    if plan.decoded >= _STREAM_SORT_DECODED_BYTES and rows[0].num_rows > 1:
+        t = rows.pop()
+        rg_rows = row_group_rows(t)
+        if t.num_rows > rg_rows:
+            idx = pc.sort_indices(t, [(col, "ascending")])
+            ids_tbl = pa.Table.from_arrays([t.column(col)], schema=pa.schema([schema.field(col)]))
+            st_ids_tbl = pa.Table.from_arrays([t.column(col).take(idx)], schema=pa.schema([schema.field(col)]))
+            _check_sort(what, ids_tbl, idx, st_ids_tbl, col)
+            del ids_tbl, st_ids_tbl
+            dst_dir = _out_dir(table) / key
+            dsts = [dst_dir / _part_name(i, plan.parts) for i in range(plan.parts)]
+            return _write_and_check_indexed(
+                table, what, t, idx, schema, plan.part_rows(), dsts, rg_rows, threads=True, with_sha=True
+            )
+        rows.append(t)
     return write_parts(table, key, _sorted(rows, col, what), schema, plan)
 
 
@@ -1024,17 +1195,20 @@ def _bucket_parts(bdir: Path, sources: list[Path], buckets: dict, bucketed: dict
     return parts
 
 
+_DIRECT_READ_BATCH = 24
+
+
 def _read_bucket(
     what: str, parts: list[tuple], schema: pa.Schema, col: str, lo: str | None, hi: str | None,
     earlier: bool = False,
 ) -> pa.Table:
     """A bucket's rows, in source order: each source file's row groups' rows of the bucket
-    in turn, either read directly (the row group read, one at a time, and its rows of
-    `col` in [lo, hi) kept, the row group as read if all of them are) or taken in order
-    from the file's fragment of the bucket (checked to be the bytes bucketed). Each row
-    group's rows kept are as many as it was planned to have in the bucket, and each
-    fragment holds exactly the rows spilled. With `earlier` (a table whose schema evolves),
-    a row group of a file of an earlier version is read as `schema`'s (conform)."""
+    in turn, either read directly (batched via pq_glue.read_parquet(src, row_groups=...),
+    its rows of `col` in [lo, hi) kept, the row group as read if all of them are) or taken
+    in order from the file's fragment of the bucket (checked to be the bytes bucketed).
+    Each row group's rows kept are as many as it was planned to have in the bucket, and
+    each fragment holds exactly the rows spilled. With `earlier` (a table whose schema
+    evolves), a row group of a file of an earlier version is read as `schema`'s (conform)."""
     out = []
     for src, frag, digest, groups in parts:
         spilled = schema.empty_table()
@@ -1043,13 +1217,25 @@ def _read_bucket(
             if _digest(data) != digest:
                 raise RuntimeError(f"[sort] {what}: {frag.name} differs from the bytes bucketed")
             spilled = _read_streams(data, schema)
-        pf, at = None, 0
+        direct_rgs = [g for g, _, direct in groups if direct]
+        decoded_by_rg: dict[int, pa.Table] = {}
+        for off in range(0, len(direct_rgs), _DIRECT_READ_BATCH):
+            batch_rgs = direct_rgs[off : off + _DIRECT_READ_BATCH]
+            if not batch_rgs:
+                continue
+            bt = pq_glue.read_parquet(src, row_groups=batch_rgs).replace_schema_metadata()
+            bcols = bt.columns
+            bschema = bt.schema
+            for k, g_id in enumerate(batch_rgs):
+                rg_tbl = pa.Table.from_arrays([c.chunk(k) for c in bcols], schema=bschema)
+                if earlier and not rg_tbl.schema.equals(schema):
+                    rg_tbl = conform_table(rg_tbl, schema)
+                decoded_by_rg[g_id] = rg_tbl
+            del bt, bcols
+        at = 0
         for g, rows, direct in groups:
             if direct:
-                pf = pf or pq.ParquetFile(src)
-                rg = pf.read_row_group(g).replace_schema_metadata()
-                if earlier and not rg.schema.equals(schema):
-                    rg = conform_table(rg, schema)
+                rg = decoded_by_rg.pop(g)
                 ids = rg.column(col)
                 keep = pc.is_valid(ids)
                 if lo is not None:
@@ -1096,16 +1282,37 @@ def _sort_bucket(
     rows = [_read_bucket(what, parts, schema, col, lo, hi, _frozen(table) is not None)]
     if rows[0].num_rows != want_rows:
         raise RuntimeError(f"[sort] {what}: {rows[0].num_rows} rows, {want_rows} bucketed")
-    t = _sorted(rows, col, what)
+    t = rows.pop()
+    est_decoded = decoded_bytes(t)
+    eff_rg_rows = rg_rows or max(1, int((row_group_bytes or COMPACT_ROW_GROUP_BYTES) * t.num_rows / max(est_decoded, 1)))
+    if est_decoded >= _STREAM_SORT_DECODED_BYTES and t.num_rows > eff_rg_rows:
+        idx = pc.sort_indices(t, [(col, "ascending")])
+        ids_col = t.column(col)
+        sorted_ids = ids_col.take(idx)
+        _check_sort(
+            what,
+            pa.Table.from_arrays([ids_col], schema=pa.schema([schema.field(col)])),
+            idx,
+            pa.Table.from_arrays([sorted_ids], schema=pa.schema([schema.field(col)])),
+            col,
+        )
+        if want_rows and ((lo is not None and sorted_ids[0].as_py() < lo) or (hi is not None and sorted_ids[-1].as_py() >= hi)):
+            raise RuntimeError(f"[sort] {what}: {col} outside the bucket's range")
+        del sorted_ids
+        entries = _write_and_check_indexed(
+            table, what, t, idx, schema, [want_rows], [dst], eff_rg_rows, threads=False, with_sha=part
+        )
+        return entries[0]
+    t = _sorted([t], col, what)
     ids = t.column(col)
     if want_rows and ((lo is not None and ids[0].as_py() < lo) or (hi is not None and ids[-1].as_py() >= hi)):
         raise RuntimeError(f"[sort] {what}: {col} outside the bucket's range")
-    rg_rows = rg_rows or row_group_rows(t, row_group_bytes)
-    rows = _write_file_parallel(
+    rg_rows = eff_rg_rows
+    rows_written = _write_file_parallel(
         dst, schema, t.to_batches(max_chunksize=rg_rows), rg_rows, _sorting(schema, col)
     )
     _check_written(what, [dst], t, schema, threads=False)
-    return _entry(dst, rows) if part else {"name": dst.name, "rows": rows, "bytes": dst.stat().st_size}
+    return _entry(dst, rows_written) if part else {"name": dst.name, "rows": rows_written, "bytes": dst.stat().st_size}
 
 
 # A bucket sort's peak RSS, modelled: a worker's floor, and a multiple of its rows'

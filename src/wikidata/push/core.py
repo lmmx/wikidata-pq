@@ -300,6 +300,37 @@ def _copy_built(processed: list[Path], indexes: list[list], work: Path, name: st
     (rowgroups.copy_row_groups), as is every file of its table; so is a key whose row
     groups do not merge (_write_key)."""
     try:
+        from wikidata_reshape import merge_built_keys as _rust_merge_built_keys
+    except ImportError:
+        _rust_merge_built_keys = None
+    if _rust_merge_built_keys is not None:
+        paths = [str(p) if keys else "" for p, keys in zip(processed, indexes)]
+        parts_idx: dict[str, list[tuple[int, int, int]]] = {}
+        for fi, keys in enumerate(indexes):
+            for key, _, _, _, _, first, n in keys:
+                parts_idx.setdefault(key, []).append((fi, first, n))
+        jobs = list(parts_idx.items())
+        try:
+            _, fallback_keys = _rust_merge_built_keys(
+                paths, jobs, str(work), name, GROUP_ROW_GROUP_ROWS, GROUP_COPY_THREADS
+            )
+            merged = {k: work / k / name for k in parts_idx}
+            if fallback_keys:
+                footers_fb: dict[Path, rowgroups.Footer] = {}
+                for key in fallback_keys:
+                    copied = []
+                    for fi, first, n in parts_idx[key]:
+                        p = processed[fi]
+                        if p not in footers_fb:
+                            footers_fb[p] = rowgroups.Footer(p)
+                        copied.append((footers_fb[p], first, n))
+                    merged[key].parent.mkdir(parents=True, exist_ok=True)
+                    rowgroups.copy_row_groups(merged[key], copied)
+            return merged
+        except ValueError:
+            pass  # unsupported footer field: fall through to Python Footer/copy_row_groups
+
+    try:
         footers = [rowgroups.ChunkFooter(p) if keys else None for p, keys in zip(processed, indexes)]
         write, merging = partial(rowgroups.merge_row_groups, max_rows=GROUP_ROW_GROUP_ROWS), True
     except rowgroups.Unsupported:

@@ -2448,16 +2448,16 @@ wheels = [
 
 [[package]]
 name = "pq-glue"
-version = "0.4.0"
+version = "0.5.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/53/8a/f5d38b6201ec220705692dbf6af87bb46b61a7d797ff643e298583ed9567/pq_glue-0.4.0.tar.gz", hash = "sha256:f29b3b06e493833df73da4d8511a82dfb4a680e9685eb604afe0262a64a0195d", size = 170553, upload-time = "2026-12-24T19:07:52.1Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/87/e2/652a00736aad8549ba26a9ea9298b1f7262432e32d0347a026e6f4cb3650/pq_glue-0.5.0.tar.gz", hash = "sha256:420b02a727ee794bfb0d4e57459059e9579c411f545d2b3ba5455cc89c563a40", size = 177645, upload-time = "2026-12-26T20:51:19.125Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e3/08/494c89bf7fe44cf03acade36ab3877386cd1bd05185eddd1b2a40fde06b1/pq_glue-0.4.0-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:d166124122cdf5d99f890cceb06701ccbaa347ce8e764293d05f8a3dc485f069", size = 2787865, upload-time = "2026-12-24T19:07:51.017Z" },
-    { url = "https://files.pythonhosted.org/packages/90/ab/490b7aac3caa78aeccac6f794bb1139899669c1cdda11527da7f6ad46da4/pq_glue-0.4.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:a3e07bf70327d81464cfa93d492b6c72c5a0616dd96bb8edf640412dca64b972", size = 2525358, upload-time = "2026-12-24T19:07:49.756Z" },
-    { url = "https://files.pythonhosted.org/packages/d9/e8/fa6e5c5b6b62303e62d67d7343533f2e0a9e526275a995505e33a005202c/pq_glue-0.4.0-cp310-abi3-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:dcc96bd3f9231d8b4a9be695a7d1c6c9183b8b9beb08d7a3c15b6d3ea216daab", size = 2822927, upload-time = "2026-12-24T19:07:47.153Z" },
-    { url = "https://files.pythonhosted.org/packages/dc/b9/01f034bb9932c86b125b97f3daf656e822de19ccf68222f92a052c234868/pq_glue-0.4.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:dabe297564a9951e9fa4e8221ef513e910340e0e375d8eda1a46a47d015ca9ab", size = 2872447, upload-time = "2026-12-24T19:07:48.518Z" },
-    { url = "https://files.pythonhosted.org/packages/bf/39/9803e09dc618a8874a5c6a202f18f608f6f97882d4780f941e643b6b051d/pq_glue-0.4.0-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:d35e034971ca4ed4458bd6d7aca2ef9063c0445843eb3e41024bba2fe23bcd34", size = 2652280, upload-time = "2026-12-24T19:07:45.842Z" },
-    { url = "https://files.pythonhosted.org/packages/cf/d8/8808c800a19db7f1a318ce0b48936bb3e3ea262211369da78de851257eee/pq_glue-0.4.0-cp310-abi3-win_amd64.whl", hash = "sha256:e1efa8818fd6e50f84fde1cedf541654d63bb45cada2b4b656551da03c7ee640", size = 2961582, upload-time = "2026-12-24T19:07:52.904Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/87/6062c353e5961adf38f3bf684ec6f5adf021c8ea5e43593815db29ad2c59/pq_glue-0.5.0-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:660f57c4414daa3a43fada5d4a4954d4669f00e0a295641869ddea85011f65e4", size = 2801977, upload-time = "2026-12-26T20:51:17.853Z" },
+    { url = "https://files.pythonhosted.org/packages/42/6f/4e04b5d4ed2ce94725a359dac8c13c8d5252331f00ab04a48e3f964f21aa/pq_glue-0.5.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:4530fc18fdfeceafc4bd33a8af7b12d50aab0ab76d1833924ca0762e04b329bd", size = 2539087, upload-time = "2026-12-26T20:51:16.699Z" },
+    { url = "https://files.pythonhosted.org/packages/e2/65/b187d7a2048d6b455180ee2fd6abe057782d0c5c83e7db63949a7a4e12c4/pq_glue-0.5.0-cp310-abi3-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:bda521a7e5ff5bbd9dec9800fca9b2d0ac2ee6d1b56dcaf67ac3502c0286f6c5", size = 2838125, upload-time = "2026-12-26T20:51:14.203Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/3c/de6b7c50590b984b180748f357e5006a2dd49db8dfa4d93755ada1bf462e/pq_glue-0.5.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:eefd32252160e238b4ce0a26e59cb8395345d32ba7038ee5bdd7db8a651c245c", size = 2887808, upload-time = "2026-12-26T20:51:15.531Z" },
+    { url = "https://files.pythonhosted.org/packages/e8/07/b0574c4c2c06120fd664efcafdce7f6fad849b30b9712a6f81b160e0434e/pq_glue-0.5.0-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:1b97a2a0ebcde166b7d1449e9d110ef57216aea4e2b3a5cdd823b8d8028e286c", size = 2668284, upload-time = "2026-12-26T20:51:12.837Z" },
+    { url = "https://files.pythonhosted.org/packages/fb/8e/703e7e44babc53b8f70dccc5d745b92b6414dff4104854e421efb77c5751/pq_glue-0.5.0-cp310-abi3-win_amd64.whl", hash = "sha256:5754138391a3fad4014b05b5004cef0252c15d984de946d75093f7168042ffe7", size = 2979674, upload-time = "2026-12-26T20:51:19.943Z" },
 ]
 
 [[package]]
@@ -3873,7 +3873,7 @@ requires-dist = [
     { name = "orjson", specifier = ">=3.11.1" },
     { name = "polars", specifier = ">=2.0.0" },
     { name = "polars-genson", specifier = ">=1.6.1" },
-    { name = "pq-glue", specifier = ">=0.4.0" },
+    { name = "pq-glue", specifier = ">=0.5.0" },
     { name = "pyarrow", specifier = ">=25" },
     { name = "tqdm", specifier = ">=4.67.1" },
     { name = "wikidata-reshape", editable = "reshape" },

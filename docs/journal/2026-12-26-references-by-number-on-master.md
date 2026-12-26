@@ -64,7 +64,7 @@ The 598 MB are the dump's own blocks (sha256 `153c1627…`), so its snaks have t
 
 ## The arms
 
-- **references by number, on and off:** this branch, and master, both on pq-glue c67fc99 (its #23, after 0.4.0) built here with its release profile.
+- **references by number, on and off:** this branch, and master, both on pq-glue c67fc99 (its #23, since released as 0.5.0) built here with its release profile.
 - **mibz2:** each of those with 0.5.35 and 0.5.38 from crates.io.
 - **today:** master with pq-glue 0.4.0's wheel from PyPI.
 - **A control for the pq-glue build:** 0.4.0 built here against its wheel, and c67fc99 against 0.4.0 built here, 6 rounds each at 4 CPUs: wall 1.022 [0.956, 1.093] and 0.964 [0.900, 1.032]. Neither differs, so pq-glue #23 costs nothing shown to a caller that passes no references by number.
@@ -82,7 +82,6 @@ On this branch with pq-glue c67fc99, each in an environment of its own:
 
 ## Missing
 
-- **A pq-glue release with #23**, and `pyproject.toml` and `uv.lock` moved to it. 0.4.0 cannot write these claims.
 - **CI's bench.** The merge rule needs an end-to-end figure improved beyond noise. The pipelines here do not promise one: #252 had a like gain in the split and none shown for a release.
 
 ## To repeat

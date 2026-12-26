@@ -274,26 +274,30 @@ def _write_file_parallel(
     row_group_rows: int,
     sorting_columns=None,
     scratch: bool = False,
+    max_workers: int | None = None,
 ) -> int:
     """A file for the Hub as _write_file writes one (zstd 3, a page index,
     content-defined chunking, `sorting_columns`), written by pq-glue's writer (arrow-rs)
-    on every core: each row group encoded by a writer of its own, in parallel, and glued
-    in order. Row groups of `row_group_rows` rows (the last the rest). A `scratch` file,
-    read once by a later step, is written cheaply: zstd 1, no content-defined chunking,
-    each row group's leaf columns encoded in parallel. The COLUMN_ENCODINGS columns take
-    their encodings (partitioning.core.column_encoding), in either."""
+    on `max_workers` threads (default every core; `engine='native'` when 1). Row groups
+    of `row_group_rows` rows (the last the rest). A `scratch` file, read once by a later
+    step, is written cheaply: zstd 1, no content-defined chunking, each row group's leaf
+    columns encoded in parallel. The COLUMN_ENCODINGS columns take their encodings
+    (partitioning.core.column_encoding), in either."""
     tmp = dst.with_suffix(".tmp")
     sorting = [(c.column_index, c.descending, c.nulls_first) for c in sorting_columns or []]
+    engine = "native" if max_workers == 1 else "parallel"
+    kw = {"max_workers": max_workers} if (engine == "parallel" and max_workers is not None) else {}
     rows = pq_glue.write_parquet(
         pa.Table.from_batches(list(batches), schema),
         tmp,
-        engine="parallel",
+        engine=engine,
         row_group_size=row_group_rows,
         compression="zstd",
         compression_level=1 if scratch else 3,
         content_defined_chunking=not scratch,
         sorting_columns=sorting or None,
         column_encoding=column_encoding(schema),
+        **kw,
     )
     tmp.replace(dst)
     return rows

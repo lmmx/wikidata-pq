@@ -175,8 +175,12 @@ def _work_dir(table: Table, group: Group, staging_dir: Path) -> Path:
     return staging_dir / ".tmp" / group.name / table
 
 
+try:
+    _AFFINITY_CPUS = len(os.sched_getaffinity(0))
+except AttributeError:
+    _AFFINITY_CPUS = os.cpu_count() or 1
 # The threads copying the built files' row groups into a group's key files (_copy_built)
-GROUP_COPY_THREADS = min(os.cpu_count() or 1, 8)
+GROUP_COPY_THREADS = max(1, min(_AFFINITY_CPUS, 8))
 # A group file's row groups are its key's consecutive row groups of the built files merged
 # while one has at most this many rows (the split's writer's own, and Polars' sink's)
 GROUP_ROW_GROUP_ROWS = ARROW_ROW_GROUP_ROWS

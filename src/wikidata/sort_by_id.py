@@ -1026,7 +1026,7 @@ def _bucket_parts(bdir: Path, sources: list[Path], buckets: dict, bucketed: dict
 
 def _read_bucket(
     what: str, parts: list[tuple], schema: pa.Schema, col: str, lo: str | None, hi: str | None,
-    earlier: bool = False,
+    earlier: bool = False, read_threads: bool = True,
 ) -> pa.Table:
     """A bucket's rows, in source order: each source file's row groups' rows of the bucket
     in turn, either read directly (the row group read, one at a time, and its rows of
@@ -1047,7 +1047,7 @@ def _read_bucket(
         for g, rows, direct in groups:
             if direct:
                 pf = pf or pq.ParquetFile(src)
-                rg = pf.read_row_group(g).replace_schema_metadata()
+                rg = pf.read_row_group(g, use_threads=read_threads).replace_schema_metadata()
                 if earlier and not rg.schema.equals(schema):
                     rg = conform_table(rg, schema)
                 ids = rg.column(col)
@@ -1082,6 +1082,7 @@ def _sort_bucket(
     hi: str | None,
     part: bool = False,
     row_group_bytes: int | None = None,
+    write_workers: int | None = None,
 ) -> dict:
     """Sort one bucket, its rows of `col` in [lo, hi), to `dst` with the Hub's settings
     (zstd 3, a page index, content-defined chunking, sorted by `col`): a part file of the
@@ -1093,7 +1094,8 @@ def _sort_bucket(
     None) of its own decoded rows (row_group_rows)."""
     col = sort_column(table)
     what = f"{table}/{key} {dst.name}"
-    rows = [_read_bucket(what, parts, schema, col, lo, hi, _frozen(table) is not None)]
+    read_threads = write_workers is None or write_workers > 1
+    rows = [_read_bucket(what, parts, schema, col, lo, hi, _frozen(table) is not None, read_threads=read_threads)]
     if rows[0].num_rows != want_rows:
         raise RuntimeError(f"[sort] {what}: {rows[0].num_rows} rows, {want_rows} bucketed")
     t = _sorted(rows, col, what)
@@ -1102,7 +1104,7 @@ def _sort_bucket(
         raise RuntimeError(f"[sort] {what}: {col} outside the bucket's range")
     rg_rows = rg_rows or row_group_rows(t, row_group_bytes)
     rows = _write_file_parallel(
-        dst, schema, t.to_batches(max_chunksize=rg_rows), rg_rows, _sorting(schema, col)
+        dst, schema, t.to_batches(max_chunksize=rg_rows), rg_rows, _sorting(schema, col), max_workers=write_workers
     )
     _check_written(what, [dst], t, schema, threads=False)
     return _entry(dst, rows) if part else {"name": dst.name, "rows": rows, "bytes": dst.stat().st_size}
@@ -1267,10 +1269,21 @@ def sort_buckets(
     desc = f"[sort] {table}/{key}: sorting"
     memory = {j: _bucket_memory(jobs[j][6], key_plan) for j in jobs}
     left = len(jobs)
+    import os as _os
+    try:
+        cpus = len(_os.sched_getaffinity(0))
+    except AttributeError:
+        cpus = _os.cpu_count() or 1
+    max_w = min(FINALISE_WORKERS, len(jobs)) if jobs else 1
+    if max_w < len(jobs) < 2 * max_w:
+        waves = math.ceil(len(jobs) / max_w)
+        max_w = math.ceil(len(jobs) / waves)
+    write_workers = max(1, cpus // max(1, max_w))
+    jobs = {j: (*args, write_workers) for j, args in jobs.items()}
     with ThreadPoolExecutor(1) as pool:
         gluing: dict = {}  # future -> part
         ready = [i for i, w in waiting.items() if not w]  # (every bucket sorted before a restart)
-        runs = in_parallel(_sort_bucket, jobs, desc, "bucket", n, tasks_per_child=1, memory=memory)
+        runs = in_parallel(_sort_bucket, jobs, desc, "bucket", n, workers=max_w, tasks_per_child=1, memory=memory)
         for j, entry in runs:
             left -= 1
             i = part_of[j]

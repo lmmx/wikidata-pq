@@ -1,0 +1,587 @@
+{
+ "date": "2026-12-26",
+ "journal": "docs/journal/2026-12-26-references-by-number-on-master.md",
+ "source": "local paired runs, not the CI bench",
+ "machine": "4-core container, one thread a core, Xeon 2.1 GHz, shared host; 2 CPUs by taskset",
+ "dump": "20261214",
+ "ratios": "after over before, the geometric mean of the paired rounds and its 95% t interval; below 1 is less",
+ "arms": {
+  "S35": "master c757354a, pq-glue 0.4.0 (PyPI), mibz2 0.5.35: what master installs",
+  "M35": "master c757354a, pq-glue c67fc99, mibz2 0.5.35: references by number off",
+  "D35": "references by number on, pq-glue c67fc99, mibz2 0.5.35",
+  "M38": "as M35 with mibz2 0.5.38",
+  "D38": "as D35 with mibz2 0.5.38"
+ },
+ "parity": [
+  {
+   "scope": "split",
+   "corpus": "598 MB",
+   "cpus": 4,
+   "runs": 30,
+   "files": 1963,
+   "digest": "0ada9d8155bc569b"
+  },
+  {
+   "scope": "split",
+   "corpus": "598 MB",
+   "cpus": 2,
+   "runs": 30,
+   "files": 1963,
+   "digest": "0ada9d8155bc569b"
+  },
+  {
+   "scope": "split",
+   "corpus": "large entities",
+   "cpus": 4,
+   "runs": 50,
+   "files": 104,
+   "digest": "0789a410134e457b"
+  },
+  {
+   "scope": "split",
+   "corpus": "large entities",
+   "cpus": 2,
+   "runs": 50,
+   "files": 104,
+   "digest": "0789a410134e457b"
+  },
+  {
+   "scope": "pipeline",
+   "corpus": "598 MB",
+   "cpus": 4,
+   "runs": 12,
+   "files": 3023,
+   "digest": "f1385c3ead355fa8"
+  },
+  {
+   "scope": "pipeline",
+   "corpus": "598 MB",
+   "cpus": 2,
+   "runs": 9,
+   "files": 3023,
+   "digest": "f1385c3ead355fa8"
+  }
+ ],
+ "figures": [
+  {
+   "scope": "split",
+   "corpus": "598 MB",
+   "cpus": 4,
+   "rounds": 6,
+   "comparison": "references by number, on over off",
+   "wall": [
+    0.901,
+    0.887,
+    0.915
+   ],
+   "cpu": [
+    0.915,
+    0.903,
+    0.927
+   ],
+   "peak_anon": [
+    0.771,
+    0.758,
+    0.784
+   ],
+   "median_wall_s": [
+    21.32,
+    19.23
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "598 MB",
+   "cpus": 4,
+   "rounds": 6,
+   "comparison": "mibz2 0.5.38 over 0.5.35",
+   "wall": [
+    0.984,
+    0.954,
+    1.015
+   ],
+   "cpu": [
+    0.98,
+    0.951,
+    1.01
+   ],
+   "peak_anon": [
+    1.004,
+    0.988,
+    1.02
+   ],
+   "median_wall_s": [
+    21.32,
+    21.13
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "598 MB",
+   "cpus": 4,
+   "rounds": 6,
+   "comparison": "both over master's stack",
+   "wall": [
+    0.908,
+    0.854,
+    0.966
+   ],
+   "cpu": [
+    0.917,
+    0.872,
+    0.965
+   ],
+   "peak_anon": [
+    0.766,
+    0.738,
+    0.794
+   ],
+   "median_wall_s": [
+    20.52,
+    18.81
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "598 MB",
+   "cpus": 4,
+   "rounds": 6,
+   "comparison": "references by number over master's stack",
+   "wall": [
+    0.928,
+    0.887,
+    0.971
+   ],
+   "cpu": [
+    0.94,
+    0.911,
+    0.97
+   ],
+   "peak_anon": [
+    0.757,
+    0.735,
+    0.779
+   ],
+   "median_wall_s": [
+    20.52,
+    19.23
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "598 MB",
+   "cpus": 2,
+   "rounds": 6,
+   "comparison": "references by number, on over off",
+   "wall": [
+    0.919,
+    0.907,
+    0.931
+   ],
+   "cpu": [
+    0.92,
+    0.909,
+    0.931
+   ],
+   "peak_anon": [
+    0.656,
+    0.623,
+    0.691
+   ],
+   "median_wall_s": [
+    39.58,
+    36.95
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "598 MB",
+   "cpus": 2,
+   "rounds": 6,
+   "comparison": "mibz2 0.5.38 over 0.5.35",
+   "wall": [
+    0.817,
+    0.783,
+    0.853
+   ],
+   "cpu": [
+    0.806,
+    0.772,
+    0.841
+   ],
+   "peak_anon": [
+    1.199,
+    1.125,
+    1.278
+   ],
+   "median_wall_s": [
+    39.58,
+    32.18
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "598 MB",
+   "cpus": 2,
+   "rounds": 6,
+   "comparison": "both over master's stack",
+   "wall": [
+    0.763,
+    0.699,
+    0.834
+   ],
+   "cpu": [
+    0.753,
+    0.691,
+    0.82
+   ],
+   "peak_anon": [
+    0.808,
+    0.783,
+    0.834
+   ],
+   "median_wall_s": [
+    39.86,
+    29.61
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "598 MB",
+   "cpus": 2,
+   "rounds": 6,
+   "comparison": "references by number over master's stack",
+   "wall": [
+    0.937,
+    0.88,
+    0.997
+   ],
+   "cpu": [
+    0.937,
+    0.885,
+    0.993
+   ],
+   "peak_anon": [
+    0.579,
+    0.517,
+    0.648
+   ],
+   "median_wall_s": [
+    39.86,
+    36.95
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "large entities",
+   "cpus": 4,
+   "rounds": 10,
+   "comparison": "references by number, on over off",
+   "wall": [
+    0.858,
+    0.837,
+    0.879
+   ],
+   "cpu": [
+    0.886,
+    0.866,
+    0.906
+   ],
+   "peak_anon": [
+    0.719,
+    0.702,
+    0.736
+   ],
+   "median_wall_s": [
+    2.98,
+    2.56
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "large entities",
+   "cpus": 4,
+   "rounds": 10,
+   "comparison": "mibz2 0.5.38 over 0.5.35",
+   "wall": [
+    1.011,
+    0.984,
+    1.039
+   ],
+   "cpu": [
+    1.01,
+    0.988,
+    1.032
+   ],
+   "peak_anon": [
+    1.001,
+    0.981,
+    1.022
+   ],
+   "median_wall_s": [
+    2.98,
+    3.04
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "large entities",
+   "cpus": 4,
+   "rounds": 10,
+   "comparison": "both over master's stack",
+   "wall": [
+    0.873,
+    0.841,
+    0.907
+   ],
+   "cpu": [
+    0.908,
+    0.878,
+    0.939
+   ],
+   "peak_anon": [
+    0.726,
+    0.712,
+    0.74
+   ],
+   "median_wall_s": [
+    2.96,
+    2.55
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "large entities",
+   "cpus": 4,
+   "rounds": 10,
+   "comparison": "references by number over master's stack",
+   "wall": [
+    0.882,
+    0.846,
+    0.919
+   ],
+   "cpu": [
+    0.908,
+    0.877,
+    0.94
+   ],
+   "peak_anon": [
+    0.725,
+    0.702,
+    0.749
+   ],
+   "median_wall_s": [
+    2.96,
+    2.56
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "large entities",
+   "cpus": 2,
+   "rounds": 10,
+   "comparison": "references by number, on over off",
+   "wall": [
+    0.887,
+    0.868,
+    0.907
+   ],
+   "cpu": [
+    0.896,
+    0.879,
+    0.913
+   ],
+   "peak_anon": [
+    0.7,
+    0.683,
+    0.718
+   ],
+   "median_wall_s": [
+    4.16,
+    3.8
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "large entities",
+   "cpus": 2,
+   "rounds": 10,
+   "comparison": "mibz2 0.5.38 over 0.5.35",
+   "wall": [
+    0.865,
+    0.845,
+    0.886
+   ],
+   "cpu": [
+    0.868,
+    0.848,
+    0.888
+   ],
+   "peak_anon": [
+    1.059,
+    1.029,
+    1.089
+   ],
+   "median_wall_s": [
+    4.16,
+    3.66
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "large entities",
+   "cpus": 2,
+   "rounds": 10,
+   "comparison": "both over master's stack",
+   "wall": [
+    0.762,
+    0.73,
+    0.795
+   ],
+   "cpu": [
+    0.77,
+    0.742,
+    0.8
+   ],
+   "peak_anon": [
+    0.746,
+    0.719,
+    0.774
+   ],
+   "median_wall_s": [
+    4.23,
+    3.14
+   ]
+  },
+  {
+   "scope": "split",
+   "corpus": "large entities",
+   "cpus": 2,
+   "rounds": 10,
+   "comparison": "references by number over master's stack",
+   "wall": [
+    0.906,
+    0.869,
+    0.944
+   ],
+   "cpu": [
+    0.91,
+    0.878,
+    0.944
+   ],
+   "peak_anon": [
+    0.712,
+    0.704,
+    0.719
+   ],
+   "median_wall_s": [
+    4.23,
+    3.8
+   ]
+  },
+  {
+   "scope": "pipeline",
+   "corpus": "598 MB",
+   "cpus": 4,
+   "rounds": 4,
+   "comparison": "both over master's stack",
+   "wall": [
+    0.932,
+    0.81,
+    1.071
+   ],
+   "cpu": [
+    0.932,
+    0.834,
+    1.042
+   ],
+   "peak_anon": [
+    1.031,
+    0.901,
+    1.18
+   ],
+   "median_wall_s": [
+    127.5,
+    118.19
+   ]
+  },
+  {
+   "scope": "pipeline",
+   "corpus": "598 MB",
+   "cpus": 4,
+   "rounds": 4,
+   "comparison": "references by number over master's stack",
+   "wall": [
+    0.959,
+    0.91,
+    1.011
+   ],
+   "cpu": [
+    0.962,
+    0.913,
+    1.015
+   ],
+   "peak_anon": [
+    1.022,
+    0.922,
+    1.133
+   ],
+   "median_wall_s": [
+    127.5,
+    122.59
+   ]
+  },
+  {
+   "scope": "pipeline",
+   "corpus": "598 MB",
+   "cpus": 2,
+   "rounds": 3,
+   "comparison": "both over master's stack",
+   "wall": [
+    0.952,
+    0.908,
+    0.998
+   ],
+   "cpu": [
+    0.943,
+    0.895,
+    0.994
+   ],
+   "peak_anon": [
+    0.987,
+    0.81,
+    1.202
+   ],
+   "median_wall_s": [
+    181.74,
+    172.88
+   ]
+  },
+  {
+   "scope": "pipeline",
+   "corpus": "598 MB",
+   "cpus": 2,
+   "rounds": 3,
+   "comparison": "references by number over master's stack",
+   "wall": [
+    0.974,
+    0.924,
+    1.026
+   ],
+   "cpu": [
+    0.973,
+    0.935,
+    1.014
+   ],
+   "peak_anon": [
+    0.992,
+    0.896,
+    1.1
+   ],
+   "median_wall_s": [
+    181.74,
+    176.94
+   ]
+  }
+ ]
+}

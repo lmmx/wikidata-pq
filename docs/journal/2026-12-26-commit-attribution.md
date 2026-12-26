@@ -30,14 +30,17 @@ fail it.
   A push with no commit before it, or a forced one, fails.
 - The check is a script with fixtures (`.github/check_ai_attribution.py`,
   `.github/test_ai_attribution.py`), and shares one pattern with the footer's removal.
-- The scripts are taken from the base commit, so a pull request is not judged by its own
-  edit of the rule.
+- It runs on `pull_request_target`, so the workflow and its scripts are master's: a pull
+  request that edits them is still judged by the rule before its edit. The job never checks
+  out or runs anything of the pull request's.
+- Only lines that are generated from end to end are stripped from a body. mibz2 removes any
+  line that matches the pattern, prose that mentions a footer included. The hidden
+  `claude-*-attribution` comment is stripped, and refused in a commit or a title.
 - Agent identities are refused by name as well as by address, and so are the markers that
   make GitHub skip workflows, which would skip this one on master.
 
 ## What it cannot do
 
 A merge message edited by hand is seen only once it is on master, where the check then
-fails. A pull request that edits the workflow file itself runs its own version of it: that
-is for the review to catch. A required check (a ruleset on master) is what makes a red or
-missing result hold a merge.
+fails. A required check (a ruleset on master) is what makes a red or missing result hold a
+merge.

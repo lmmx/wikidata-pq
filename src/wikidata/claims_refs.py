@@ -142,13 +142,25 @@ def sidecar_dir(claims_file: Path) -> Path | None:
 FIELDS = ("labels", "property-labels", "unit-labels")
 
 
+def _each_once(lists: pa.ChunkedArray) -> pa.ChunkedArray:
+    """The references in the statements' `lists` of them, or, where they are held by number
+    (claims_build._keyed), each of those held, once: the same refs, first met in the same
+    order, as a batch holds no reference but its statements' own, in the order they first
+    cite them. (Those are not flattened: of lists that are all null, pyarrow makes an empty
+    array, which it cannot of a dictionary of structs.)"""
+    numbered = lists.type.value_type
+    if not pa.types.is_dictionary(numbered):
+        return pc.list_flatten(lists)
+    return pa.chunked_array([c.values.dictionary for c in lists.chunks], numbered.value_type)
+
+
 def _referenced(t: pa.Table) -> dict[str, list[pa.ChunkedArray]]:
     """Each field's referenced values in a table of statements, the main snaks', the
     qualifiers' and the references' (as table_refs takes them, by pyarrow's `list_flatten`
     and `struct_field`, no copy): each snak's property, its datavalue's id and its unit,
     null where the snak or its datavalue is (struct_field applies the parent's nulls)."""
     qualifiers = pc.list_flatten(pc.struct_field(pc.list_flatten(t["qualifiers"]), "value"))
-    groups = pc.list_flatten(pc.struct_field(pc.list_flatten(t["references"]), "snaks"))
+    groups = pc.list_flatten(pc.struct_field(_each_once(t["references"]), "snaks"))
     references = pc.list_flatten(pc.struct_field(groups, "value"))
     snaks = [qualifiers, references]
     values = [t["datavalue"], *(pc.struct_field(s, "datavalue") for s in snaks)]

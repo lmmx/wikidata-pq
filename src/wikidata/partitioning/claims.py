@@ -70,6 +70,53 @@ def claims_base(lf: pl.LazyFrame) -> pl.LazyFrame:
     )
 
 
+def keyed_references(t: pa.DataType | pa.Schema) -> pa.DataType | pa.Schema:
+    """A claims column's type, or a statements table's schema, with the statements'
+    references by number (claims_build._keyed): a list of an Arrow dictionary's keys."""
+    if isinstance(t, pa.Schema):
+        return pa.schema([_keyed_field(f) for f in t], t.metadata)
+    if pa.types.is_struct(t):
+        return pa.struct([_keyed_field(f) for f in t])
+    if pa.types.is_large_list(t):
+        return pa.large_list(_keyed_field(t.value_field))
+    return t
+
+
+def _keyed_field(f: pa.Field) -> pa.Field:
+    if f.name == "references":
+        return f.with_type(pa.large_list(f.type.value_field.with_type(pa.dictionary(pa.int32(), f.type.value_type))))
+    return f.with_type(keyed_references(f.type))
+
+
+def _is_keyed(t: pa.DataType) -> bool:
+    if pa.types.is_dictionary(t):
+        return True
+    return any(_is_keyed(t.field(i).type) for i in range(t.num_fields))
+
+
+def written_out(table: pa.Table) -> pa.Table:
+    """`table` with every reference in full, whichever way it holds them (keyed_references)."""
+    for i, f in enumerate(table.schema):
+        if _is_keyed(f.type):
+            chunks = [_written_out(c) for c in table.column(i).chunks] or [_written_out(pa.array([], f.type))]
+            table = table.set_column(i, f.with_type(chunks[0].type), pa.chunked_array(chunks))
+    return table
+
+
+def _written_out(a: pa.Array) -> pa.Array:
+    if not _is_keyed(a.type):
+        return a
+    if pa.types.is_dictionary(a.type):
+        return a.dictionary.take(a.indices)
+    if pa.types.is_struct(a.type):
+        children = [_written_out(a.field(i)) for i in range(a.type.num_fields)]
+        fields = [f.with_type(c.type) for f, c in zip(a.type, children)]
+        return pa.StructArray.from_arrays(children, fields=fields, mask=a.is_null() if a.null_count else None)
+    items = _written_out(a.values)
+    t = pa.large_list(a.type.value_field.with_type(items.type))
+    return pa.Array.from_buffers(t, len(a), a.buffers()[:2], a.null_count, a.offset, children=[items])
+
+
 def _has_empty(lists: pa.Array) -> bool:
     """Whether any of `lists` is empty: its shortest list has no values (None, so False,
     for an array of null lists or none).
@@ -86,7 +133,11 @@ def _statement_columns(ids: pa.Array, claims: pa.Array) -> dict[str, pa.Array] |
     """A batch's claims as `claims_base` lays them out, by flattening their lists in
     Arrow: no values are copied, only the entity ids are gathered. None if the batch has
     a null id, an empty list, or a null property group or statement list, which
-    `claims_base` gives a row of nulls that a flatten drops."""
+    `claims_base` gives a row of nulls that a flatten drops; or if no row has claims (of
+    lists that are all null, pyarrow makes an empty array to flatten them to, which it
+    cannot with references by number in it: keyed_references)."""
+    if len(claims) and claims.null_count == len(claims):
+        return None
     groups_parent = pc.list_parent_indices(claims)
     groups = claims.flatten()  # a null list adds none, as drop_nulls drops its row
     key, value = groups.flatten()  # the groups' fields, with the groups' nulls
@@ -117,8 +168,10 @@ def _statements_schema(table: pa.Table) -> pa.Schema:
         if seen.equals(table.schema, check_metadata=True):
             return schema
     # No rows of the table, sliced: `Schema.empty_table` imports pandas (see `_has_empty`)
-    empty = pl.from_arrow(table.slice(0, 0))
+    empty = pl.from_arrow(written_out(table.slice(0, 0)))
     schema = claims_base(empty.lazy()).collect().to_arrow().schema
+    if _is_keyed(table.schema.field("claims").type):
+        schema = keyed_references(schema)
     _SCHEMAS.append((table.schema, schema))
     return schema
 
@@ -132,14 +185,15 @@ def statements(table: pa.Table) -> pa.Table:
     exports to (its schema, read from it run on no rows); a batch whose columns do not
     have them raises, as pyarrow's cast corrupts the claims' nested structs (see
     compact._source_batches). A table with a row a flatten would drop goes through
-    `claims_base` itself.
+    `claims_base` itself, its references written out if they came by number
+    (keyed_references), as they otherwise stay.
     """
     schema = _statements_schema(table)
     batches = []
     for batch in table.to_batches():
         columns = _statement_columns(batch.column("id"), batch.column("claims"))
         if columns is None:
-            df = pl.from_arrow(table).drop_nulls()
+            df = pl.from_arrow(written_out(table)).drop_nulls()
             return claims_base(df.lazy()).collect().to_arrow()
         if [(n, c.type) for n, c in columns.items()] != [(f.name, f.type) for f in schema]:
             raise ValueError("The claims' columns are not those claims_base makes")

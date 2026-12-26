@@ -66,8 +66,18 @@ def _statements(statements: pa.Array) -> pa.Array:
     return _struct(statements, {
         "mainsnak": _snaks,
         "qualifiers": by_property,
-        "references": lambda refs: _list(refs, lambda r: _struct(r, {"snaks": by_property})),
+        "references": lambda refs: _list(refs, lambda r: _keyed(r, lambda r: _struct(r, {"snaks": by_property}))),
     })
+
+
+def _keyed(records: pa.Array, f) -> pa.Array:
+    """`f` applied to `records`, or to what a dictionary of them holds, each once
+    (claims_build._keyed): the same array if `f` changes none."""
+    if not pa.types.is_dictionary(records.type):
+        return f(records)
+    values = records.dictionary
+    new = f(values)
+    return records if new is values else pa.DictionaryArray.from_arrays(records.indices, new, safe=False)
 
 
 def _snaks(snaks: pa.Array) -> pa.Array:

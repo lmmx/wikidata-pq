@@ -1187,6 +1187,7 @@ enum Data {
     Bytes(Vec<u8>),
     Offsets(Vec<i64>),
     Floats(Vec<f64>),
+    Keys(Vec<i32>),
 }
 
 #[pymethods]
@@ -1200,6 +1201,7 @@ impl Buffer {
             Data::Bytes(v) => (v.as_ptr(), v.len()),
             Data::Offsets(v) => (v.as_ptr() as *const u8, std::mem::size_of_val(v.as_slice())),
             Data::Floats(v) => (v.as_ptr() as *const u8, std::mem::size_of_val(v.as_slice())),
+            Data::Keys(v) => (v.as_ptr() as *const u8, std::mem::size_of_val(v.as_slice())),
         };
         // read-only; the view holds a reference to slf
         if ffi::PyBuffer_FillInfo(

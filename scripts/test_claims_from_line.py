@@ -37,6 +37,7 @@ import pyarrow as pa  # noqa: E402
 from wikidata_reshape import entity_rows, entity_rows_built  # noqa: E402
 
 from wikidata import claims_build, dump  # noqa: E402
+from wikidata.partitioning.claims import written_out  # noqa: E402
 from wikidata.scholarly import SCHOLARLY_CLASSES, is_scholarly  # noqa: E402
 
 COLUMNS = dump.COLUMNS
@@ -84,11 +85,14 @@ def line_path(lines: list[bytes]):
         offsets = np.frombuffer(o, dtype=np.int64)
         data = bytes(d)
         cells.append([data[offsets[i]:offsets[i + 1]].decode() for i in range(len(offsets) - 1)])
-    return cells, b.scholarly.to_list(), b.claims
+    # (with every reference in full, as the text path has them: partitioning.claims.keyed_references)
+    claims = {name: written_out(pa.table({"claims": c})).column("claims") for name, c in b.claims.items()}
+    return cells, b.scholarly.to_list(), claims
 
 
 def why_left(lines: list[bytes]) -> str:
-    return entity_rows_built(lines, claims_build.PLAN, list(SCHOLARLY_CLASSES), claims_build.BATCH_TEXT_BYTES)[2]
+    plan, _ = claims_build._keyed(claims_build.PLAN, claims_build.SCHEMA.field("claims").type)
+    return entity_rows_built(lines, plan, list(SCHOLARLY_CLASSES), claims_build.BATCH_TEXT_BYTES)[2]
 
 
 def check(lines: list[bytes], what: str, stats: collections.Counter) -> int:

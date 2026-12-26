@@ -42,8 +42,8 @@ from . import release_schema
 from .claims_numeric import canonical_coordinates
 from .claims_refs import with_refs
 from .claims_schema import CLAIMS_AVRO, check_ids, claims_schema
-from .partitioning.claims import statements
-from .partitioning.core import ARROW_ROW_GROUP_ROWS, column_encoding, write_table
+from .partitioning.claims import keyed_references, statements
+from .partitioning.core import ARROW_ROW_GROUP_ROWS, column_encoding
 from .scholarly import SCHOLARLY_CLASSES
 
 # Where a part's claims partition file is, beside the part: `claims/` in its directory
@@ -170,6 +170,19 @@ def current() -> tuple[int, tuple | None, pa.Schema | None]:
     return version, *_VERSIONS[version]
 
 
+def _keyed(plan: tuple, t: pa.DataType) -> tuple[tuple, pa.DataType]:
+    """The claims' plan and Arrow type with the statements' references numbered: each held
+    once however many of a batch's statements cite it (at least 5 references in 6 are repeats),
+    as an Arrow dictionary, which every step up to the file takes as it is (claims_numeric,
+    claims_refs, statements, pq-glue's writer). The file holds them written out, as ever."""
+    _, null, (_, groups_null, (_, statement_null, fields)) = plan
+    i = [name for name, _ in fields].index("references")
+    kind, refs_null, reference = fields[i][1]
+    fields = [*fields[:i], ("references", (kind, refs_null, ("keyed", False, reference))), *fields[i + 1:]]
+    plan = ("map", null, ("array", groups_null, ("record", statement_null, fields)))
+    return plan, keyed_references(t)
+
+
 def _arrays(plan: tuple, t: pa.DataType, nodes) -> pa.Array:
     """A column of `t` from the reshape's nodes (claims_arrow.rs Col::export), depth first."""
     length, nulls, valid, offsets, values = next(nodes)
@@ -187,6 +200,9 @@ def _arrays(plan: tuple, t: pa.DataType, nodes) -> pa.Array:
     if kind == "record":
         children = [_arrays(p, f.type, nodes) for (_, p), f in zip(plan[2], t)]
         return pa.Array.from_buffers(t, length, [vb], nulls, children=children)
+    if kind == "keyed":
+        keys = pa.Array.from_buffers(pa.int32(), length, [None, pa.py_buffer(values)])
+        return pa.DictionaryArray.from_arrays(keys, _arrays(plan[2], t.value_type, nodes), safe=False)
     entry = t.value_type
     if kind == "map":
         keys = _arrays(("str", False), entry.field(0).type, nodes)
@@ -230,8 +246,9 @@ BUILT = "built claims"
 class Built(NamedTuple):
     """A chunk's claims built from its lines: each row's set (True: the scholarly set's,
     as is_scholarly routes it) and each set's claims column, its rows in order, in the
-    release schema's `version` (and its genson output `schema`). And its term and sitelink
-    tables, if they were built in the same scan (fused.write_built)."""
+    release schema's `version` (and its genson output `schema`, but for the references, each
+    held once: _keyed). And its term and sitelink tables, if they were built in the same scan
+    (fused.write_built)."""
 
     scholarly: pl.Series
     claims: dict[str, pa.ChunkedArray]
@@ -249,6 +266,7 @@ def reshape_built(lines: list[bytes] | Lines, terms: bool = False) -> tuple[tupl
     version, plan, schema = current()
     if plan is None:
         return None
+    plan, t = _keyed(plan, schema.field("claims").type)
     args = lines, plan, list(SCHOLARLY_CLASSES), BATCH_TEXT_BYTES
     rows, built, why, tables = entity_rows_built(*args, terms=terms)
     if rows is None and terms and why.startswith("terms"):
@@ -256,7 +274,6 @@ def reshape_built(lines: list[bytes] | Lines, terms: bool = False) -> tuple[tupl
     if rows is None:
         return None
     flags, sets = built
-    t = schema.field("claims").type
     claims = {name: pa.chunked_array([_arrays(plan, t, iter(nodes)) for nodes in batches], t)
               for name, batches in zip(("main", "scholar"), sets)}
     scholarly = pl.Series("claims", np.frombuffer(flags, dtype=np.uint8).astype(bool))
@@ -270,7 +287,9 @@ def write_built(ids: pl.Series, claims: pa.ChunkedArray, dst: Path, version: int
     statements laid out and written a row group at a time, with their refs sidecar, in
     the release schema's `version` (Built.version) and tagged with it."""
     dst.parent.mkdir(parents=True, exist_ok=True)
-    table = pa.Table.from_arrays([ids.to_arrow(compat_level=pl.CompatLevel.oldest()), claims], schema=schema or SCHEMA)
+    schema = schema or SCHEMA
+    schema = schema.set(1, schema.field(1).with_type(claims.type))  # (the references by number: _keyed)
+    table = pa.Table.from_arrays([ids.to_arrow(compat_level=pl.CompatLevel.oldest()), claims], schema=schema)
     out = with_refs(RowGroups(dst.with_suffix(".rowgroups")))
     try:
         out.add(release_schema.tagged(statements(canonical_coordinates(table)), version))
@@ -357,7 +376,7 @@ class RowGroups:
             self._flush(self.held)
         elif not self.files:  # no statements: a file with no rows, as write_table writes one
             self.files.append(self.work / "0.parquet")
-            write_table(pa.Table.from_batches([], schema=self.schema), self.files[0])
+            write_statements(pa.Table.from_batches([], schema=self.schema), self.files[0])
         tmp = dst.with_suffix(".tmp")
         if len(self.files) == 1:
             self.files[0].replace(tmp)

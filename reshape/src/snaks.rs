@@ -5,8 +5,7 @@
 //! A snak has some 30 columns, of which its value fills about 8. Built a snak at a time, each
 //! column is met, tested and grown for every snak. From the records, a column is one loop
 //! over the snaks, written at its exact size, and a column none of them fills costs nothing
-//! a snak. A snak given again (a repeated reference's: claims_arrow.rs Refs) is its record's
-//! index again.
+//! a snak.
 //!
 //! Records are made only of snaks in the layouts the dump writes nearly all of them in
 //! (`P::layout`): a value of an item, a string, a time, a quantity without bounds or a text
@@ -460,13 +459,6 @@ impl<'a> Snaks<'a> {
         Snaks { rows: Vec::new(), snaks: Vec::new(), names: Names::default(), likely: [0; 6], model: 0, text: Vec::new(),
             other: Col::new(kind), done: Col::new(kind),
         }
-    }
-
-    /// Rows `from..from + n` again after the last (none of them yet written)
-    #[inline(always)]
-    pub(crate) fn repeat(&mut self, from: usize, n: usize) {
-        let from = from - self.done.len();
-        self.rows.extend_from_within(from..from + n);
     }
 
     pub(crate) fn push_nulls(&mut self, n: usize) {

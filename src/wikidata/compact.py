@@ -379,8 +379,8 @@ def _write_run(table: Table, key: str, run: list[Path], dst: Path, schema: pa.Sc
     tmp = dst.with_suffix(".tmp")
     rows = pq_glue.concat([str(p) for p in run], str(tmp))
     tmp.replace(dst)
-    _check_glued(table, key, run, dst, schema)
-    return _file_entry(dst, rows)
+    sha = _check_glued(table, key, run, dst, schema)
+    return {"name": dst.name, "rows": rows, "bytes": dst.stat().st_size, "sha256": sha}
 
 
 def _link_run(table: Table, key: str, src: Path, dst: Path) -> dict:
@@ -483,11 +483,13 @@ def _chunk_span(column) -> tuple[int, int]:
     return start, column.total_compressed_size
 
 
-def _check_glued(table: Table, key: str, run: list[Path], out: Path, schema: pa.Schema) -> None:
+def _check_glued(table: Table, key: str, run: list[Path], out: Path, schema: pa.Schema) -> str:
     """The glued file is its run of group files' row groups, in order: the key's schema,
     each row group's row count, and every column chunk's encoded bytes the same as its
-    source's, compared byte for byte without decoding them (the file is glued by copying
-    them; decoding both sides to compare their rows could find nothing this does not)."""
+    source's, compared byte for byte without decoding them. Keeps each source open across
+    its row groups and returns the output file's sha256."""
+    import hashlib as _hashlib
+
     if not pq.read_schema(out).remove_metadata().equals(schema):
         raise RuntimeError(f"[compact] {table}/{key}: {out.name} has another schema")
     got = pq.ParquetFile(out).metadata
@@ -496,12 +498,19 @@ def _check_glued(table: Table, key: str, run: list[Path], out: Path, schema: pa.
     if got.num_row_groups != len(pairs):
         raise RuntimeError(f"[compact] {table}/{key} ({out.name}): {got.num_row_groups} row groups,"
                            f" not the group files' {len(pairs)}")
-    with open(out, "rb") as fo:
-        for g, (src, want) in enumerate(pairs):
-            have = got.row_group(g)
-            if have.num_rows != want.num_rows or have.num_columns != want.num_columns:
-                raise RuntimeError(f"[compact] {table}/{key} ({out.name}): row group {g} differs from {src.name}'s")
-            with open(src, "rb") as fs:
+    cur_src: Path | None = None
+    fs = None
+    try:
+        with open(out, "rb") as fo:
+            for g, (src, want) in enumerate(pairs):
+                have = got.row_group(g)
+                if have.num_rows != want.num_rows or have.num_columns != want.num_columns:
+                    raise RuntimeError(f"[compact] {table}/{key} ({out.name}): row group {g} differs from {src.name}'s")
+                if src != cur_src:
+                    if fs is not None:
+                        fs.close()
+                    fs = open(src, "rb")
+                    cur_src = src
                 for c in range(have.num_columns):
                     (o, n), (s, m) = _chunk_span(have.column(c)), _chunk_span(want.column(c))
                     fo.seek(o)
@@ -509,6 +518,14 @@ def _check_glued(table: Table, key: str, run: list[Path], out: Path, schema: pa.
                     if n != m or fo.read(n) != fs.read(m):
                         raise RuntimeError(f"[compact] {table}/{key} ({out.name}): row group {g}, column {c}"
                                            f" is not {src.name}'s bytes")
+            fo.seek(0)
+            h = _hashlib.sha256()
+            while block := fo.read(1 << 20):
+                h.update(block)
+            return h.hexdigest()
+    finally:
+        if fs is not None:
+            fs.close()
 
 
 def _check_deduplicated(
@@ -607,8 +624,16 @@ def rewrite_table(table: Table, last_chunk: int) -> None:
     # Most keys of a run of few groups have one group file: linked here, no worker
     # started for them (the quick tier's 2,324 keys took 2.9 s as a job each, its one
     # claims key alone spawning a worker of its own: the import of Polars and pyarrow)
-    for (key, j), args in tqdm(links.items(), desc=f"[compact] {table}: linking", unit="file"):
-        record(key, j, _link_run(*args))
+    link_items = list(links.items())
+    if len(link_items) > 1:
+        with ThreadPoolExecutor(FINALISE_WORKERS) as pool:
+            entries = pool.map(lambda item: _link_run(*item[1]), link_items)
+            for ((key, j), _), entry in tqdm(zip(link_items, entries), total=len(link_items),
+                                             desc=f"[compact] {table}: linking", unit="file"):
+                record(key, j, entry)
+    else:
+        for (key, j), args in tqdm(link_items, desc=f"[compact] {table}: linking", unit="file"):
+            record(key, j, _link_run(*args))
     desc = f"[compact] {table}: writing"
     # A claims file is heavy (a worker replaced after each); other tables' are light
     per_child = 1 if table == Table.CLAIMS else None

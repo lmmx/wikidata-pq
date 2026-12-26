@@ -340,14 +340,39 @@ def _check_written(
         f = pq.ParquetFile(out)
         if not f.schema_arrow.remove_metadata().equals(schema):
             raise RuntimeError(f"[sort] {what}: {out.name} has another schema")
-        for g in range(f.metadata.num_row_groups):
-            got = f.read_row_group(g, use_threads=threads)
-            if not got.equals(t.slice(at, got.num_rows)):
-                raise RuntimeError(f"[sort] {what}: {out.name} row group {g} differs from the sorted rows")
-            at += got.num_rows
-            del got
-            if threads:
-                _release()  # (decoded on Arrow's threads: their pages kept otherwise)
+        n_rg = f.metadata.num_row_groups
+        if threads and n_rg > 1:
+            import os as _os
+
+            try:
+                cpus = len(_os.sched_getaffinity(0))
+            except AttributeError:
+                cpus = _os.cpu_count() or 1
+            offsets = []
+            cur = at
+            for g in range(n_rg):
+                offsets.append((g, cur))
+                cur += f.metadata.row_group(g).num_rows
+
+            def _check_rgs(items: list[tuple[int, int]]) -> None:
+                pf = pq.ParquetFile(out)
+                for g, g_at in items:
+                    got = pf.read_row_group(g, use_threads=False)
+                    if not got.equals(t.slice(g_at, got.num_rows)):
+                        raise RuntimeError(f"[sort] {what}: {out.name} row group {g} differs from the sorted rows")
+                    del got
+
+            n_thr = min(cpus, n_rg)
+            with ThreadPoolExecutor(n_thr) as pool:
+                list(pool.map(_check_rgs, [offsets[i::n_thr] for i in range(n_thr)]))
+            at = cur
+        else:
+            for g in range(n_rg):
+                got = f.read_row_group(g, use_threads=False)
+                if not got.equals(t.slice(at, got.num_rows)):
+                    raise RuntimeError(f"[sort] {what}: {out.name} row group {g} differs from the sorted rows")
+                at += got.num_rows
+                del got
     if at != t.num_rows:
         raise RuntimeError(f"[sort] {what}: the files hold {at} rows, {t.num_rows} sorted")
 

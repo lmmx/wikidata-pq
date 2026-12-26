@@ -623,6 +623,12 @@ def _entry(dst: Path, rows: int) -> dict:
     return {"name": dst.name, "rows": rows, "bytes": dst.stat().st_size, "sha256": _sha256(dst)}
 
 
+def _unchanged(path: Path, entry: dict) -> bool:
+    """Whether the file holds the bytes its entry (_entry) lists, by size and sha256: its
+    size alone does not tell a file damaged in place."""
+    return path.stat().st_size == entry["bytes"] and _sha256(path) == entry.get("sha256")
+
+
 # A key over this many bytes of Parquet is read on every core (Arrow decoding its
 # columns in threads), as a large one is often read once the other workers are done (the
 # benchmark's claims key, 70 MB, alone in its table). The rest are read on one thread:
@@ -1080,14 +1086,13 @@ def _sort_bucket(
     want_rows: int,
     lo: str | None,
     hi: str | None,
-    part: bool = False,
     row_group_bytes: int | None = None,
 ) -> dict:
     """Sort one bucket, its rows of `col` in [lo, hi), to `dst` with the Hub's settings
     (zstd 3, a page index, content-defined chunking, sorted by `col`): a part file of the
-    key's, if `part` (its entry then with its sha256), or else a scratch file to be glued
-    into one as it is. Its rows read as planned (_read_bucket), as many as its ids
-    counted, the sort checked (_check_sort), its ids within [lo, hi), and the file checked
+    key's, or a scratch file to be glued into one as it is; its entry with its sha256,
+    which a restart checks before reusing it. Its rows read as planned (_read_bucket), as
+    many as its ids counted, the sort checked (_check_sort), its ids within [lo, hi), and the file checked
     against the sorted rows (_check_written) (run in a worker process). Its row groups are
     of `rg_rows` rows, or if None of about `row_group_bytes` (COMPACT_ROW_GROUP_BYTES if
     None) of its own decoded rows (row_group_rows)."""
@@ -1105,7 +1110,7 @@ def _sort_bucket(
         dst, schema, t.to_batches(max_chunksize=rg_rows), rg_rows, _sorting(schema, col)
     )
     _check_written(what, [dst], t, schema, threads=False)
-    return _entry(dst, rows) if part else {"name": dst.name, "rows": rows, "bytes": dst.stat().st_size}
+    return _entry(dst, rows)
 
 
 # A bucket sort's peak RSS, modelled: a worker's floor, and a multiple of its rows'
@@ -1180,9 +1185,10 @@ def sort_buckets(
     buckets' scratch files are then removed, so they are read back as just written and
     the key's scratch holds only the buckets of part files not yet glued. Each sorted
     scratch file is listed in `sorted.jsonl`, and each part file, once made and checked,
-    in `files.jsonl`, with the buckets it holds; both are reused on a restart (a part
-    file's buckets then not sorted again). Each bucket's fragments are removed once it is
-    sorted (so a bucket to sort again once its part file is listed, such as one of a part
+    in `files.jsonl`, with the buckets it holds; both are reused on a restart if their
+    bytes are those listed, by size and sha256 (a part file's buckets then not sorted
+    again), and made again if not, a sorted scratch file listed before 2026-12-26, without
+    its sha256, included. Each bucket's fragments are removed once it is sorted (so a bucket to sort again once its part file is listed, such as one of a part
     file changed after it was listed, has its fragments spilled again, _spill_again).
     Each bucket's row groups are of about COMPACT_ROW_GROUP_BYTES of its own decoded rows
     (row_group_rows), and its estimated peak is from the key's plan (`key_plan`, plan_key).
@@ -1223,8 +1229,7 @@ def sort_buckets(
             and prior.get("glued", True) == glued  # (glued before 2026-10-25, every part file)
             and (not glued or all(name in sorted_done for name in names))
             and parts[i].exists()
-            and parts[i].stat().st_size == prior["bytes"]
-            and _sha256(parts[i]) == prior["sha256"]
+            and _unchanged(parts[i], prior)
         ):
             files[i] = {k: prior[k] for k in ("name", "rows", "bytes", "sha256")}
             rows.update({j: sorted_done[scratch[j].name]["rows"] for j in idx} if glued else {idx[0]: prior["rows"]})
@@ -1235,12 +1240,14 @@ def sort_buckets(
             waiting[i] = set()
         for j in idx:
             done = sorted_done.get(scratch[j].name)
-            if glued and done and scratch[j].exists() and scratch[j].stat().st_size == done["bytes"]:
-                rows[j] = done["rows"]
-                continue
+            if glued and done and scratch[j].exists():
+                if _unchanged(scratch[j], done):
+                    rows[j] = done["rows"]
+                    continue
+                print(f"[sort] {table}/{key}: {scratch[j].name} is not as it was sorted: sorting it again", flush=True)
             lo, hi = bounds[j - 1] if j else None, bounds[j] if j < len(bounds) else None
             dst = scratch[j] if glued else parts[i]
-            jobs[j] = (table, key, work[j], dst, schema, rg_rows, buckets["rows"][j], lo, hi, not glued,
+            jobs[j] = (table, key, work[j], dst, schema, rg_rows, buckets["rows"][j], lo, hi,
                        COMPACT_ROW_GROUP_BYTES)
             if glued:
                 waiting[i].add(j)

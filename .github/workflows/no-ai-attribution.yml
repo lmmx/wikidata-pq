@@ -1,0 +1,91 @@
+# No AI attribution in this repository's history or pull request metadata (CLAUDE.md,
+# Attribution). Ported from lmmx/mibz2. A squash merge composes master's commit from the
+# PR's title and commit messages, so a trailer on any PR commit reaches master (#17, #18).
+# The check fails a PR whose commits, title or body carry one, and fails on master if one
+# gets through a hand-edited merge message or a direct push.
+#
+# - No path filter, and no condition on the job: a skipped job would satisfy a required
+#   check, so every PR runs it, one that only changes CI included.
+# - The title and body are read live from the API, not from the event's payload, which is
+#   stale once the footer is stripped and is replayed by a re-run.
+# - Cloud agent sessions can only write a PR body through a path that appends a footer, at
+#   every edit. The job strips it, then checks: an edit made with GITHUB_TOKEN starts no
+#   run, so a separate job could not turn this one green. A fork's token is read-only, so
+#   there the footer stays and the check fails. The title is never edited.
+# - The scripts are the base commit's once it has them, so a PR is not judged by its own
+#   edit of the rule. An edit takes effect when it is merged.
+name: no AI attribution
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: no-ai-attribution-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  no-ai-attribution: # (the required check's name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR: ${{ github.event.pull_request.number }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # The commits themselves, never GitHub's trial merge of them
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test the check on compliant and noncompliant fixtures
+        run: python3 .github/test_ai_attribution.py
+      - name: Take the check from the base commit
+        run: |
+          set -euo pipefail
+          tools="$RUNNER_TEMP/attribution"
+          mkdir "$tools"
+          for f in strip_ai_footer.py check_ai_attribution.py; do
+            if git cat-file -e "$BASE:.github/$f" 2>/dev/null; then
+              git show "$BASE:.github/$f" > "$tools/$f"
+            else
+              echo "::notice::the base commit has no .github/$f: using this commit's"
+              cp ".github/$f" "$tools/$f"
+            fi
+          done
+          echo "TOOLS=$tools" >> "$GITHUB_ENV"
+      - name: Strip an integration footer from the PR body
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api "repos/$REPO/pulls/$PR" --jq '.body // ""' > body
+          python3 "$TOOLS/strip_ai_footer.py" < body > stripped
+          if cmp -s body stripped; then
+            echo "no footer in the PR body"
+            exit 0
+          fi
+          jq -Rs '{body: .}' stripped > patch.json
+          if gh api -X PATCH "repos/$REPO/pulls/$PR" --input patch.json > /dev/null; then
+            echo "stripped the footer from the PR body"
+          else
+            echo "::warning::could not edit the PR body (a fork's read-only token?); strip the footer by hand"
+          fi
+      - name: Check every introduced commit, and the PR's live title and body
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            gh api "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/pull.json"
+            python3 "$TOOLS/check_ai_attribution.py" pr "$BASE" "$HEAD" "$RUNNER_TEMP/pull.json"
+          else
+            python3 "$TOOLS/check_ai_attribution.py" push "$BASE" "$HEAD"
+          fi

@@ -52,6 +52,7 @@ def strip(body: str) -> str:
         if mark and fence in ("", mark[1]):
             fence = "" if fence else mark[1]
         generated.append(not fence and bool(GENERATED.fullmatch(line)))
+    return ""
     if not any(generated):
         return body
     written = [

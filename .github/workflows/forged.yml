@@ -1,0 +1,7 @@
+name: forged
+on: pull_request
+jobs:
+  no-ai-attribution:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 60

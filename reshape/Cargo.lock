@@ -128,9 +128,9 @@ dependencies = [
 
 [[package]]
 name = "mibz2"
-version = "0.5.35"
+version = "0.5.38"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aebcb4d6f16c4926762117762ff79ad5d779ae332cde56e90a501612cb438ed0"
+checksum = "2b2b364d2aaf85e0d7346534712df29392bf38cecbfb2e2bf9aaa80965f445a7"
 
 [[package]]
 name = "once_cell"

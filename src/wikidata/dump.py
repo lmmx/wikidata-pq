@@ -80,9 +80,9 @@ import pyarrow as pa
 from tqdm import tqdm
 from wikidata_reshape import Lines, entity_rows
 
-from . import claims_build, entities_build
+from . import claims_build, entities_build, handover
 from .partitioning import fused
-from .config import DUMP_DIR, DUMP_FORMAT, OTHER_WORK_DIR, RELEASE, ROOT_DATA_DIR, SCHOLAR, SPLIT_WRITER_THREADS
+from .config import AUDIT_DIR, DUMP_DIR, DUMP_FORMAT, OTHER_WORK_DIR, OUTPUT_DIR, RELEASE, ROOT_DATA_DIR, SCHOLAR, SPLIT_WRITER_THREADS
 from .scholarly import is_scholarly
 
 DUMPS_URL = "https://dumps.wikimedia.org/wikidatawiki/entities"
@@ -1082,7 +1082,7 @@ def route_parts(
             out[name]["entities_bytes"] = entities_dst.stat().st_size
         elif arrays is not None:
             out[name]["entities_json"] = entities_why
-        out[name]["sha256"] = {k: _sha256(f) for k, f in _part_files(set_dir / ROUTED, entry["file"]).items() if f.exists()}
+        out[name]["sha256"] = {k: handover.sha256(f) for k, f in _part_files(set_dir / ROUTED, entry["file"]).items() if f.exists()}
         del part
     return out
 
@@ -1095,11 +1095,6 @@ def _part_files(data_dir: Path, file: str) -> dict[str, Path]:
     for t in fused.FUSED:
         out |= {str(t): data_dir / t / file, f"{t}_index": fused.index_path(data_dir / t, file)}
     return out
-
-
-def _sha256(path: Path) -> str:
-    with path.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def _set_manifest(results: list[dict], name: str) -> list[dict]:
@@ -1355,40 +1350,46 @@ def check_chunk(chunk_idx: int, state_dir: Path, entry: dict | None = None) -> N
     so check its files' sizes and sha256s against the manifest (its row, `entry`, if given:
     see SetManifest) and mark it pulled. A file damaged since the split wrote it halts the
     run: much of what the split built is placed, and its row groups copied, without being
-    decoded, so its damage would be published. A split made before the manifest had the
-    sha256s has only its files' sizes checked, and the run says so. A chunk pulled already
-    is not checked again: its process step, interrupted (a kill, or a schema halt:
-    release_schema.py) after moving some of the files the split built into place, resumes
-    from where they are."""
+    decoded, so its damage would be published. The sha256s are recorded for the group's
+    close, which checks the files placed by them again (handover.py). A split made before
+    the manifest had the sha256s has only its files' sizes checked, and the run says so. A
+    chunk pulled already and not yet processed is checked again, each file where it is: its
+    process step, interrupted (a kill, or a schema halt: release_schema.py) after moving
+    some of the files the split built into place, resumes from where they are."""
     from .state import Step, get_chunk_state, update_state
 
     state = get_chunk_state(state_dir, chunk_idx)
-    if state.is_empty() or state["step"].max() >= Step.PULL:
+    if state.is_empty() or (step := state["step"].max()) >= Step.PROCESS:
         return
     if entry is None:
         entry = split_manifest().filter(pl.col("chunk") == chunk_idx).row(0, named=True)
     path = ROOT_DATA_DIR / entry["file"]
+    files = _part_files(ROOT_DATA_DIR, entry["file"])
+    if step == Step.PULL:
+        placed = _part_files(OUTPUT_DIR, entry["file"])
+        files = {k: f if f.exists() or k == "chunk" else placed[k] for k, f in files.items()}
     if not path.exists() or path.stat().st_size != entry["bytes"]:
         raise RuntimeError(f"{path} is missing or not {entry['bytes']:,} bytes: split again")
     # A part whose claims or entities the split built: their files too (see route_parts)
     for table in BUILT:
-        built, size = ROOT_DATA_DIR / table / entry["file"], entry[f"{table}_bytes"]
+        built, size = files[table], entry[f"{table}_bytes"]
         if size is not None and not (built.exists() and built.stat().st_size == size):
             raise RuntimeError(f"{built} is missing or not {size:,} bytes: split again")
     if entry["terms"]:  # its built term tables: each one's index, and its file if it has rows
         for t in fused.FUSED:
-            built, size = ROOT_DATA_DIR / t / entry["file"], entry["terms_files"][t]
-            if not (index := fused.index_path(built.parent, built.name)).exists():
+            built, size = files[str(t)], entry["terms_files"][t]
+            if not (index := files[f"{t}_index"]).exists():
                 raise RuntimeError(f"{index} is missing: split again")
             if size and not (built.exists() and built.stat().st_size == size):
                 raise RuntimeError(f"{built} is missing or not {size:,} bytes: split again")
     if entry["sha256"] is None:
         _note_sizes_only()
     else:
-        for name, f in _part_files(ROOT_DATA_DIR, entry["file"]).items():
+        for name, f in files.items():
             want = entry["sha256"][name]
-            if want is not None and not (f.exists() and _sha256(f) == want):
+            if want is not None and not (f.exists() and handover.sha256(f) == want):
                 raise RuntimeError(f"{f} is missing or not the file the split wrote (its sha256 differs): split again")
+    handover.record_pulled(AUDIT_DIR, entry["file"], entry["sha256"])
     update_state(Path(entry["file"]), Step.PULL, state_dir)
 
 

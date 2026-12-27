@@ -21,7 +21,7 @@ import pq_glue
 import pyarrow.parquet as pq
 from huggingface_hub import HfApi
 
-from .. import release_schema
+from .. import handover, release_schema
 from ..cards import render_card
 from ..hub import ensure_build_branch
 from ..config import (
@@ -111,19 +111,24 @@ def _glue_table(table: Table, group: Group, audit_dir: Path, staging_dir: Path) 
         if key not in made:
             dst.parent.mkdir()
         jobs.append((key, paths, expected, dst))
-    if release_schema.is_evolving(table):
-        jobs = [(key, paths, expected, dst, _harmonise(table, group, staging_dir, paths)) for key, paths, expected, dst in jobs]
-    else:
-        jobs = [(key, paths, expected, dst, paths) for key, paths, expected, dst in jobs]
-    try:
-        # The rows each copied, counted from the row groups of the footer it wrote;
-        # raises for the first that failed, once all have run
-        rows = pq_glue.concat_many([(glued, dst.with_suffix(".tmp")) for _, _, _, dst, glued in jobs])
-    except OSError:
-        for key, paths, _, _, _ in jobs:
-            if missing := _missing(paths):
-                raise RuntimeError(f"[push] {table}/{key}: partition files missing: {missing}") from None
-        raise
+    if not jobs:  # (every key merged before an interruption)
+        return
+    # (the partition files checked once copied: a version upgrade reads them too, _harmonise)
+    with handover.reading(audit_dir, group.chunks, table, [p for _, paths, _, _ in jobs for p in paths]):
+        if release_schema.is_evolving(table):
+            jobs = [(key, paths, expected, dst, _harmonise(table, group, staging_dir, paths)) for key, paths, expected, dst in jobs]
+        else:
+            jobs = [(key, paths, expected, dst, paths) for key, paths, expected, dst in jobs]
+        try:
+            # The rows each copied, counted from the row groups of the footer it wrote;
+            # raises for the first that failed, once all have run
+            rows = pq_glue.concat_many([(glued, dst.with_suffix(".tmp")) for _, _, _, dst, glued in jobs])
+        except OSError:
+            for key, paths, _, _, _ in jobs:
+                if missing := _missing(paths):
+                    raise RuntimeError(f"[push] {table}/{key}: partition files missing: {missing}") from None
+            raise
+    _record_staged(table, group, staging_dir, {key: dst.with_suffix(".tmp") for key, _, _, dst, _ in jobs})
     for (key, paths, expected, dst, _), n in zip(jobs, rows):
         tmp = dst.with_suffix(".tmp")
         if n != expected:
@@ -169,6 +174,24 @@ def _marker(table: Table, group: Group, staging_dir: Path) -> Path:
     """Written once the table's group files are staged and checked, before its processed
     files are deleted: a table with it is not partitioned again."""
     return staging_dir / ".merged" / group.name / table
+
+
+def _staged_record(table: Table, group: Group, staging_dir: Path) -> Path:
+    return staging_dir / ".merged" / group.name / f"{table}.sha256.json"
+
+
+def _read_staged(table: Table, group: Group, staging_dir: Path) -> dict[str, str]:
+    """The sha256s recorded of the table's merged files, by path in its repo."""
+    path = _staged_record(table, group, staging_dir)
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def _record_staged(table: Table, group: Group, staging_dir: Path, merged: dict[str, Path]) -> None:
+    """Record the sha256 of each of the table's files just merged (`merged`: by key, where
+    each is until it is staged), those of keys merged before an interruption kept."""
+    got = handover.hash_files(merged.values())
+    new = {f"{k}/{group.name}.parquet": got[str(f)] for k, f in merged.items()}
+    handover.write_json(_staged_record(table, group, staging_dir), _read_staged(table, group, staging_dir) | new)
 
 
 def _work_dir(table: Table, group: Group, staging_dir: Path) -> Path:
@@ -254,19 +277,22 @@ def _partition_table(
         work = _work_dir(table, group, staging_dir)
         shutil.rmtree(work, ignore_errors=True)
         name = f"{group.name}.parquet"
-        indexes = [fused.built_index(p.parent, p.name) for p in processed]
-        if table not in DEDUPLICATE and all(i is not None for i in indexes):
-            merged = _copy_built(processed, indexes, work, name)
-        else:
-            merged = _sink_group(table, processed, sidecars, work, name)
-        if set(merged) != set(expected):
-            raise RuntimeError(f"[push] {table}: keys partitioned {sorted(set(merged) ^ set(expected))} "
-                               "differ from the audit sidecars'")
-        dedup = table in DEDUPLICATE
-        for k, f in merged.items():
-            n = pq.read_metadata(f).num_rows
-            if not (0 < n <= expected[k] if dedup else n == expected[k]):
-                raise RuntimeError(f"[push] {table}/{k}: partitioned {n} rows, audit sidecars say {expected[k]}")
+        read = [f for p in processed for f in (p, fused.index_path(p.parent, p.name)) if f.exists()]
+        with handover.reading(audit_dir, group.chunks, table, read):
+            indexes = [fused.built_index(p.parent, p.name) for p in processed]
+            if table not in DEDUPLICATE and all(i is not None for i in indexes):
+                merged = _copy_built(processed, indexes, work, name)
+            else:
+                merged = _sink_group(table, processed, sidecars, work, name)
+            if set(merged) != set(expected):
+                raise RuntimeError(f"[push] {table}: keys partitioned {sorted(set(merged) ^ set(expected))} "
+                                   "differ from the audit sidecars'")
+            dedup = table in DEDUPLICATE
+            for k, f in merged.items():
+                n = pq.read_metadata(f).num_rows
+                if not (0 < n <= expected[k] if dedup else n == expected[k]):
+                    raise RuntimeError(f"[push] {table}/{k}: partitioned {n} rows, audit sidecars say {expected[k]}")
+        _record_staged(table, group, staging_dir, merged)
         table_dir = staging_dir / table
         table_dir.mkdir(parents=True, exist_ok=True)
         # Listed once, so only the keys new to the staging dir cost a mkdir
@@ -394,7 +420,8 @@ def merge_group(group: Group, audit_dir: Path, staging_dir: Path, results_dir: P
       is skipped if its staged file exists and its partition files are gone (merged
       before an interruption).
 
-    Row counts are checked against the audit sidecars before any input is deleted.
+    Row counts are checked against the audit sidecars, and the inputs, once read, against
+    their sha256s when they were made (handover.py), before any input is deleted.
     """
     glued = [table for table in Table if table in GLUE]
     with ThreadPoolExecutor(max(len(glued), 1)) as pool:
@@ -483,8 +510,9 @@ def _git_blob_sha1(path: Path) -> str:
 def verify_group(
     group: Group, target_repos: dict[Table, str], staging_dir: Path, api: HfApi
 ) -> dict[Table, dict[str, list]]:
-    """Check every staged file is on the Hub with the same size and hash. Returns each
-    table's files checked, by path in its repo: [size, sha256]."""
+    """Check every staged file is on the Hub with the same size and hash, and is as it was
+    merged (_record_staged; one merged before that was recorded is not, and a line says so). Returns
+    each table's files checked, by path in its repo: [size, sha256]."""
     checked: dict[Table, dict[str, list]] = {}
     for table in Table:
         staged = _staged_files(table, group, staging_dir)
@@ -497,11 +525,17 @@ def verify_group(
             )
             remote.update({info.path: info for info in infos})
         checked[table] = {}
+        merged = _read_staged(table, group, staging_dir)
+        unrecorded = []
         for local, path in zip(staged, remote_paths):
             info = remote.get(path)
             if info is None:
                 raise RuntimeError(f"[push] {table}/{path} is not on the Hub")
             sha256 = _sha256(local)
+            if path not in merged:  # (merged before its sha256 was recorded)
+                unrecorded.append(path)
+            elif merged[path] != sha256:
+                raise handover.ChangedOnDisk([str(local)], "merged")
             if info.lfs is not None:
                 same = info.lfs.sha256 == sha256
             else:
@@ -509,6 +543,9 @@ def verify_group(
             if info.size != local.stat().st_size or not same:
                 raise RuntimeError(f"[push] {table}/{path} differs on the Hub")
             checked[table][path] = [info.size, sha256]
+        if unrecorded:
+            print(f"[push] {group.name}: no sha256 recorded when {len(unrecorded)} {table} files were merged"
+                  f" ({unrecorded[0]}, ...), so not checked by it", flush=True)
         print(f"[push] {group.name}: verified {len(staged)} {table} files", flush=True)
     return checked
 

@@ -1,0 +1,45 @@
+{
+  "name": "b4c-r2-repaired",
+  "mode": "serial",
+  "cpus": "all",
+  "sort_in_memory_bytes": 4294967296,
+  "memory_gb": null,
+  "commit": "2e4fd5268e7c2ceee18a3137ea743457049fdb90",
+  "dirty": false,
+  "wall_s": 214.68,
+  "wall_outer_s": 223.44,
+  "cpu_s": 555.5,
+  "peak_rss_tree_mb": 7115,
+  "maxrss_one_mb": 3752,
+  "other_cpu_s": 22.0,
+  "disk_peak_gb": 1.398,
+  "published_digest": "28b64d63ff411e29bcf31c68086f3d0e7960dbe71f0cba5e142fbdd37a684923",
+  "stages": {
+    "split": {
+      "wall_s": 37.985,
+      "cpu_s": 104.588,
+      "peak_rss_tree_mb": 2713
+    },
+    "run_scholar": {
+      "wall_s": 8.597,
+      "cpu_s": 14.722,
+      "peak_rss_tree_mb": 1027
+    },
+    "run_main": {
+      "wall_s": 12.726,
+      "cpu_s": 21.36,
+      "peak_rss_tree_mb": 1023
+    },
+    "finalise": {
+      "wall_s": 155.19,
+      "cpu_s": 414.817,
+      "peak_rss_tree_mb": 7115
+    }
+  },
+  "main_close_s": 7.78,
+  "scholar_close_s": 3.97,
+  "main_claims_s": 56.48,
+  "main_claims_cpu_s": 138.22,
+  "scholar_claims_s": 58.74,
+  "scholar_claims_cpu_s": 173.23
+}

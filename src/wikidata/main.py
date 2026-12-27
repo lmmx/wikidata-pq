@@ -9,7 +9,7 @@ from huggingface_hub import HfApi, snapshot_download
 
 from . import dump
 from .card_stats import update_stats
-from .claims_labels import build_claims_labels, collect_refs_stage
+from .claims_labels import build_claims_labels, collect_refs_stage, remove_build
 from .cards import push_card, write_cards
 from . import cross_run, handover
 from .compact import compact_table
@@ -278,6 +278,8 @@ def finalise(state_dir: Path = STATE_DIR, hf_user: str = HF_USER) -> None:
             collect_refs_stage(state_dir)
             if CLEAN_UP_LOCAL:
                 shutil.rmtree(HUB_COPY_DIR / Table.CLAIMS, ignore_errors=True)
+        if RELEASE and tbl == Table.CLAIMS_LABELS:
+            remove_build()
 
     # Each table committed and verified in the background, taken in order (FINALISE_COMMITTERS
     # at once), while the next is written (sort_by_id.Committer); none with

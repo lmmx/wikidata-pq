@@ -78,6 +78,7 @@ from .compact import (
     _check_glued,
     _same,
     _write_file_parallel,
+    replace_text,
 )
 from .compact import _src_dir as _compact_src_dir
 from .compact import last_stage as compact_stage
@@ -106,6 +107,7 @@ from .config import (
     Table,
 )
 from . import release_schema
+from .handover import HASH_THREADS, hash_files
 from .parallel import in_parallel
 from .schema_evolution import conform_table
 from .push.core import _sha256
@@ -969,7 +971,7 @@ def bucket_key(table: Table, key: str, sources: list[Path], plan: KeyPlan | None
         bounds, counted = _boundaries(sources, col, n, table)
         shutil.rmtree(bdir, ignore_errors=True)
         bdir.mkdir(parents=True)
-        bounds_path.write_text(json.dumps({"bounds": bounds, "rows": counted, "sources": names, "plan": PLAN}))
+        replace_text(bounds_path, json.dumps({"bounds": bounds, "rows": counted, "sources": names, "plan": PLAN}))
     log = bdir / "bucketed.jsonl"
     # (a source bucketed in another format is bucketed again)
     done = {
@@ -1011,7 +1013,7 @@ def bucket_key(table: Table, key: str, sources: list[Path], plan: KeyPlan | None
         "format": BUCKETS_FORMAT,
         "plan": PLAN,
     }
-    record.write_text(json.dumps(buckets))
+    replace_text(record, json.dumps(buckets))
     return buckets
 
 
@@ -1416,6 +1418,56 @@ def _key_done(table: Table, entry: dict, remote: dict[str, object]) -> bool:
     return all(_same(remote[f["name"]], local / f["name"], f["sha256"]) for f in entry["files"])
 
 
+def _check_uploads(table: Table, entries: list[dict], ops: list) -> None:
+    """Each file a commit is about to add holds the bytes its key's entry lists, so a file
+    changed since it was sorted is refused before it is uploaded (verify_table would only
+    find it once it is on the Hub). The hash is the operation's own, which the upload uses."""
+    listed = {f"{e['key']}/{f['name']}": f for e in entries for f in e["files"]}
+    adds = [op for op in ops if isinstance(op, CommitOperationAdd)]
+    with ThreadPoolExecutor(HASH_THREADS) as pool:
+        hashes = list(pool.map(lambda op: op.upload_info.sha256.hex(), adds))
+    if changed := [op.path_in_repo for op, h in zip(adds, hashes) if h != listed[op.path_in_repo]["sha256"]]:
+        raise RuntimeError(
+            f"[sort] {table}: changed on disk since sorted, so not uploaded: {changed}"
+            f" (in {_out_dir(table)}). Run finalise again: it makes these keys' files again"
+        )
+
+
+def changed_keys(table: Table) -> list[str]:
+    """The keys in the manifest with a sorted file missing or changed since it was listed."""
+    manifest = read_manifest(table)
+    paths = {(k, f["name"]): _out_dir(table) / k / f["name"] for k, e in manifest.items() for f in e["files"]}
+    hashes = hash_files(p for p in paths.values() if p.is_file())
+    return [
+        k for k, e in manifest.items()
+        if any(hashes.get(str(paths[k, f["name"]])) != f["sha256"] for f in e["files"])
+    ]
+
+
+def sort_changed_again(table: Table, state_dir: Path) -> bool:
+    """On a restart before the table is verified: take each key whose sorted files changed
+    (changed_keys) back to `sourced`, to be sorted again from the local copy, which is kept
+    until the table is done. Whether there were any. The stage is recorded before the
+    manifest is cut: killed between the two, the key is still listed, and its file is
+    refused again before its upload."""
+    if not (changed := changed_keys(table)):
+        return False
+    manifest = read_manifest(table)
+    if built := [k for k in changed if not manifest[k]["sources"]]:
+        # (claims_labels': build_claims_labels makes them again, before this)
+        raise RuntimeError(f"[sort] {table}: changed on disk, and no local copy to sort again: {built}")
+    if _uploaded_by_compaction(state_dir, table):
+        # (its local copy is made again from the Hub, which may hold some keys' sorted files by now)
+        raise RuntimeError(f"[sort] {table}: changed on disk since sorted: {changed}. Its compaction uploaded its files"
+                           " (before 2026-10-05), so they are not sorted again here")
+    print(f"[sort] {table}: changed on disk since sorted, to sort again: {changed}", flush=True)
+    record_stage(state_dir, table, "sourced")
+    for key in changed:
+        shutil.rmtree(_bucket_dir(table, key), ignore_errors=True)
+    replace_text(_manifest_path(table), "".join(json.dumps(e) + "\n" for k, e in manifest.items() if k not in changed))
+    return True
+
+
 def _key_operations(
     table: Table, entry: dict, remote: dict[str, object], replaced: set[str]
 ) -> list:
@@ -1450,10 +1502,12 @@ def commit_table(table: Table, repo_id: str, api: HfApi) -> None:
     todo = [e for k, e in manifest.items() if not _key_done(table, e, remote.get(k, {}))]
     batch: list = []
     batch_keys: list[str] = []
+    entries = {e["key"]: e for e in todo}
 
     def commit():
         nonlocal batch, batch_keys
         if batch:
+            _check_uploads(table, [entries[k] for k in batch_keys], batch)
             api.create_commit(
                 repo_id,
                 repo_type="dataset",
@@ -1502,8 +1556,7 @@ def write_metadata(table: Table) -> None:
         for key, e in sorted(read_manifest(table).items())
     }
     ordered = {str(t): metadata[str(t)] for t in Table if str(t) in metadata}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(ordered, indent=2) + "\n")
+    replace_text(path, json.dumps(ordered, indent=2) + "\n")
     print(f"[sort] {table}: metadata written", flush=True)
 
 
@@ -1721,6 +1774,8 @@ def sort_table(
         return
     resuming = f", resuming after stage {stage!r}" if stage else ""
     print(f"[sort] Sorting {table} ({repo_id}){resuming}", flush=True)
+    if stage in ("written", "committed") and sort_changed_again(table, state_dir):
+        done = STAGES.index("sourced")
     if done < STAGES.index("written"):
         # (again on a restart, for the keys left to sort, or the whole table where it is the
         # Hub's files that it is checked against: a source changed since it was

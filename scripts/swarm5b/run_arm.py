@@ -106,7 +106,10 @@ def main() -> None:
         raise SystemExit(proc.returncode)
 
     if args.keep_hub is not None:
-        fakehub = work / "fakehub"
+        hits = list(work.glob("*/fakehub"))
+        if not hits:
+            hits = [work / "fakehub"]
+        fakehub = hits[0]
         if args.keep_hub.exists():
             shutil.rmtree(args.keep_hub)
         args.keep_hub.parent.mkdir(parents=True, exist_ok=True)

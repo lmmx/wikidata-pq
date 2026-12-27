@@ -33,8 +33,10 @@ import os
 import shutil
 import sys
 import time
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 
 import numpy as np
 import pyarrow as pa
@@ -332,12 +334,15 @@ def main() -> None:
             check(f"{what} is sorted again, it alone, and the part file made is the same bytes",
                   sorts() - before == 1 and again == files and made == glued_bytes and not list(bdir.glob("final-*")))
 
-        def flip(bad: Path, good: bytes) -> None:
+        def flip_byte(bad: Path, good: bytes) -> None:
             # (not the id's, which the end check of the order reads)
             rg = pq.read_metadata(bad).row_group(0)
             c = next(c for c in map(rg.column, range(rg.num_columns)) if c.path_in_schema == "property")
             at = (c.dictionary_page_offset or c.data_page_offset) + c.total_compressed_size - 2
             bad.write_bytes(good[:at] + bytes([good[at] ^ 0xFF]) + good[at + 1:])
+
+        def flip(bad: Path, good: bytes) -> None:
+            flip_byte(bad, good)
             m = pq.read_metadata(bad)
             check("the damaged scratch file has its length and its rows still",
                   bad.stat().st_size == len(good) and m.num_rows == sbi._read_jsonl(sorted_log)[len(scratch) // 2 - len(scratch)]["rows"])
@@ -352,6 +357,64 @@ def main() -> None:
 
         restart("a sorted scratch file with a byte flipped, its length the same,", flip)
         restart("a sorted scratch file listed without its sha256", unhash)
+
+        # One damaged in the run that sorted it, once listed and before it is glued: the
+        # glue is refused and its part file not listed, and a rerun sorts it again, it alone
+        unlist(files[i]["name"])
+        append, damaged = sbi._append_jsonl, []
+
+        def append_then_damage(path: Path, entry: dict) -> None:
+            append(path, entry)
+            if path == sorted_log and not damaged:
+                damaged.append(bdir / entry["name"])
+                flip_byte(damaged[0], damaged[0].read_bytes())
+
+        sbi._append_jsonl = append_then_damage
+        try:
+            fails("the glue catches a sorted scratch file damaged since it was listed, in one run",
+                  lambda: sbi.sort_buckets(Table.CLAIMS, "all", sources, buckets, plan), "is not as it was sorted")
+        finally:
+            sbi._append_jsonl = append
+        before = sorts()
+        again, _ = sbi.sort_buckets(Table.CLAIMS, "all", sources, buckets, plan)
+        check("run again, it is sorted again, it alone, and the part file made is the same bytes",
+              len(damaged) == 1 and sorts() - before == 1 and again == files
+              and (sbi._out_dir(Table.CLAIMS) / "all" / files[i]["name"]).read_bytes() == glued_bytes)
+
+        # A source changed between a stop and the restart, its rows as many: the restart
+        # (sort_table, its `sourced` stage done) would spill it again, or read it directly
+        state = Path("state")
+        state.mkdir()
+        entries = [{"name": s.name, "rows": pq.read_metadata(s).num_rows, "bytes": s.stat().st_size, "sha256": sbi._sha256(s)}
+                   for s in sources]
+        sbi._append_jsonl(compact._manifest_path(Table.CLAIMS), {"key": "all", "sources": [], "files": entries})
+        compact.record_stage(state, Table.CLAIMS, "done")
+        sbi.record_stage(state, Table.CLAIMS, "sourced")
+        unlist(files[i]["name"])
+        good = sources[-1].read_bytes()
+        t = pq.read_table(sources[-1])
+        prop = t.column("property").to_pylist()
+        prop[0] = "P0"
+        f = t.schema.get_field_index("property")
+        pq.write_table(t.set_column(f, t.schema.field(f), pa.array(prop, t.schema.field(f).type)), sources[-1],
+                       row_group_size=SAMPLE_RG_ROWS)
+        handed: list = []
+        committer = SimpleNamespace(submit=lambda *a: handed.append(a))  # (stops at `written`: no Hub)
+        sort = partial(sbi.sort_table, Table.CLAIMS, "unused", state, api=SimpleNamespace(), committer=committer)
+        fails("a restart catches a source changed since it was checked", sort, "differs from the compacted file")
+        check("and does not record the table written", sbi.last_stage(state, Table.CLAIMS) == "sourced" and not handed)
+        sources[-1].write_bytes(good)
+        sort()
+        made = [sbi._out_dir(Table.CLAIMS) / "all" / f["name"] for f in sbi.read_manifest(Table.CLAIMS)["all"]["files"]]
+        check("the source put back, the restart writes the sample's rows in stable id order",
+              sbi.last_stage(state, Table.CLAIMS) == "written" and len(handed) == 1 and read_all(made).equals(expected))
+        # (the buckets and part files as they were, for the checks below)
+        shutil.rmtree(SORT_DIR)
+        shutil.rmtree(state)
+        buckets = sbi.bucket_key(Table.CLAIMS, "all", sources)
+        for frag in bdir.glob("bucket-*"):
+            frag.unlink()
+        files, _ = sbi.sort_buckets(Table.CLAIMS, "all", sources, buckets, plan)
 
         # A part file of one bucket, not listed: sorted again, the same bytes
         unlist(files[0]["name"])

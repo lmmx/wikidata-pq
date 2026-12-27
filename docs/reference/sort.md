@@ -20,7 +20,7 @@ Recorded in `state/sort.jsonl`, after a table's compaction is `done`:
 
 | Stage | Does |
 |---|---|
-| `sourced` | `hub/{table}` (the compacted files, moved there by compaction) checked to have exactly the files of compaction's manifest, by size and sha256, hashed `FINALISE_WORKERS` files at once; the empty compaction source directory removed. A table whose compaction uploaded its files (before 2026-10-05) is instead brought up to date with the Hub and checked against the Hub's files |
+| `sourced` | `hub/{table}` (the compacted files, moved there by compaction) checked to have exactly the files of compaction's manifest, by size and sha256, hashed `FINALISE_WORKERS` files at once; the empty compaction source directory removed. A table whose compaction uploaded its files (before 2026-10-05) is instead brought up to date with the Hub and checked against the Hub's files. A restart before `written` makes the check again, of the files of the keys left to sort (of the whole table, against the Hub, for one whose compaction uploaded its files). A file that fails it stops the sort: the table has to be compacted again from its group files |
 | `written` | each key sorted into `compact/sort/out/{table}/{key}/`, checked, and listed in the manifest |
 | `committed` | each key's part files added and its other files on the Hub deleted, in batched commits: its group files (none for claims_labels, never uploaded), or its compacted files where compaction uploaded them. Any other file stops the commit |
 | `verified` | the Hub has exactly the part files of every key |
@@ -59,7 +59,8 @@ memory, so they go through id-range buckets, each step resumable and run by
 4. **Packing** (`pack_key`). Consecutive sorted buckets are joined into part files of about
    `COMPACT_FILE_BYTES` (the count from the source files' size, as the scratch files are
    larger). Batches are re-cut across bucket boundaries so all row groups have the same
-   size. Each file is listed in `files.jsonl` and reused on a restart if its size and
+   size. The sorted buckets' sha256s are checked once glued: one damaged since it was
+   sorted stops the run, and a rerun sorts it again. Each file is listed in `files.jsonl` and reused on a restart if its size and
    sha256 match.
 
 ## Checks

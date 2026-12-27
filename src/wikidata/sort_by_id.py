@@ -12,6 +12,7 @@ A table goes through these stages, recorded in `sort.jsonl` in the state dir:
 - sourced: HUB_COPY_DIR/{table} has exactly the compacted files (compaction's manifest),
   by size and sha256; the emptied compaction source directory is then removed. (When
   compaction uploaded its files, before 2026-10-05, it is checked against the Hub's.)
+  A restart before `written` checks the keys left to sort again.
 - written: each key sorted to SORT_DIR/out/{table}, checked, and listed in the manifest.
   How each key is sorted and laid out is planned from its data alone (plan_key: its
   rows, and its decoded bytes estimated from its footers), not from its files' sizes.
@@ -52,6 +53,7 @@ import shutil
 import threading
 import time
 import traceback
+from collections.abc import Container
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -237,9 +239,10 @@ def _uploaded_by_compaction(state_dir: Path, table: Table) -> bool:
     return any(r == {"table": str(table), "stage": "committed"} for r in lines)
 
 
-def check_compacted_copy(table: Table) -> None:
+def check_compacted_copy(table: Table, keys: Container[str] | None = None) -> None:
     """The local copy has exactly the files of compaction's manifest, by size and sha256
-    (hashed FINALISE_WORKERS files at once): the sorted files are built from it."""
+    (hashed FINALISE_WORKERS files at once; those of `keys` alone, if given): the sorted
+    files are built from it."""
     print(f"[sort] {table}: checking {_src_dir(table)} against the compaction manifest", flush=True)
     manifest = compact_manifest(table)
     local = _local_keys(table)
@@ -250,7 +253,8 @@ def check_compacted_copy(table: Table) -> None:
         entries = {f["name"]: f for f in manifest[key]["files"]}
         if {f.name for f in files} != set(entries):
             raise RuntimeError(f"[sort] {table}/{key}: local files differ from the compacted files")
-        want.update({f: entries[f.name] for f in files})
+        if keys is None or key in keys:
+            want.update({f: entries[f.name] for f in files})
     with ThreadPoolExecutor(FINALISE_WORKERS) as pool:
         hashes = pool.map(_sha256, want)
         bar = tqdm(zip(want, hashes), total=len(want), desc=f"[sort] {table}: hashing", unit="file")
@@ -1217,6 +1221,7 @@ def sort_buckets(
     work = _bucket_parts(bdir, sources, buckets, bucketed)
     files: dict[int, dict] = {}
     rows: dict[int, int] = {}  # each bucket's rows sorted
+    listed: dict[int, dict] = {}  # each sorted scratch file's entry
     waiting: dict[int, set[int]] = {}  # each part file of several not yet made: its buckets not yet sorted
     jobs = {}
     for i, idx in enumerate(plan):
@@ -1243,7 +1248,7 @@ def sort_buckets(
             done = sorted_done.get(scratch[j].name)
             if glued and done and scratch[j].exists():
                 if _unchanged(scratch[j], done):
-                    rows[j] = done["rows"]
+                    rows[j], listed[j] = done["rows"], done
                     continue
                 print(f"[sort] {table}/{key}: {scratch[j].name} is not as it was sorted: sorting it again", flush=True)
             lo, hi = bounds[j - 1] if j else None, bounds[j] if j < len(bounds) else None
@@ -1270,7 +1275,7 @@ def sort_buckets(
             scratch[j].unlink(missing_ok=True)  # no longer needed once glued and checked
 
     def glue(i: int) -> dict:
-        return _pack_file(table, key, parts[i], [scratch[j] for j in plan[i]], schema)
+        return _pack_file(table, key, parts[i], [scratch[j] for j in plan[i]], [listed[j] for j in plan[i]], schema)
 
     desc = f"[sort] {table}/{key}: sorting"
     memory = {j: _bucket_memory(jobs[j][6], key_plan) for j in jobs}
@@ -1287,6 +1292,7 @@ def sort_buckets(
                 made(i, entry)
             else:
                 _append_jsonl(sorted_log, entry)
+                listed[j] = entry
                 waiting[i].discard(j)
                 if not waiting[i]:
                     ready.append(i)
@@ -1308,16 +1314,20 @@ def sort_buckets(
     return [files[i] for i in range(len(plan))], [rows[j] for j in range(n)]
 
 
-def _pack_file(table: Table, key: str, dst: Path, parts: list[Path], schema: pa.Schema) -> dict:
+def _pack_file(table: Table, key: str, dst: Path, parts: list[Path], listed: list[dict], schema: pa.Schema) -> dict:
     """Glue one part file from its sorted buckets, already written with the Hub's
     settings: their encoded row groups copied in order, not decoded and written again
-    (pq_glue.concat), and the file checked against them byte for byte (run on a thread of
-    sort_buckets' process, as the glue and the check wait on the disk, mostly reading
-    pages just written). Its row groups are the buckets', each bucket's last one shorter."""
+    (pq_glue.concat), and the file checked against them byte for byte, and then they
+    against their entries (`listed`, each with its sha256: hashed last, so what was copied
+    and compared was what was sorted) (run on a thread of sort_buckets' process, as the
+    glue and the checks wait on the disk, mostly reading pages just written). Its row groups are the buckets', each bucket's last one shorter."""
     tmp = dst.with_suffix(".tmp")
     rows = pq_glue.concat([str(p) for p in parts], str(tmp))
     tmp.replace(dst)
     _check_glued(table, key, parts, dst, schema)
+    for part, entry in zip(parts, listed, strict=True):
+        if not _unchanged(part, entry):
+            raise RuntimeError(f"[sort] {table}/{key}: {part.name} is not as it was sorted: run again to sort it again")
     return _entry(dst, rows)
 
 
@@ -1357,16 +1367,20 @@ def read_manifest(table: Table) -> dict[str, dict]:
     return {e["key"]: e for e in _read_jsonl(_manifest_path(table))}
 
 
-def write_table(table: Table) -> None:
-    """Sort every key not yet in the manifest."""
+def _to_sort(table: Table) -> dict[str, list[Path]]:
+    """The keys not yet in the manifest, each with its source files."""
     done = read_manifest(table)
-    keys = _local_keys(table)
-    todo = {
+    return {
         key: files
-        for key, files in keys.items()
+        for key, files in _local_keys(table).items()
         if done.get(key, {}).get("sources") != [f.name for f in files]
     }
-    print(f"[sort] {table}: sorting {len(todo)} of {len(keys)} keys", flush=True)
+
+
+def write_table(table: Table) -> None:
+    """Sort every key not yet in the manifest."""
+    todo = _to_sort(table)
+    print(f"[sort] {table}: sorting {len(todo)} of {len(_local_keys(table))} keys", flush=True)
 
     def record(key: str, sources: list[Path], files: list[dict]) -> None:
         entry = {"key": key, "sources": [s.name for s in sources], "files": files}
@@ -1707,14 +1721,18 @@ def sort_table(
         return
     resuming = f", resuming after stage {stage!r}" if stage else ""
     print(f"[sort] Sorting {table} ({repo_id}){resuming}", flush=True)
-    if done < STAGES.index("sourced"):
+    if done < STAGES.index("written"):
+        # (again on a restart, for the keys left to sort, or the whole table where it is the
+        # Hub's files that it is checked against: a source changed since it was
+        # checked would be sorted as it is, its rows still as many as counted)
         if not _src_dir(table).is_dir():
             raise RuntimeError(f"[sort] {table}: no local copy in {_src_dir(table)}: run download-wikidata")
         if _uploaded_by_compaction(state_dir, table):
             source_table(table, repo_id, api)
         else:
-            check_compacted_copy(table)
-        record_stage(state_dir, table, "sourced")
+            check_compacted_copy(table, None if done < STAGES.index("sourced") else _to_sort(table))
+        if done < STAGES.index("sourced"):
+            record_stage(state_dir, table, "sourced")
     remove_compact_src(table)
     if done < STAGES.index("written"):
         write_table(table)

@@ -1,8 +1,8 @@
 # 2026-12-26: Commit attribution made a CI check, and what it found already published
 
-CLAUDE.md's attribution rule was a convention. `.github/workflows/no-ai-attribution.yml`
-(ported from lmmx/mibz2) now checks every commit a pull request or a push to master
-introduces, and the pull request's live title and body.
+CLAUDE.md's attribution rule was a convention. The check in `docs/ops/attribution-gate.md`
+now reads every commit a pull request or a push to master introduces, and the pull request's
+live title and body.
 
 ## Already published, and left as it is
 
@@ -24,23 +24,11 @@ from its pull request's commits, GitHub's default here. Published history is not
 so they stay. The check reads only what a pull request or a push introduces, so they do not
 fail it.
 
-## Differences from mibz2's workflow
+## The first design did not run
 
-- A push is checked over its whole range (`before..after`). mibz2 checks the last commit.
-  A push with no commit before it, or a forced one, fails.
-- The check is a script with fixtures (`.github/check_ai_attribution.py`,
-  `.github/test_ai_attribution.py`), and shares one pattern with the footer's removal.
-- It runs on `pull_request_target`, so the workflow and its scripts are master's: a pull
-  request that edits them is still judged by the rule before its edit. The job never checks
-  out or runs anything of the pull request's.
-- Only lines that are generated from end to end are stripped from a body. mibz2 removes any
-  line that matches the pattern, prose that mentions a footer included. The hidden
-  `claude-*-attribution` comment is stripped, and refused in a commit or a title.
-- Agent identities are refused by name as well as by address, and so are the markers that
-  make GitHub skip workflows, which would skip this one on master.
-
-## What it cannot do
-
-A merge message edited by hand is seen only once it is on master, where the check then
-fails. A required check (a ruleset on master) is what makes a red or missing result hold a
-merge.
+#257 put the check on `pull_request_target`, so that a pull request could not edit its own
+check. GitHub has blocked that event by default in public repositories since 2 December 2026,
+so every pull request run failed at startup, while the audit of pushes to master worked. The
+way round it was an Actions policy and a ruleset, which are settings. lmmx/upigz had met the
+same block and starts the check through `workflow_run`, which is also taken from master and
+needs no setting. Its design replaced this one on 27 December 2026.

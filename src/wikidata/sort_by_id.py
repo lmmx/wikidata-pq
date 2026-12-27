@@ -356,7 +356,7 @@ def _check_written(
     FINALISE_WORKERS, spent less CPU time so, faulting in no fresh pages."""
     at = 0
     for out in outputs:
-        f = pq.ParquetFile(out, memory_map=True)
+        f = pq.ParquetFile(out)
         if not f.schema_arrow.remove_metadata().equals(schema):
             raise RuntimeError(f"[sort] {what}: {out.name} has another schema")
         for g in range(f.metadata.num_row_groups):

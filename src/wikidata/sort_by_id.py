@@ -1334,8 +1334,8 @@ def _pack_file(table: Table, key: str, dst: Path, parts: list[Path], schema: pa.
     tmp = dst.with_suffix(".tmp")
     rows = pq_glue.concat([str(p) for p in parts], str(tmp))
     tmp.replace(dst)
-    _check_glued(table, key, parts, dst, schema)
-    return _entry(dst, rows)
+    sha = _check_glued(table, key, parts, dst, schema)
+    return {"name": dst.name, "rows": rows, "bytes": dst.stat().st_size, "sha256": sha}
 
 
 def _check_whole(what: str, sources: list[Path], buckets: dict, rows: list[int]) -> None:

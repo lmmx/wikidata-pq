@@ -10,6 +10,7 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::Mutex;
 
 use pyo3::exceptions::{PyOSError, PyValueError};
@@ -225,7 +226,6 @@ struct ColumnMeta {
     unc: i64,
     comp: i64,
     data: i64,
-    dictionary: Option<i64>,
     nulls: Option<i64>,
     min: Option<Vec<u8>>,
     max: Option<Vec<u8>>,
@@ -386,7 +386,6 @@ fn parse_column(b: &[u8], mut i: usize) -> Result<(ColumnMeta, usize), MergeErr>
             unc,
             comp,
             data,
-            dictionary,
             nulls,
             min: min_v,
             max: max_v,
@@ -699,35 +698,12 @@ fn merge_one_key(
     let mut total_rows = 0i64;
     let mut encoded_groups: Vec<Vec<u8>> = Vec::new();
 
-    // Pre-read byte buffers for each part in `parts`, keeping them alive across a flush
-    let mut part_bufs: Vec<Vec<u8>> = Vec::with_capacity(parts.len());
-    for &(fi, first, n) in parts {
-        if n == 0 {
-            part_bufs.push(Vec::new());
-            continue;
-        }
-        let footer = footers[fi].as_ref().unwrap();
-        if footer.schema != base.schema {
-            return Err(MergeErr::Fallback("schema mismatch".into()));
-        }
-        let sel = &footer.groups[first..first + n];
-        let start = sel[0].start as u64;
-        let end = sel.last().unwrap().end as u64;
-        let mut buf = vec![0u8; (end - start) as usize];
-        if let Some(ref f) = files[fi] {
-            f.read_exact_at(&mut buf, start)?;
-        } else {
-            let f = File::open(&footer.path)?;
-            f.read_exact_at(&mut buf, start)?;
-        }
-        part_bufs.push(buf);
-    }
-
-    // Build runs of (part_idx, rg_idx, buf_start_offset_for_part)
-    let mut run: Vec<(&RowGroupMeta, &[u8])> = Vec::new();
+    // The row groups to merge into the next, each with its part's bytes (shared by the
+    // part's row groups, let go with the last written) and where its own start in them
+    let mut run: Vec<(&RowGroupMeta, Rc<Vec<u8>>, usize)> = Vec::new();
     let mut run_rows = 0i64;
 
-    let flush = |run: &mut Vec<(&RowGroupMeta, &[u8])>,
+    let flush = |run: &mut Vec<(&RowGroupMeta, Rc<Vec<u8>>, usize)>,
                  at: &mut i64,
                  encoded_groups: &mut Vec<Vec<u8>>,
                  out: &mut File|
@@ -752,7 +728,7 @@ fn merge_one_key(
         for c in 0..n_cols {
             let first_g = run[0].0;
             let first_col = &first_g.columns[c];
-            let first_slice = &run[0].1[(first_col.start - first_g.start) as usize..(first_col.end - first_g.start) as usize];
+            let first_slice = &run[0].1[run[0].2..][(first_col.start - first_g.start) as usize..(first_col.end - first_g.start) as usize];
             let dict_len = (first_col.data - first_col.start) as usize;
             let mut dict_unc = 0i64;
             let dict_page: &[u8] = if dict_len > 0 {
@@ -775,12 +751,12 @@ fn merge_one_key(
             let mut min_exact = false;
             let mut max_exact = false;
 
-            for &(g, data) in run.iter() {
+            for (g, data, at) in run.iter() {
                 let col = &g.columns[c];
                 if col.typ != first_col.typ || col.path != first_col.path || col.codec != first_col.codec {
                     return Err(MergeErr::Fallback("column type, path or codec mismatch".into()));
                 }
-                let slice = &data[(col.start - g.start) as usize..(col.end - g.start) as usize];
+                let slice = &data[*at..][(col.start - g.start) as usize..(col.end - g.start) as usize];
                 if (col.data - col.start) as usize != dict_len || (dict_len > 0 && &slice[..dict_len] != dict_page) {
                     return Err(MergeErr::Fallback("dictionary page mismatch".into()));
                 }
@@ -864,7 +840,7 @@ fn merge_one_key(
             unc_total += unc;
             comp_total += comp;
         }
-        let rg_rows: i64 = run.iter().map(|&(g, _)| g.rows).sum();
+        let rg_rows: i64 = run.iter().map(|(g, _, _)| g.rows).sum();
         // Fields after columns (1): 2 total_byte_size, 3 num_rows, 5 file_offset, 6 total_compressed_size, optional 7 ordinal
         encoded.push((1 << 4) | I64);
         put_varint(&mut encoded, zigzag_encode_i64(unc_total));
@@ -881,25 +857,33 @@ fn merge_one_key(
         encoded.push(STOP);
         encoded_groups.push(encoded);
         write_all_chunks(out, &body)?;
+        drop(body);
         run.clear();
         Ok(())
     };
 
-    for (pi, &(fi, first, n)) in parts.iter().enumerate() {
+    for &(fi, first, n) in parts {
         if n == 0 {
             continue;
         }
         let footer = footers[fi].as_ref().unwrap();
         let sel = &footer.groups[first..first + n];
+        if footer.schema != base.schema {
+            return Err(MergeErr::Fallback("schema mismatch".into()));
+        }
         let buf_start = sel[0].start;
-        let data = &part_bufs[pi];
+        let mut data = vec![0u8; (sel[n - 1].end - buf_start) as usize];
+        match &files[fi] {
+            Some(f) => f.read_exact_at(&mut data, buf_start as u64)?,
+            None => File::open(&footer.path)?.read_exact_at(&mut data, buf_start as u64)?,
+        }
+        let data = Rc::new(data);
         for g in sel {
             if !run.is_empty() && run_rows + g.rows > max_rows {
                 flush(&mut run, &mut at, &mut encoded_groups, &mut out)?;
                 run_rows = 0;
             }
-            let slice = &data[(g.start - buf_start) as usize..(g.end - buf_start) as usize];
-            run.push((g, slice));
+            run.push((g, data.clone(), (g.start - buf_start) as usize));
             run_rows += g.rows;
             total_rows += g.rows;
         }

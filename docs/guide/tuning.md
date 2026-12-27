@@ -2,7 +2,8 @@
 
 ## How many workers
 
-`WIKIDATA_WORKERS` sets how many chunks are processed at once (`CHUNK_WORKERS`, default 6):
+`WIKIDATA_WORKERS` sets how many chunks are processed at once (`CHUNK_WORKERS`, default
+6, or the process's cores if fewer):
 
 ```sh
 WIKIDATA_WORKERS=8 just release 20260928 20260507
@@ -33,7 +34,8 @@ and the larger counts measure lower than they would over a full run.
 
 The measurements on 20260928 are in [Performance](performance.md#workers).
 
-`WIKIDATA_FINALISE_WORKERS` (`FINALISE_WORKERS`, default 6) sets how many of finalise's
+`WIKIDATA_FINALISE_WORKERS` (`FINALISE_WORKERS`, default 6, or the
+process's cores if fewer) sets how many of finalise's
 jobs run at once, each in its own process: compacted files written, keys sorted, claims' source files bucketed, buckets sorted, part
 files packed, claims_labels languages written. Each job is mostly single-threaded: one at a
 time, packing claims took about 73 s a file (86 files), sorting its buckets 11 s a bucket

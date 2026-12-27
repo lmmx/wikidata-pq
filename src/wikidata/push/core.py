@@ -331,8 +331,9 @@ def _copy_built(processed: list[Path], indexes: list[list], work: Path, name: st
                     merged[key].parent.mkdir(parents=True, exist_ok=True)
                     rowgroups.copy_row_groups(merged[key], copied)
             return merged
-        except ValueError:
-            pass  # unsupported footer field: fall through to Python Footer/copy_row_groups
+        except ValueError:  # a footer field it does not read: all by Python, below
+            for k in parts_idx:
+                shutil.rmtree(work / k, ignore_errors=True)
 
     try:
         footers = [rowgroups.ChunkFooter(p) if keys else None for p, keys in zip(processed, indexes)]

@@ -883,7 +883,21 @@ def _bound_writer_pool(workers: int) -> int:
     return int(os.environ["RAYON_NUM_THREADS"])
 
 
-def split(workers: int | None = None) -> None:
+def _default_verifier(sets: dict[str, Path]):
+    """Load the optional Wend experimental verifier when WIKIDATA_WEND_CHECK=1."""
+    if os.environ.get("WIKIDATA_WEND_CHECK") != "1":
+        return None
+    try:
+        from .split_verify import SplitVerifier
+    except (ImportError, SyntaxError) as exc:
+        raise SystemExit(
+            f"WIKIDATA_WEND_CHECK=1 requires Python 3.14+ and wend with "
+            f"_experimental.data_steps: {exc}"
+        ) from exc
+    return SplitVerifier.for_release(RELEASE, sets)
+
+
+def split(workers: int | None = None, *, verifier=None) -> None:
     """Cut the release's dump into chunk files (see the module docstring)."""
     release = _require_release()
     path = dump_path(release)
@@ -891,12 +905,14 @@ def split(workers: int | None = None) -> None:
         print(f"{SPLIT_DONE} exists: the dump is already split", flush=True)
         return
     sets = _sets()
+    if verifier is None:
+        verifier = _default_verifier(sets)
     for set_dir in sets.values():
         (set_dir / ROUTED).mkdir(parents=True, exist_ok=True)
     if MANIFEST.exists() and not SPLIT_MANIFEST.exists() and not _numbered(MANIFEST):
         MANIFEST.replace(SPLIT_MANIFEST)  # a split interrupted before the split numbered its parts
     done = _read_manifest(SPLIT_MANIFEST)
-    numbering = _Numbering(sets)
+    numbering = _Numbering(sets, verifier=verifier)
     numbering.advance(done)
     census = _Census(done)
     workers = workers or max(1, (os.cpu_count() or 2) - 2)
@@ -948,7 +964,11 @@ def split(workers: int | None = None) -> None:
                         window if len(pending) >= workers else MAX_PENDING_BYTES
                     ):
                         collect(block=True)
-                    pending[pool.submit(write_chunk, index, lines, *sets.values())] = size
+                    if verifier is None:
+                        future = pool.submit(write_chunk, index, lines, *sets.values())
+                    else:
+                        future = pool.submit(verifier.write_chunk, index, lines, *sets.values(), write_chunk)
+                    pending[future] = size
                     pending_bytes += size
                     collect(block=False)
                 index += 1
@@ -1110,24 +1130,34 @@ class _Numbering:
     sets' manifests: a part with its line is not numbered again, and a part's move skips
     what is moved already. The numbers are the ones `route` gives (_set_manifest)."""
 
-    def __init__(self, sets: dict[str, Path]):
+    def __init__(self, sets: dict[str, Path], verifier=None):
         self.sets = sets
+        self.verifier = verifier
         self.entries = {name: _read_jsonl(d / MANIFEST.name) for name, d in sets.items()}
         self.numbered = {name: {e["split_chunk"] for e in es} for name, es in self.entries.items()}
         self.next = 0
 
+    def _append_entry(self, name: str, set_dir: Path, entry: dict) -> None:
+        with (set_dir / MANIFEST.name).open("ab") as f:
+            f.write(orjson.dumps(entry) + b"\n")
+        self.entries[name].append(entry)
+        self.numbered[name].add(self.next)
+
     def advance(self, done: dict[int, dict]) -> None:
         # (a chunk of a split made before the split routed its chunks has no parts: `route`'s)
         while (e := done.get(self.next)) is not None and "main" in e:
-            for name, set_dir in self.sets.items():
-                if e[name] is None or self.next in self.numbered[name]:
-                    continue
-                entry = _set_entry(len(self.entries[name]), self.next, e[name])
-                _move_part(set_dir, entry)
-                with (set_dir / MANIFEST.name).open("ab") as f:
-                    f.write(orjson.dumps(entry) + b"\n")
-                self.entries[name].append(entry)
-                self.numbered[name].add(self.next)
+            targets = [
+                (name, set_dir, _set_entry(len(self.entries[name]), self.next, e[name]))
+                for name, set_dir in self.sets.items()
+                if e[name] is not None and self.next not in self.numbered[name]
+            ]
+            if targets:
+                if self.verifier is None:
+                    for name, set_dir, entry in targets:
+                        _move_part(set_dir, entry)
+                        self._append_entry(name, set_dir, entry)
+                else:
+                    self.verifier.collect_chunk(self.next, e, targets, _move_part, self._append_entry)
             self.next += 1
 
 

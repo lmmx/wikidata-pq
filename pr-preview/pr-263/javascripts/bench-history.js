@@ -32,7 +32,6 @@
   const RELATIVE_LABELS = {
     measured_wall: "End-to-end wall",
     measured_cpu: "End-to-end CPU",
-    eta: "Release ETA",
     worker_peak_mb: "Pipeline worker RSS",
     finalise_peak_rss_mb: "Finalise peak RSS",
     disk_peak_mb: "Scratch disk peak",
@@ -116,10 +115,11 @@
   };
 
   const SUMMARY = [
-    "eta", "measured_cpu", "measured_wall",
+    "measured_wall", "measured_cpu",
     "split_cpu_total", "cpu_total", "finalise_cpu",
     "peak_sum_rss_mb", "worker_peak_mb", "finalise_peak_rss_mb",
-    "disk_peak_mb", "split_eta", "pipeline_eta", "finalise_eta",
+    "disk_peak_mb",
+    "eta", "split_eta", "pipeline_eta", "finalise_eta",
   ];
 
   // Top-level metric groups, derived from the underlying measurement contracts.
@@ -305,26 +305,30 @@
       title: "Normalised relative overview (%)",
       badge: "Normalised %",
       badgeClass: "bh-badge-norm",
-      desc: "Explicitly normalised cumulative paired change (%) from master's ledger merges since the chosen baseline commit (never backfill). Dimensionless common axis; modelled series are dashed.",
+      desc: "Explicitly normalised cumulative paired change (%) from master's ledger merges since the chosen baseline commit (never backfill). Each preset is all measured or all modelled; the two never share an axis.",
       scopes: [
         {
           id: "pipeline",
-          label: "Whole pipeline",
-          note: "Measured metrics are solid; Release ETA (modelled) is dashed so measured vs projected remains explicit on the shared % axis. Hover or focus a legend chip to see its 95% quadrature band; click it to hide or show the series.",
-          keys: ["measured_wall", "measured_cpu", "eta", "worker_peak_mb", "finalise_peak_rss_mb", "disk_peak_mb"],
+          label: "Measured: whole pipeline",
+          badge: "Measured, normalised %",
+          badgeClass: "bh-badge-measured",
+          note: "Measured on the sample, nothing modelled: the release ETA has a preset of its own. Hover or focus a legend chip to see its 95% quadrature band; click it to hide or show the series.",
+          keys: ["measured_wall", "measured_cpu", "worker_peak_mb", "finalise_peak_rss_mb", "disk_peak_mb"],
         },
         {
           id: "shift_cpu",
-          label: "Shift-left: CPU stages",
+          label: "Measured: CPU stages",
+          badge: "Measured, normalised %",
+          badgeClass: "bh-badge-measured",
           note: "Measured CPU total (bold) alongside its three additive stages. #134 and #148 moved work into the split (split up, pipeline down, total down).",
           keys: ["measured_cpu", "split_cpu_total", "cpu_total", "finalise_cpu"],
         },
         {
           id: "shift_eta",
-          label: "Shift-left: ETA stages (modelled)",
-          badge: "Modelled",
+          label: "Modelled: release ETA",
+          badge: "Modelled, normalised %",
           badgeClass: "bh-badge-modelled",
-          note: "Modelled serial release ETA total (bold) alongside its three stages. All series here are modelled projections.",
+          note: "Modelled serial release ETA total (bold) alongside its three stages, all dashed: projections from the sample, not measured release times.",
           keys: ["eta", "split_eta", "pipeline_eta", "finalise_eta"],
         },
       ],
@@ -846,7 +850,7 @@
   }
 
   // Render contextual callouts (modelled, mixed runners, backfill, shift-left, harness duration)
-  function renderCallouts(parent, active, effMode, totalBroken = null) {
+  function renderCallouts(parent, active, figs, effMode, totalBroken = null) {
     const notes = [];
     if (effMode === "absolute") {
       notes.push({
@@ -865,7 +869,7 @@
     if (active.group.id === "relative" && state.since !== null) {
       notes.push({
         cls: "bh-callout bh-callout-norm",
-        text: `Normalised cumulative change from ${commitLabel(data.commits[state.since])}: ledger merge ratios multiplied on the log scale (never backfill), 95% intervals added in quadrature assuming independent steps. Dashed line = modelled projection.`,
+        text: `Normalised cumulative change from ${commitLabel(data.commits[state.since])}: ledger merge ratios multiplied on the log scale (never backfill), 95% intervals added in quadrature assuming independent steps.${figs.every(isModelled) ? " Every series here is a modelled projection (dashed)." : ""}`,
       });
     }
     if (active.singleFig && COMPANION_TOTAL[active.singleFig.key]) {
@@ -1108,7 +1112,7 @@
     hi = Math.max(hi, ticks[ticks.length - 1]);
 
     const unitCaption = unit === "%"
-      ? (effMode === "paired" ? "% paired change (lower is faster)" : `% cumulative change since ${commitLabel(data.commits[state.since])} (lower is faster)`)
+      ? (effMode === "paired" ? "% paired change (lower is faster)" : `${isRelative ? (figs.every(isModelled) ? "Modelled: " : "Measured: ") : ""}% cumulative change since ${commitLabel(data.commits[state.since])} (lower is better)`)
       : unit === "MB" ? "Peak / size (MB or GB)"
         : unit === "n" ? "Count (files)"
           : active.group.id === "eta" ? "Modelled duration (lower is faster)"
@@ -1786,7 +1790,7 @@
     const brokenAny = (effMode === "cumulative" || effMode === "relative")
       ? (figs.map((f) => chain(f, state.since).broken).find((b) => b !== null) ?? null)
       : null;
-    renderCallouts(heroRoot, active, effMode, brokenAny);
+    renderCallouts(heroRoot, active, figs, effMode, brokenAny);
 
     const isMulti = !!active.activeAll;
     const unit = (effMode === "paired" || effMode === "cumulative" || isRel) ? "%" : (figs[0]?.unit || "s");
@@ -1813,32 +1817,13 @@
     heroRoot?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function renderSummaryAndCatalog() {
-    if (!listRoot || !listRoot.isConnected) return;
-    listRoot.textContent = "";
-
-    const head = data.commits[data.commits.length - 1];
-    const ledgerCount = data.records.filter((r) => r.source === "ledger").length;
-    const backfillCount = data.records.filter((r) => r.source === "backfill").length;
-    const meta = el("p", {
-      class: "bh-meta",
-      text: `${data.commits.length} commits of master (to ${commitLabel(head)}, ${head.date.slice(0, 10)}); ${data.records.length} paired runs (${ledgerCount} ledger, ${backfillCount} backfill). Generated ${data.generated.replace("T", " ").replace("+00:00", " UTC")}.`,
-    }, listRoot);
-    meta.id = "bench-meta";
-
-    // Compact cumulative summary table
-    const wrap = el("section", { class: "bh-summary" }, listRoot);
-    el("h2", { class: "bh-group", id: "bench-since", text: `Cumulative merge effects since ${commitLabel(data.commits[state.since])}` }, wrap);
-    el("p", {
-      class: "bh-note",
-      text: `Chained from master's paired ledger merges only (never backfill), with 95% intervals added in quadrature on the log scale. The rightmost column is an unpaired cross-check using ${state.cpu}'s means spliced at harness starts. Click any row to open it in the dashboard above.`,
-    }, wrap);
+  function summaryTable(wrap, title, keys) {
     const tableWrap = el("div", { class: "bh-table-wrap" }, wrap);
-    const table = el("table", { class: "bh-summary-table" }, tableWrap);
+    const table = el("table", { class: "bh-summary-table", "aria-label": title }, tableWrap);
     const hr = el("tr", {}, el("thead", {}, table));
     for (const h of ["metric", "kind", "change", "95% interval", "merges", "to", `${state.cpu} alone`]) el("th", { text: h }, hr);
     const tbody = el("tbody", {}, table);
-    for (const key of SUMMARY) {
+    for (const key of keys) {
       const fig = figMap.get(key);
       if (!fig) continue;
       const { pts, broken } = chain(fig, state.since);
@@ -1865,6 +1850,36 @@
       el("td", { class: "bh-num", text: `${commitLabel(data.commits[p.c])}${broken !== null ? ` (stopped @${commitLabel(data.commits[broken])})` : ""}` }, tr);
       const one = spliced(fig, state.since, state.cpu);
       el("td", { class: "bh-num", text: one ? `${fmt("%", one.m)}${one.c !== p.c ? ` (@${commitLabel(data.commits[one.c])})` : ""}` : "–" }, tr);
+    }
+  }
+
+  function renderSummaryAndCatalog() {
+    if (!listRoot || !listRoot.isConnected) return;
+    listRoot.textContent = "";
+
+    const head = data.commits[data.commits.length - 1];
+    const ledgerCount = data.records.filter((r) => r.source === "ledger").length;
+    const backfillCount = data.records.filter((r) => r.source === "backfill").length;
+    const meta = el("p", {
+      class: "bh-meta",
+      text: `${data.commits.length} commits of master (to ${commitLabel(head)}, ${head.date.slice(0, 10)}); ${data.records.length} paired runs (${ledgerCount} ledger, ${backfillCount} backfill). Generated ${data.generated.replace("T", " ").replace("+00:00", " UTC")}.`,
+    }, listRoot);
+    meta.id = "bench-meta";
+
+    // Compact cumulative summary table
+    const wrap = el("section", { class: "bh-summary" }, listRoot);
+    el("h2", { class: "bh-group", id: "bench-since", text: `Cumulative merge effects since ${commitLabel(data.commits[state.since])}` }, wrap);
+    el("p", {
+      class: "bh-note",
+      text: `Chained from master's paired ledger merges only (never backfill), with 95% intervals added in quadrature on the log scale. The rightmost column is an unpaired cross-check using ${state.cpu}'s means spliced at harness starts. Click any row to open it in the dashboard above.`,
+    }, wrap);
+    // Measured and modelled figures in tables of their own, never row beside row
+    for (const [title, keys] of [
+      ["Measured on the sample", SUMMARY.filter((k) => !isModelled(figMap.get(k)))],
+      ["Modelled for a release (ETA)", SUMMARY.filter((k) => isModelled(figMap.get(k)))],
+    ]) {
+      el("h3", { text: title }, wrap);
+      summaryTable(wrap, title, keys);
     }
 
     // Collapsible quick-jump catalog of ALL metrics (closed by default so page stays focused)

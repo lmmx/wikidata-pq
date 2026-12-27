@@ -47,6 +47,7 @@ from bisect import bisect_right
 import hashlib
 import json
 import math
+import os
 import re
 import queue
 import shutil
@@ -636,12 +637,21 @@ _STREAM_SORT_DECODED_BYTES = 256 * 1024**2
 
 
 def _affinity_cpus() -> int:
-    import os as _os
-
     try:
-        return len(_os.sched_getaffinity(0))
+        return len(os.sched_getaffinity(0))
     except AttributeError:
-        return _os.cpu_count() or 1
+        return os.cpu_count() or 1
+
+
+def _heavy_worker_env(extra: dict[str, str] | None = None) -> dict[str, str]:
+    """Environment overrides for spawned heavy sort/bucket workers: default
+    PyArrow to the `system` allocator (avoiding mimalloc's high sys CPU and
+    +450 MB RSS overhead on nested claims tables, while reclaiming idle RSS to
+    ~65 MB via malloc_trim) unless the caller explicitly chose a pool."""
+    env = dict(extra) if extra else {}
+    if "ARROW_DEFAULT_MEMORY_POOL" not in os.environ:
+        env.setdefault("ARROW_DEFAULT_MEMORY_POOL", "system")
+    return env
 
 
 def _try_chunked_table(t: pa.Table):
@@ -787,7 +797,7 @@ def _write_and_check_indexed(
                 sorting_columns=sorting or None,
                 column_encoding=encodings,
             )
-            rg_pf = pq.ParquetFile(rg_path)
+            rg_pf = pq.ParquetFile(rg_path, memory_map=True)
             if not rg_pf.schema_arrow.remove_metadata().equals(schema):
                 raise RuntimeError(f"[sort] {what}: {dst.name} rg {rg_i} has another schema")
             if rg_pf.metadata.num_rows != take_n or rg_pf.metadata.num_row_groups != 1:
@@ -835,7 +845,7 @@ def _write_and_check_indexed(
                 tmp_out.replace(dst)
                 if written != p_rows:
                     raise RuntimeError(f"[sort] {what}: the files hold {written} rows, {p_rows} sorted")
-                sha = _check_glued(table, what, rg_files, dst, schema)
+                sha = _check_glued(table, what, rg_files, dst, schema, compute_sha=with_sha)
         finally:
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
@@ -1229,7 +1239,9 @@ def bucket_key(table: Table, key: str, sources: list[Path], plan: KeyPlan | None
     }
     desc = f"[sort] {table}/{key}: bucketing"
     # One job per process: a job holds every bucket's buffer
-    for _, entry in in_parallel(_bucket_source, jobs, desc, "file", len(sources), tasks_per_child=1):
+    for _, entry in in_parallel(
+        _bucket_source, jobs, desc, "file", len(sources), tasks_per_child=1, worker_env=_heavy_worker_env()
+    ):
         _append_jsonl(log, entry)
         done[entry["source"]] = entry
     rows = [sum(r) for r in zip(*(done[n]["rows"] for n in names), strict=True)]
@@ -1283,16 +1295,15 @@ _DIRECT_READ_BATCH = 4
 
 def _read_bucket(
     what: str, parts: list[tuple], schema: pa.Schema, col: str, lo: str | None, hi: str | None,
-    earlier: bool = False,
+    earlier: bool = False, read_workers: int = 1,
 ) -> pa.Table:
     """A bucket's rows, in source order: each source file's row groups' rows of the bucket
-    in turn, either read directly (batched via pq_glue.read_parquet when >=2 direct row
-    groups and file <= 512 MiB, or via PyArrow with use_threads=False otherwise) and
-    filtered immediately to [lo, hi), or taken in order from the file's fragment of the
-    bucket (checked to be the bytes bucketed). Each row group's rows kept are as many as
-    it was planned to have in the bucket, and each fragment holds exactly the rows spilled.
-    With `earlier` (a table whose schema evolves), a row group of a file of an earlier
-    version is read as `schema`'s (conform)."""
+    in turn, either read directly via per-thread `pq.ParquetFile(src, memory_map=True)`
+    with `use_threads=False` and filtered immediately to `[lo, hi)`, or taken in order
+    from the file's fragment of the bucket (checked to be the bytes bucketed). Each row
+    group's rows kept are as many as it was planned to have in the bucket, and each
+    fragment holds exactly the rows spilled. With `earlier` (a table whose schema
+    evolves), a row group of a file of an earlier version is read as `schema`'s (conform)."""
 
     def _filter_rg(rg: pa.Table) -> pa.Table:
         ids = rg.column(col)
@@ -1315,33 +1326,28 @@ def _read_bucket(
             spilled = _read_streams(data, schema)
         direct_rgs = [g for g, _, direct in groups if direct]
         filtered_by_rg: dict[int, pa.Table] = {}
-        use_pq_glue = len(direct_rgs) >= 2 and src.stat().st_size <= 512 * 1024 * 1024
-        if use_pq_glue:
-            for off in range(0, len(direct_rgs), _DIRECT_READ_BATCH):
-                batch_rgs = direct_rgs[off : off + _DIRECT_READ_BATCH]
-                bt = pq_glue.read_parquet(src, row_groups=batch_rgs).replace_schema_metadata()
-                bcols = bt.columns
-                bschema = bt.schema
-                for k, g_id in enumerate(batch_rgs):
-                    rg_tbl = pa.Table.from_arrays([c.chunk(k) for c in bcols], schema=bschema)
-                    if earlier and not rg_tbl.schema.equals(schema):
-                        rg_tbl = conform_table(rg_tbl, schema)
-                    filtered_by_rg[g_id] = _filter_rg(rg_tbl)
-                    del rg_tbl
-                del bt, bcols
-        pf = None
+        if read_workers > 1 and len(direct_rgs) > 1:
+            def _read_one(g_id: int) -> tuple[int, pa.Table]:
+                pf_t = pq.ParquetFile(src, memory_map=True)
+                rg = pf_t.read_row_group(g_id, use_threads=False).replace_schema_metadata()
+                if earlier and not rg.schema.equals(schema):
+                    rg = conform_table(rg, schema)
+                return g_id, _filter_rg(rg)
+
+            with ThreadPoolExecutor(min(read_workers, len(direct_rgs))) as pool:
+                for g_id, part in pool.map(_read_one, direct_rgs):
+                    filtered_by_rg[g_id] = part
+        elif direct_rgs:
+            pf = pq.ParquetFile(src, memory_map=True)
+            for g_id in direct_rgs:
+                rg = pf.read_row_group(g_id, use_threads=False).replace_schema_metadata()
+                if earlier and not rg.schema.equals(schema):
+                    rg = conform_table(rg, schema)
+                filtered_by_rg[g_id] = _filter_rg(rg)
         at = 0
         for g, rows, direct in groups:
             if direct:
-                if use_pq_glue:
-                    part = filtered_by_rg.pop(g)
-                else:
-                    pf = pf or pq.ParquetFile(src)
-                    rg = pf.read_row_group(g, use_threads=False).replace_schema_metadata()
-                    if earlier and not rg.schema.equals(schema):
-                        rg = conform_table(rg, schema)
-                    part = _filter_rg(rg)
-                    del rg
+                part = filtered_by_rg.pop(g)
             else:
                 part, at = spilled.slice(at, rows), at + rows
             if part.num_rows != rows:
@@ -1365,6 +1371,7 @@ def _sort_bucket(
     part: bool = False,
     row_group_bytes: int | None = None,
     write_workers: int | None = None,
+    read_workers: int = 1,
 ) -> dict:
     """Sort one bucket, its rows of `col` in [lo, hi), to `dst` with the Hub's settings
     (zstd 3, a page index, content-defined chunking, sorted by `col`): a part file of the
@@ -1376,7 +1383,7 @@ def _sort_bucket(
     None) of its own decoded rows (row_group_rows)."""
     col = sort_column(table)
     what = f"{table}/{key} {dst.name}"
-    rows = [_read_bucket(what, parts, schema, col, lo, hi, _frozen(table) is not None)]
+    rows = [_read_bucket(what, parts, schema, col, lo, hi, _frozen(table) is not None, read_workers=read_workers)]
     if rows[0].num_rows != want_rows:
         raise RuntimeError(f"[sort] {what}: {rows[0].num_rows} rows, {want_rows} bucketed")
     t = rows.pop()
@@ -1413,15 +1420,12 @@ def _sort_bucket(
     return _entry(dst, rows_written) if part else {"name": dst.name, "rows": rows_written, "bytes": dst.stat().st_size}
 
 
-# A bucket sort's peak RSS, modelled: a worker's floor, and a multiple of its rows'
-# decoded bytes as the key's plan estimates them (KeyPlan.decoded / rows). On the bench's
-# 3x claims key (881,334 rows, 1,684 B a row so estimated, 1.48 GB), measured 2.32 GB
-# locally and 2.55 GB on CI (bench 8.0.0), so estimated 2.69 GB, as before 2026-10-25,
-# when the bytes a row were the largest source's first row group's (846 B, and 3.2 a
-# byte) (docs/journal/2026-10-25-finalise-memory.md)
-_BUCKET_FLOOR_BYTES = 300 * 1024**2
-_BUCKET_PEAK_PER_BYTE = 1.6
-_RG_INFLIGHT_BYTES = int(3.0 * COMPACT_ROW_GROUP_BYTES)
+# A bucket sort's peak RSS, modelled for PyArrow's `system` allocator:
+# measured on scholar/claims bucket 0 (~1.4 GB decoded) at ~2.15 GB (w1),
+# ~2.45 GB (w2), ~3.15 GB (w4).
+_BUCKET_FLOOR_BYTES = 250 * 1024**2
+_BUCKET_PEAK_PER_BYTE = 1.25
+_RG_INFLIGHT_BYTES = int(2.5 * COMPACT_ROW_GROUP_BYTES)
 
 
 def _bucket_memory(rows: int, plan: KeyPlan, write_workers: int = 1) -> int:
@@ -1456,7 +1460,9 @@ def _spill_again(
     print(f"[sort] {table}/{key}: {len(lost)} buckets to sort again, spilled again from {len(jobs)} files", flush=True)
     out = dict(bucketed)
     desc = f"[sort] {table}/{key}: spilling again"
-    for j, entry in in_parallel(_bucket_source, jobs, desc, "file", tasks_per_child=1):
+    for j, entry in in_parallel(
+        _bucket_source, jobs, desc, "file", tasks_per_child=1, worker_env=_heavy_worker_env()
+    ):
         prior = bucketed[entry["source"]]
         if (
             entry["rows"] != prior["rows"]
@@ -1600,8 +1606,9 @@ def sort_buckets(
             best_score = score
             best_pair = (w, ww)
     max_w, write_workers = best_pair
+    read_workers = max(1, cpus // max_w)
     memory = {j: _bucket_memory(jobs[j][6], key_plan, write_workers) for j in jobs}
-    jobs = {j: (*args, write_workers) for j, args in jobs.items()}
+    jobs = {j: (*args, write_workers, read_workers) for j, args in jobs.items()}
     left = len(jobs)
     with ThreadPoolExecutor(1) as pool:
         gluing: dict = {}  # future -> part
@@ -1615,7 +1622,7 @@ def sort_buckets(
             workers=max_w,
             tasks_per_child=1,
             memory=memory,
-            worker_env={"RAYON_NUM_THREADS": str(write_workers)},
+            worker_env=_heavy_worker_env({"RAYON_NUM_THREADS": str(write_workers)}),
         )
         for j, entry in runs:
             left -= 1
@@ -1655,8 +1662,8 @@ def _pack_file(table: Table, key: str, dst: Path, parts: list[Path], schema: pa.
     tmp = dst.with_suffix(".tmp")
     rows = pq_glue.concat([str(p) for p in parts], str(tmp))
     tmp.replace(dst)
-    _check_glued(table, key, parts, dst, schema)
-    return _entry(dst, rows)
+    sha = _check_glued(table, key, parts, dst, schema, compute_sha=True)
+    return {"name": dst.name, "rows": rows, "bytes": dst.stat().st_size, "sha256": sha}
 
 
 def _check_whole(what: str, sources: list[Path], buckets: dict, rows: list[int]) -> None:

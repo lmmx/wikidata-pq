@@ -487,11 +487,13 @@ def _chunk_span(column) -> tuple[int, int]:
     return start, column.total_compressed_size
 
 
-def _check_glued(table: Table, key: str, run: list[Path], out: Path, schema: pa.Schema) -> str:
+def _check_glued(
+    table: Table, key: str, run: list[Path], out: Path, schema: pa.Schema, compute_sha: bool = True
+) -> str | None:
     """The glued file is its run of group files' row groups, in order: the key's schema,
     each row group's row count, and every column chunk's encoded bytes the same as its
     source's, compared byte for byte without decoding them. Keeps each source open across
-    its row groups and returns the output file's sha256."""
+    its row groups and returns the output file's sha256 when `compute_sha` is True."""
     import hashlib as _hashlib
 
     if not pq.read_schema(out).remove_metadata().equals(schema):
@@ -522,6 +524,8 @@ def _check_glued(table: Table, key: str, run: list[Path], out: Path, schema: pa.
                     if n != m or fo.read(n) != fs.read(m):
                         raise RuntimeError(f"[compact] {table}/{key} ({out.name}): row group {g}, column {c}"
                                            f" is not {src.name}'s bytes")
+            if not compute_sha:
+                return None
             fo.seek(0)
             h = _hashlib.sha256()
             while block := fo.read(1 << 20):

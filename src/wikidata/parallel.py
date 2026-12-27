@@ -79,6 +79,35 @@ def _proc_rss_bytes(pid: int | None) -> int:
     return 0
 
 
+_LIBC: Any = False
+
+
+def _reclaim_worker_memory() -> None:
+    """Release Python cycles, PyArrow pool pages, and glibc free heap back to
+    the OS so the parent's post-job RSS check sees true idle footprint."""
+    import ctypes
+    import gc
+
+    global _LIBC
+    gc.collect()
+    pa_mod = sys.modules.get("pyarrow")
+    if pa_mod is not None:
+        try:
+            pa_mod.default_memory_pool().release_unused()
+        except Exception:
+            pass
+    if _LIBC is False:
+        try:
+            _LIBC = ctypes.CDLL("libc.so.6")
+        except Exception:
+            _LIBC = None
+    if _LIBC is not None:
+        try:
+            _LIBC.malloc_trim(0)
+        except Exception:
+            pass
+
+
 def _serve_heavy(conn: Connection, fn: Callable[..., Any]) -> None:
     while (msg := conn.recv()) is not None:
         args = msg
@@ -91,6 +120,7 @@ def _serve_heavy(conn: Connection, fn: Callable[..., Any]) -> None:
             except Exception:
                 conn.send(("err", RuntimeError(f"{type(exc).__name__}: {exc}"), tb))
             return
+        _reclaim_worker_memory()
         conn.send(("ok", res, None))
 
 

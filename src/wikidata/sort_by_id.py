@@ -479,7 +479,7 @@ def plan_key(table: Table, sources: list[Path]) -> KeyPlan:
     group files as from the files compacted from them:
 
     - in memory if its decoded bytes are at most SORT_IN_MEMORY_BYTES, in a pool of its
-      own (FINALISE_LARGE_WORKERS at once, a worker each) if over 3/16 of it;
+      own (FINALISE_LARGE_WORKERS at once) if over 3/16 of it;
     - else through `ceil(decoded / SORT_BUCKET_BYTES)` buckets;
     - `ceil(decoded × its table's Hub bytes a decoded byte / COMPACT_FILE_BYTES)` part
       files (SORT_HUB_BYTES_PER_DECODED), at most one a row.
@@ -986,7 +986,7 @@ def bucket_key(table: Table, key: str, sources: list[Path], plan: KeyPlan | None
         if src.name not in done
     }
     desc = f"[sort] {table}/{key}: bucketing"
-    # One job per process: a job holds every bucket's buffer
+    # One job at a time in a process: a job holds every bucket's buffer
     for _, entry in in_parallel(_bucket_source, jobs, desc, "file", len(sources), tasks_per_child=1):
         _append_jsonl(log, entry)
         done[entry["source"]] = entry
@@ -1397,7 +1397,7 @@ def write_table(table: Table) -> None:
     # FINALISE_LARGE_WORKERS at once, as each holds its rows twice
     small = sorted((k for k in todo if plans[k].in_memory), key=lambda k: -plans[k].decoded)
     larger = [k for k in small if plans[k].larger]
-    # (a larger key's worker replaced after each, the rest kept)
+    # (the larger keys in workers of the call's own, the rest in the run's)
     for keys, desc, workers, per_child in (
         (larger, f"[sort] {table}: larger keys", FINALISE_LARGE_WORKERS, 1),
         ([k for k in small if k not in larger], f"[sort] {table}: keys", None, None),

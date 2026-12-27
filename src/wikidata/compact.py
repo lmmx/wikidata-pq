@@ -610,7 +610,7 @@ def rewrite_table(table: Table, last_chunk: int) -> None:
     for (key, j), args in tqdm(links.items(), desc=f"[compact] {table}: linking", unit="file"):
         record(key, j, _link_run(*args))
     desc = f"[compact] {table}: writing"
-    # A claims file is heavy (a worker replaced after each); other tables' are light
+    # A claims file is heavy (in workers of the call's own); other tables' are light
     per_child = 1 if table == Table.CLAIMS else None
     for (key, j), entry in in_parallel(_write_run, jobs, desc, "file", n_files, tasks_per_child=per_child):
         record(key, j, entry)

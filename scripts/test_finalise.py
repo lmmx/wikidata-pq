@@ -94,6 +94,28 @@ def make_groups(src: Path) -> dict[str, pl.DataFrame]:
     return rows
 
 
+def timed_job(i: int, seconds: float = 1.0, result: int = 0):
+    """A job for the pool's tests: when it ran, or `result` bytes; -1 fails, -2 with an
+    exception that cannot be sent, -3 returns what cannot be, -9 is killed."""
+    a = time.monotonic()
+    time.sleep(seconds)
+    if result == -1:
+        raise RuntimeError(f"job {i}")
+    if result == -2:
+        class Local(Exception):
+            pass
+        raise Local(f"job {i}")
+    if result == -3:
+        return lambda: i
+    if result == -9:
+        os.kill(os.getpid(), signal.SIGKILL)
+    return b"x" * result if result else (a, time.monotonic())
+
+
+def worker_pid(i: int) -> int:
+    return os.getpid()
+
+
 def main() -> None:
     with TemporaryDirectory() as tmp:
         os.chdir(tmp)
@@ -125,25 +147,63 @@ def main() -> None:
         # The memory budget: jobs started in order while they fit, at least one at a time
         for budget, sizes, most in ((None, [1] * 9, 3), (10, [1] * 9, 3), (2, [1] * 9, 2),
                                     (3, [2, 2, 1, 1, 5, 1], 2), (1, [5, 5, 5], 1)):
-            lock, now, peak, order = threading.Lock(), [0], [0], []
-
-            def job(i):
-                with lock:
-                    now[0] += 1
-                    peak[0] = max(peak[0], now[0])
-                time.sleep(0.05)
-                with lock:
-                    now[0] -= 1
-                return i
-
             parallel.memory_budget = lambda b=budget: b
-            sizes_ = dict(enumerate(sizes))
-            with ThreadPoolExecutor(3) as tp, tqdm(total=len(sizes), disable=True) as bar:
-                submit = tp.submit
-                tp.submit = lambda fn, i: (order.append(i), submit(fn, i))[1]
-                got = dict(parallel._budgeted(tp, job, {i: (i,) for i in sizes_}, sizes_, 3, "budget", bar))
+            signal.alarm(120)
+            got = dict(in_parallel(timed_job, {i: (i,) for i in range(len(sizes))}, "budget", "job", workers=3,
+                                   tasks_per_child=1, memory=dict(enumerate(sizes))))
+            signal.alarm(0)
+            spans = [got[i] for i in range(len(sizes))]
+            peak = max(sum(a <= t < b for a, b in spans) for t, _ in spans)
+            starts = [a for a, _ in spans]
             check(f"memory budget {budget}, jobs of {sizes}: at most {most} at once, in order",
-                  (got, peak[0], order) == ({i: i for i in sizes_}, most, sorted(sizes_)))
+                  peak == most and (most > 1 or starts == sorted(starts)))
+
+        # A worker without a job it may start is ended, not kept with its last job's memory
+        parallel.memory_budget = lambda: 5
+        signal.alarm(120)
+        def heavy() -> int:
+            return sum(p.name == "finalise_heavy" for p in multiprocessing.active_children())
+
+        left = {i: heavy() for i, _ in in_parallel(
+            timed_job, {0: (0, 0.1), 1: (1, 2.0), 2: (2, 3.0), 3: (3, 0.1), 4: (4, 0.1)}, "idle", "job", workers=3,
+            tasks_per_child=1, memory={0: 1, 1: 1, 2: 1, 3: 5, 4: 5})}
+        check(f"workers the budget keeps from a next job are ended: {left} left as each job ends", (left[0], left[1]) == (2, 1))
+
+        # Its last job's memory counted with a worker's next: one that would not fit so has a
+        # new worker
+        parallel.memory_budget = lambda: 10
+        fresh, parallel._FRESH_BYTES = parallel._FRESH_BYTES, 0
+        pids = [p for _, p in in_parallel(worker_pid, {i: (i,) for i in range(3)}, "left", "job", workers=1, tasks_per_child=1,
+                                          memory={i: 1 for i in range(3)})]
+        parallel._FRESH_BYTES = 10**10
+        kept = [p for _, p in in_parallel(worker_pid, {i: (i,) for i in range(3)}, "left", "job", workers=1, tasks_per_child=1,
+                                          memory={i: 1 for i in range(3)})]
+        parallel._FRESH_BYTES = fresh
+        check("a worker is given another job only with what its last left it in the budget", (len(set(pids)), len(set(kept))) == (3, 1))
+        parallel.memory_budget = lambda: None
+
+        # A next job that cannot be started (its arguments not sent): the results before it kept
+        kept = []
+        try:
+            for i, _ in in_parallel(worker_pid, {0: (0,), 1: (lambda: 1,)}, "unsent", "job", workers=1, tasks_per_child=1):
+                kept.append(i)
+        except Exception as e:
+            check(f"a job that cannot be sent is an error, after the results before it ({e})", kept == [0])
+        else:
+            check("a job that cannot be sent is an error", False)
+
+        # Failures: raised once the jobs running finish, whatever the size of their results; a
+        # worker killed is an error, naming its job
+        for name, jobs, words in (("a job's failure is raised, with a large result unread", {0: (0, 1.0, 2**22), 1: (1, 0.2, -1)}, "job 1"),
+                                  ("a failure that cannot be sent is raised by its words", {0: (0, 0.2, -2)}, "Local: job 0"),
+                                  ("a result that cannot be sent is an error", {0: (0, 0.2, -3)}, "local object"),
+                                  ("a killed worker is an error", {0: (0, 1.0, 2**22), 1: (1, 0.2, -9)}, "worker of 1 ended")):
+            try:
+                dict(in_parallel(timed_job, jobs, "fail", "job", workers=2, tasks_per_child=1))
+                check(name, False)
+            except Exception as e:
+                check(f"{name} ({e})", words in str(e) and not heavy())
+        signal.alarm(0)
         parallel.memory_budget = memory_budget
 
         # Compaction

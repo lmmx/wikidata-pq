@@ -28,9 +28,10 @@ Loading the benchmark history…
 - **Measured vs modelled.** Sample timings and peak RSS are measured directly on the
   quick-tier workload (33,220 entities, nothing modelled). Release ETAs, overlapped
   release walls, and release-scale RSS are **Modelled** extrapolations to release
-  20260928 (121.8M entities; see `bench/README.md`). In **Relative overview (%)**,
-  everything shares one dimensionless `%` cumulative-change axis and modelled series
-  are drawn dashed so projections remain visually distinct.
+  20260928 (121.8M entities; see `bench/README.md`). The two never share
+  an axis, in **Relative overview (%)** either: its **Measured** presets hold sample
+  figures only, and the release ETA has a **Modelled** preset of its own, drawn dashed.
+  The summary below the chart keeps them in separate tables too.
 - **Lines by harness major version.** A figure keeps the same meaning only within a
   major version of the benchmark harness (`bench/CHANGELOG.md`). Points are never bridged
   across major versions; each new major version starts with a vertical dashed rule

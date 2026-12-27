@@ -334,7 +334,7 @@ def exercise(browser, url: str, output: Path | None, layout: str, theme: str) ->
 
     # 9. Relative overview (%) — dimensionless axis, exact cumulative chain identity, NO backfill
     select("Relative overview (%)", "Metric group")
-    expect(hero.locator(".bh-badge").first).to_contain_text("Normalised %")
+    expect(hero.locator(".bh-badge").first).to_contain_text("Measured, normalised %")
     pts_rel = page.evaluate(POINTS_JS)
     assert all(p["source"] == "ledger" for p in pts_rel)
     exp_mw_rel = expected_chain(data, fig_by_key["measured_wall"], since_133)
@@ -344,11 +344,25 @@ def exercise(browser, url: str, output: Path | None, layout: str, theme: str) ->
         assert_close(got_mw_rel[c][0], vm, 1e-6, f"rel measured_wall c{c}")
         assert_close(got_mw_rel[c][1], vlo, 1e-6, f"rel measured_wall lo c{c}")
         assert_close(got_mw_rel[c][2], vhi, 1e-6, f"rel measured_wall hi c{c}")
-    # ETA series must be dashed in relative overview
-    assert hero.locator('svg polyline[data-series="eta"].bh-dashed').count() == 1
+    # Measured and modelled series never share the relative axis
+    for preset, kind, keys in (
+        ("Modelled: release ETA", "modelled", {"eta", "split_eta", "pipeline_eta", "finalise_eta"}),
+        ("Measured: CPU stages", "measured", {"measured_cpu", "split_cpu_total", "cpu_total", "finalise_cpu"}),
+        ("Measured: whole pipeline", "measured",
+         {"measured_wall", "measured_cpu", "worker_peak_mb", "finalise_peak_rss_mb", "disk_peak_mb"}),
+    ):
+        select(preset, "Preset")
+        shown = {p["series"] for p in page.evaluate(POINTS_JS)}
+        assert shown == keys, (preset, shown)
+        assert {fig_by_key[k]["kind"] for k in shown} == {kind}, preset
+        expect(hero.locator(".bh-badge").first).to_contain_text(kind.capitalize())
+        assert hero.locator("svg polyline[data-series].bh-dashed").count() == (len(keys) if kind == "modelled" else 0)
+        check_layout(f"relative {preset}")
+        if layout == "desktop" and theme == "default" and kind == "modelled":
+            shot("after-desktop-relative-eta.png")
     # Legend chips are show/hide toggles here: pressed means the series is shown
     wall_chip = hero.locator('.bh-ws-item[data-key="measured_wall"]')
-    expect(hero.locator('.bh-ws-item[data-key][aria-pressed="true"]')).to_have_count(6)
+    expect(hero.locator('.bh-ws-item[data-key][aria-pressed="true"]')).to_have_count(5)
     wall_chip.click()
     expect(wall_chip).to_have_attribute("aria-pressed", "false")
     assert "measured_wall" not in {p["series"] for p in page.evaluate(POINTS_JS)}
@@ -416,7 +430,10 @@ def exercise(browser, url: str, output: Path | None, layout: str, theme: str) ->
     # Summary table row & catalog quick-jump
     hist.locator("details.bh-catalog summary").click()
     expect(hist.locator("details.bh-catalog tbody tr")).to_have_count(len(data["figures"]))
-    hist.locator(".bh-summary-table tbody tr").first.click()
+    for title, kind in (("Measured on the sample", "Measured"), ("Modelled for a release (ETA)", "Modelled")):
+        kinds = hist.get_by_role("table", name=title, exact=True).locator("tbody .bh-badge").all_text_contents()
+        assert kinds and set(kinds) == {kind}, (title, kinds)
+    hist.get_by_role("table", name="Modelled for a release (ETA)", exact=True).locator("tbody tr").first.click()
     check_checked("Release ETA (modelled)", "Metric group")
 
     # 13. Legacy localStorage migration (bench-history-2 -> bench-history-3)

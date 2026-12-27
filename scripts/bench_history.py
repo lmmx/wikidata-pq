@@ -121,6 +121,81 @@ PHASE_SPANS = {"split": "the split", "pipeline": "the pipeline", "per_byte": "fi
 PHASE_SHARE = 0.08
 PHASE_MAX = 5
 
+# Each figure's measurement contract: (kind, boundary, role).
+# - kind: "measured" (direct sample/stage observation), "modelled" (release-scale projection),
+#   or "harness" (the benchmark's own runtime, not a pipeline figure).
+# - boundary: figures share a physical "All" overlay only when unit, kind, and boundary match.
+# - role: "total", "component", "variant", or "standalone".
+CONTRACTS: dict[str, tuple[str, str, str]] = {
+    # Measured wall time (s)
+    "measured_wall": ("measured", "wall_core", "total"),
+    "split_wall_total": ("measured", "wall_core", "component"),
+    "wall": ("measured", "wall_core", "component"),
+    "finalise_wall": ("measured", "wall_core", "component"),
+    "measured_wall_refs": ("measured", "wall_core", "variant"),
+    "refs_wall": ("measured", "wall_core", "variant"),
+    "total_wall": ("measured", "wall_core", "variant"),
+    "finalise_x3_wall": ("measured", "wall_x3", "standalone"),
+    "finalise_link_0_wall": ("measured", "wall_link_finalise", "component"),
+    "finalise_link_7_wall": ("measured", "wall_link_finalise", "component"),
+    "finalise_link_60_wall": ("measured", "wall_link_finalise", "component"),
+    "overlap_link_7_wall": ("measured", "wall_link_overlap", "standalone"),
+    # Measured CPU time (s)
+    "measured_cpu": ("measured", "cpu_core", "total"),
+    "split_cpu_total": ("measured", "cpu_core", "component"),
+    "cpu_total": ("measured", "cpu_core", "component"),
+    "finalise_cpu": ("measured", "cpu_core", "component"),
+    "measured_cpu_refs": ("measured", "cpu_core", "variant"),
+    "refs_cpu": ("measured", "cpu_core", "variant"),
+    "gz_split_cpu_total": ("measured", "cpu_gz", "standalone"),
+    "process_cpu": ("measured", "cpu_stage_pipeline", "component"),
+    "partition_cpu": ("measured", "cpu_stage_pipeline", "component"),
+    "close_cpu": ("measured", "cpu_stage_pipeline", "component"),
+    "pipeline_claims_cpu": ("measured", "cpu_stage_pipeline", "component"),
+    "compact_cpu": ("measured", "cpu_stage_finalise", "component"),
+    "sort_cpu": ("measured", "cpu_stage_finalise", "component"),
+    # Modelled release ETA & wall (s)
+    "eta": ("modelled", "eta_serial", "total"),
+    "split_eta": ("modelled", "eta_serial", "component"),
+    "pipeline_eta": ("modelled", "eta_serial", "component"),
+    "finalise_eta": ("modelled", "eta_serial", "component"),
+    "eta_refs": ("modelled", "eta_serial", "variant"),
+    "gz_split_eta": ("modelled", "eta_gz", "standalone"),
+    "release_wall_modelled": ("modelled", "eta_overlap_uploads", "standalone"),
+    **{f"release_wall_link_{r}_modelled": ("modelled", "eta_overlap_link", "component")
+       for r in (7, 30, 60, 120)},
+    # Peak memory (MB)
+    "finalise_peak_rss_mb": ("measured", "rss_sample_stage", "component"),
+    "split_peak_rss_mb": ("measured", "rss_sample_stage", "component"),
+    "peak_sum_rss_mb": ("measured", "rss_sample_stage", "component"),
+    "refs_peak_rss_mb": ("measured", "rss_sample_stage", "component"),
+    "worker_peak_mb": ("measured", "rss_sample_worker", "component"),
+    "refs_worker_peak_mb": ("measured", "rss_sample_worker", "component"),
+    "finalise_peak_rss_mb_x3": ("measured", "rss_sample_x3", "standalone"),
+    "release_finalise_rss_mb": ("modelled", "rss_release_modelled", "total"),
+    "release_bucket_worker_rss_mb": ("modelled", "rss_release_modelled", "component"),
+    # Disk (MB) & file counts (n): unlike units/semantics, never combined on one axis
+    "disk_peak_mb": ("measured", "disk_peak", "standalone"),
+    "device_written_mb": ("measured", "disk_written", "standalone"),
+    "finalise_files": ("measured", "count_files", "standalone"),
+    # Bench's own runtime (s), not a pipeline figure
+    "bench_duration_total_s": ("harness", "bench_duration", "total"),
+    "bench_duration_setup_s": ("harness", "bench_duration", "component"),
+    "bench_duration_timed_s": ("harness", "bench_duration", "component"),
+    "bench_duration_supplementary_s": ("harness", "bench_duration", "component"),
+}
+
+
+def contract_of(key: str) -> tuple[str, str, str]:
+    """Return (kind, boundary, role) for a figure key, including dynamic phase:* keys."""
+    if key in CONTRACTS:
+        return CONTRACTS[key]
+    if key.startswith("phase:"):
+        parts = key.split(":", 2)
+        if len(parts) == 3 and parts[1] in PHASE_SPANS:
+            return ("measured", f"phase_{parts[1]}", "component")
+    raise KeyError(f"missing contract for figure key: {key!r}")
+
 
 # Milestones: the campaign's merges that moved an end-to-end figure (lmmx/wikidata-pq#97),
 # labelled on the charts' x axes, and the commits backfilled with today's harness
@@ -333,7 +408,9 @@ def build(entries: list[tuple[dict, list[dict]]], master: str) -> dict:
         for (model, computed, measured_by), pts in sorted(lines.items()):
             out_lines.append({"model": model, "measured_by": measured_by, "computed": computed,
                               "points": sorted(pts, key=lambda p: p["c"])})
+        kind, boundary, role = contract_of(key)
         out_figures.append({"key": key, "label": label, "unit": unit, "group": group,
+                            "kind": kind, "boundary": boundary, "role": role,
                             "lines": out_lines, "changes": sorted(changes, key=lambda p: p["c"])})
 
     def pr(subject: str) -> int | None:
@@ -354,7 +431,9 @@ def build(entries: list[tuple[dict, list[dict]]], master: str) -> dict:
         "starts": {str(m): min(index[s["before"]] for rec, _, s in records if rec["source"] == "ledger" and major(rec["bench"]) == m)
                    for m in sorted({major(rec["bench"]) for rec, _, _ in records if rec["source"] == "ledger"})},
         "records": [{"after": index[s["after"]], "before": index[s["before"]], "bench": rec["bench"],
-                     "source": rec["source"], "run": rec["run"]} for rec, _, s in records],
+                     "source": rec["source"], "run": rec["run"],
+                     **({"reference": rec["reference"]} if rec.get("reference") else {})}
+                    for rec, _, s in records],
         "figures": out_figures,
     }
 

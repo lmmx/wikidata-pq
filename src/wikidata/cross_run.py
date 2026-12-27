@@ -118,12 +118,14 @@ def wait_labels(other: Path) -> str | None:
     """Wait while the other set's labels are not done and its finalise run is going: the
     labels' last sort stage then."""
     said = False
+    wait_s = 0.05
     while (stage := last_stage(other, Table.LABEL)) != "done" and alive(other):
         if not said:
             print(f"[finalise] claims_labels waits for the other set's labels ({stage or 'not started'}), "
                   "its finalise still running", flush=True)
             said = True
-        time.sleep(POLL)
+        time.sleep(min(wait_s, POLL))
+        wait_s = min(wait_s * 2, 0.5, POLL)
     return stage
 
 
@@ -181,8 +183,10 @@ def run_release(start: Callable[[int, str, bool], subprocess.Popen], root: Path 
     for i, (set_, scholar) in enumerate(RUNS):
         state = state_dir(scholar, root)
         if scholar and after is not None:
+            wait_s = 0.05
             while not after.exists() and not any(p.poll() for _, p in procs):
-                time.sleep(poll)
+                time.sleep(min(wait_s, poll))
+                wait_s = min(wait_s * 2, 0.5, poll)
             if not after.exists() or after.read_text().strip() != "0":
                 print("[finalise] the scholarly set's run did not end with 0: its finalise not started",
                       flush=True)
@@ -195,8 +199,10 @@ def run_release(start: Callable[[int, str, bool], subprocess.Popen], root: Path 
         procs.append((set_, p))
         if i == len(RUNS) - 1:
             break
+        wait_s = 0.05
         while p.poll() is None and not (state / WRITTEN).exists():
-            time.sleep(poll)
+            time.sleep(min(wait_s, poll))
+            wait_s = min(wait_s * 2, 0.5, poll)
         if p.poll():
             print(f"[finalise] run {i + 1} failed ({p.returncode}): the next not started", flush=True)
             failed = True

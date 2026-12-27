@@ -22,6 +22,15 @@ backing off to a minute), and a 429 or 503 waits for its `Retry-After`. The fini
 checked against its md5 before being renamed into place. Requests carry a descriptive
 User-Agent (`USER_AGENT`): Wikimedia answers 403 to urllib's default.
 
+A download that fails its md5 is moved to `.bad`, and a mark, `download.failed`, is written
+beside it. A split that was following it, or waiting for it, stops and deletes the chunks it
+cut from it, then the mark. One killed before it could (`just download-split` kills it)
+deletes them when it is next run, then waits a minute at most (`FOLLOW_RETRY`) for the next
+download to begin. If a set's run had already taken a chunk (`overlap-release`), the split
+deletes nothing and stops each time it is run, saying what to delete: that run's results,
+and any group it uploaded, are the failed download's. A run following the split
+waits while the mark is there, so it takes no chunk the split is about to delete.
+
 dumps.wikimedia.org says: "Downloads are also rate limited and capped at 3 connections
 per-IP. [...] Clients that do not respect the user-agent policy or who try to evade these
 limits may be blocked." Its limit is per connection, about 5 MB/s each, so 3 connections

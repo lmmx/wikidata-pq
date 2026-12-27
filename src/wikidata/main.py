@@ -117,6 +117,8 @@ def run(
     manifest = None
     if RELEASE:
         prefetch_enabled = False
+        if FOLLOW_SPLIT:
+            dump.wait_dropped()
         manifest = dump.SetManifest()
         if not FOLLOW_SPLIT:
             dump.split_manifest()  # (halts if the release is not routed yet)

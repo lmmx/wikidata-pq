@@ -13,18 +13,21 @@ the repositories' history or metadata:
   model names, no session links. Author and committer are the user's identity, set as
   local git config in every clone and worktree:
   `git config user.name "Louis Maddox"` and `git config user.email louismmx@gmail.com`.
-  Before pushing or merging, check `git log --format='%an <%ae> | %cn <%ce>%n%B'` for every
-  new commit, including subagents' commits.
 - **PR titles and bodies, release notes, changelogs, repository metadata:** no "Generated
   with/by Claude Code" lines, robot emoji footers, model names or session links. Leave the
   footer out of what you write. Where the GitHub integration appends one to a PR body all
   the same, at creation and again at every edit, the check below removes it.
-- **The `no-ai-attribution` check** (`.github/workflows/no-ai-attribution.yml`) runs on
-  every PR and every push to master, over every introduced commit's author, committer and
-  message, and the PR's live title and body. Never merge a PR on which it is failing,
-  cancelled or missing. Fix the commits on your own branch; never loosen the check to pass.
-- **Squash merges** pass an explicit title and message, both free of attribution. GitHub
-  otherwise composes the message from the PR's commits.
+- **Before every push,** to master or a branch, check every commit locally, and never push on a
+  failure: `python3 .github/attribution/check_ai_attribution.py range origin/master..HEAD`.
+  Commits and pushes are ordinary ones: no temporary branches.
+- **Before every merge,** the commit status `no-ai-attribution` is green on the PR's head. Red,
+  pending or missing holds the merge, with no exception for an agent. A PR that changes the
+  check itself is red by design: leave its merge to the user. A missing status can be asked for
+  by hand (`docs/ops/attribution-gate.md`).
+- **Squash merges** pass an explicit title and message, after the check's `message` mode has
+  passed on that text (stdin). GitHub otherwise composes the message from the PR's commits.
+- **After a push or merge to master,** look at the same status on the new commit. Report a
+  violation on a shared branch to the user; never rewrite the history.
 - Never fabricate authorship, rewrite other people's attribution, or rewrite published
   history to hide provenance.
 

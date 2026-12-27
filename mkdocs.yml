@@ -12,6 +12,7 @@ strict: true
 exclude_docs: |
   JOURNAL.md
   journal/
+  ops/
   dataset_cards/
   dataset_cards_metadata.json
   dataset_cards_stats.json

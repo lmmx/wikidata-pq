@@ -6,75 +6,120 @@ hide:
 
 # Benchmark history
 
-<div id="bench-hero">
-Loading the chart…
+The CI quick-tier benchmark over master's commits, grouped by measurement contract with
+shared, physically compatible axes. Measured sample figures, modelled release ETAs,
+normalised relative changes, and the harness's own runtime stay strictly separate.
+
+<div id="bench-hero" data-src="../../assets/bench-history.json">
+Loading the benchmark history…
 </div>
 
-The CI benchmark's figures over master's commits, oldest to newest. The chart above
-draws every figure at once, each line on its own axis; below it, each chart is one
-figure, each point a commit (hover or focus a chart for its commit, pull request, harness
-version and runs; each chart's table lists every point, linked to its commit, its pull
-request and the Actions runs that measured it). The benchmark itself is
-described in `bench/README.md`, and each harness version's changes in
-`bench/CHANGELOG.md`.
+<div id="bench-history" data-src="../../assets/bench-history.json"></div>
 
-- **Lines by harness version.** A figure means the same only within a major version of
-  the harness, so each major version is its own line, and a new one starts with a
-  hairline (b8, b9, …). Its first point is usually the commit before its first record,
-  measured again by the new harness, so a model's correction shows as a jump at one
-  commit, not as a speed-up. Where a harness also computes an earlier model's figure on
-  the same runs (`eta_10`, `pipeline_eta_9`, `finalise_eta_8`, …), that figure is
-  dashed, in the earlier model's colour.
-- **Bands** are the 95% interval of the mean over the runs of that commit.
-- **Runner speed, and the default view:** GitHub's runners differ by up to about 1.8× on
-  one commit (AMD EPYC 7763, 9V45, 9V74, and a few Intel Xeons; the 9V45 runs the
-  release ETA in about 0.64 of the 7763's time), so a commit that drew faster or slower
-  runners moves by itself. The page opens on "One runner CPU", the CPU with the most runs
-  (the EPYC 7763, which measured every commit from bench 2 on): its points compare like
-  with like. "All runners (mixed)" averages every run of a commit whatever its CPU (its
-  hover lists each CPU's mean). "Paired change" shows
-  each merge's change against the commit it ran beside on the same runners, which the
-  runner mix cannot move.
-- **Cumulative change** chains master's merges' own paired changes (the ledger's
-  records, each against the commit before it; never the backfill's) from a chosen commit,
-  #133 by default: the ratios multiplied, the 95% band each step's half-width added in
-  quadrature on the log scale, the steps' runs taken as independent. Commits the bench
-  skipped (docs-only pushes, the same code) count as no change. The table above the
-  charts gives the headline figures' totals; a wide interval there usually comes from one
-  or two noisy records, which "Paired change" shows.
-- **Shift-left:** a change that moves work from one stage to another (#134 and #148 moved
-  work from the pipeline into the split, by design) raises the stage it moved to while
-  the total falls. In "CPU by stage" and the ETAs, read a stage's rise beside the
-  total's row before calling it a regression.
-- **Backfill:** the campaign's milestone commits from #84 to #132 (marked on the x axes),
-  measured by bench 11.0.0 from the Actions tab, each paired with #132 on the same
-  runners, join bench 11's line, so its figures (the measured end-to-end total among
-  them) reach back past its own records. Their paired changes are each older commit
-  against #132, not a step from its predecessor (a positive one means that commit was
-  slower than #132), so "Paired change" leaves them out unless its backfill box is ticked,
-  and "Cumulative change" never chains them. Bench 12.0.0's line starts at #136 (a docs-only commit after #132, so #132's
-  code), measured again by it as the commit before its first record.
+## How to read the dashboard
 
-- **The bench's own duration** (bench 17.15.0 on): how long master's bench took, a round
-  job's mean, split into its setup, its timed measurements and its supplementary checks
-  (the full tier's sections). It is not a figure of the pipeline, so it is left out of the
-  chart at the top and has no paired change. Pull requests run the shorter PR tier and
-  are not recorded (bench/README.md).
+- **Two-level selector.** Choose a top-level metric group (**Measured wall**,
+  **Measured CPU**, **Release ETA (modelled)**, **Peak memory**, **Disk & files**,
+  **Relative overview (%)**, or **Bench duration**), then select a compatible timing
+  boundary (**Scope**) and either **All** or an individual series. Every **All** view
+  combines only metrics that share one unit, kind, and timing boundary; totals are
+  visually emphasised over additive components. Unlike metrics (scratch disk peak MB,
+  device bytes written MB, and file count) have no combined **All** overlay.
+- **Measured vs modelled.** Sample timings and peak RSS are measured directly on the
+  quick-tier workload (33,220 entities, nothing modelled). Release ETAs, overlapped
+  release walls, and release-scale RSS are **Modelled** extrapolations to release
+  20260928 (121.8M entities; see `bench/README.md`). In **Relative overview (%)**,
+  everything shares one dimensionless `%` cumulative-change axis and modelled series
+  are drawn dashed so projections remain visually distinct.
+- **Lines by harness major version.** A figure keeps the same meaning only within a
+  major version of the benchmark harness (`bench/CHANGELOG.md`). Points are never bridged
+  across major versions; each new major version starts with a vertical dashed rule
+  (`b12`, `b13`, …, `b18`). On single-series views where a newer harness back-computed
+  an earlier model on the same runs (`eta_10`, `pipeline_eta_9`, `finalise_eta_8`, …),
+  toggle **Earlier models (dashed)** to show those recomputations alongside the current
+  model.
+- **Bands and confidence.** Shaded bands and whiskers show the 95% interval of the mean
+  over a commit's runs (or a record's paired rounds). In **Paired change**, filled
+  markers indicate a 95% interval that excludes zero, while hollow markers cross zero.
+- **Runner speed cohorts.** GitHub's runners differ by up to ~1.8× on the same commit
+  (`EPYC 7763`, `EPYC 9V74`, `EPYC 9V45`, and Intel Xeons; `EPYC 9V45` runs the release
+  ETA in about 0.64× of `EPYC 7763`'s time). The dashboard defaults to **One runner CPU**
+  (`EPYC 7763`, the CPU with the most runs across master's history). **All runners
+  (mixed)** averages every CPU together (the hover lists per-CPU means). **Paired
+  change** compares each merge directly against its predecessor on the same runner,
+  eliminating runner-mix drift.
+- **Paired vs cumulative change.** **Cumulative change** (and **Relative overview (%)**)
+  chains master's own paired **ledger** merges from the selected baseline commit (`#133`
+  by default) by multiplying ratios and adding 95% log-scale half-widths in quadrature,
+  treating steps as independent. Commits skipped by the bench (docs-only pushes) count
+  as no change. Backfill runs are **never** chained into cumulative curves.
+- **Shift-left guard.** Moving work from one stage to another raises the receiving stage
+  while the whole-pipeline total falls (`#134` and `#148` moved work from the pipeline
+  into the split; `#140` moved partitioning from chunks into group merges). Drilling
+  into any stage displays a companion whole-pipeline total in the KPI strip and callout
+  so a stage rise is never read as a whole-pipeline regression.
+- **Backfill (`#84`–`#132`).** Milestone commits from `#84` to `#132` were measured by
+  bench 11.0.0 directly against `#132` (`reference: "after"`). They join bench 11's
+  line in absolute/CPU views. In **Paired change**, each backfill point compares an
+  older commit against `#132` (not against its predecessor; positive means slower than
+  `#132`), so backfill is hidden unless **Backfill (vs #132)** is ticked and is never
+  chained into cumulative totals.
+- **Bench duration (harness runtime).** Master's full-tier job duration (setup, timed
+  measurements, and supplementary checks; bench 17.15.0+) sits at the end of the
+  selector. It is not a pipeline figure, has no paired/cumulative view, and excludes PRs
+  (which run the shorter ~6 min PR tier).
 
-What the recent major versions changed (each a break in the figures it names):
+## Harness major-version discontinuities
+
+Each row marks a break in meaning for the figures listed (`bench/CHANGELOG.md`):
 
 | version | pull request | what changed meaning |
 |---|---|---|
-| 12.0.0 | #133 | the pipeline's input: its chunks are the split's own output (5 chunks on the quick tier, not 4; 42 on the full tier, not 66), so every pipeline and finalise figure. The ETA model is 11.0.0's |
-| 11.0.0 | #130 | the pipeline ETA (its worker starts a fixed cost), and the split's slice written as the dumps write it (the split's figures and ETA); the measured end-to-end total added |
-| 10.0.0 | #128 | the pipeline and finalise ETAs: the claims scaled by their own rows and bytes, not by entities |
-| 9.0.0 | #119 | the finalise ETA: worker start-up a fixed cost; finalise's peak RSS at a release added |
-| 8.0.0 | #111 | finalise on three times the rows: the claims key from a release's file layout; finalise's peak RSS added |
+| 18.0.0 | #253 | dump slice snaks ordered as the dumps write them (`datavalue`, then `datatype`); every split figure and `split_eta_10` |
+| 17.0.0 | #159 | overlapped split + both sets' runs added (`overlap.py`), group size fixed by source bytes |
+| 16.0.0 | #160 | parity extended to `claims_labels`' published part files; `claims_labels` stage timed separately |
+| 15.0.0 | #151 | each part's `entities` file passed separately like claims; split parity checks it; `pipeline_claims_cpu` restricted to claims |
+| 14.0.0 | #148 | pipeline reads term and sitelink tables built by the split; split parity checks those built tables |
+| 13.0.0 | #141 | split parity checks built claims files by content (rows, order, schema, row groups) rather than bytes |
+| 12.0.0 | #133 | pipeline input is the split's own output (5 quick / 42 full chunks, not 4 / 66); every pipeline and finalise figure (ETA model stays 11.0.0's) |
+| 11.0.0 | #130 | pipeline worker starts modelled as fixed cost; dump slice escaped like real dumps; measured end-to-end totals added |
+| 10.0.0 | #128 | pipeline and finalise ETAs scale claims by their own rows and bytes rather than by entities |
+| 9.0.0 | #119 | finalise ETA treats worker start-up as fixed cost; release-scale finalise peak RSS modelled |
+| 8.0.0 | #111 | finalise on 3× rows mirrors release claims-key file layout; finalise peak RSS added |
 
-The data is `scripts/bench_history.py`'s, from the `bench-results` branch (master's
-records) and `docs/benchmarks/backfill/`, regenerated by the site's build on every push to
-master and after every Benchmark run on master.
+Earlier breaks (1.0.0–7.0.0, covering initial benchmark setup, split timing, and
+exact checks) are documented in `bench/CHANGELOG.md`.
 
-<div id="bench-history" data-src="../../assets/bench-history.json">
-Loading the benchmark history…
-</div>
+## Remaining caveats and boundaries
+
+1. **No local, workstation, or swarm results in deployed curves.** Only CI quick-tier
+   records from the `bench-results` branch and committed `docs/benchmarks/backfill/`
+   milestones appear here. Local timings (`docs/guide/performance.md`), workstation runs
+   (`just bench-i9`, `just bench-bz2-cap`, `evidence` branch), and research swarm runs
+   (`research/swarm5-*`) are never merged into deployed CI series.
+2. **Minor-version modelled refinements inside a major segment.** Within `b15` (15.1.0,
+   15.2.0) and `b17` (17.1.0, 17.2.0), modelled release figures changed definition while
+   measured sample figures remained identical. Check `bench/CHANGELOG.md` before
+   interpreting small steps in modelled ETA or overlapped release wall curves across
+   those PRs.
+3. **Sparse runner overlap at harness starts.** When a new major version's first commit
+   did not run on every CPU model, that CPU's discontinuity rule sits just before its
+   first plotted commit (for example, `#254` under `b18` ran on `EPYC 9V74`, `EPYC 9V45`,
+   and `Xeon 8573C`, so on `EPYC 7763` the `b18` segment begins at `#253`).
+4. **Arithmetic round averaging in `scripts/bench_history.py`.** `paired()` averages a
+   round's forward and reverse halves arithmetically rather than geometrically, kept
+   unchanged to preserve exact point-for-point identity with the existing dashboard.
+   For noisy, high-variance metrics such as `device_written_mb`, this can slightly bias
+   paired means upward (`bench/CHANGELOG.md` 17.1.0).
+5. **Independence assumption and axis clipping.** Cumulative quadrature intervals assume
+   independent merge steps, so a single noisy merge widens every downstream interval
+   (visible in **Paired change**). Y-axes clip extreme intervals to keep means legible;
+   tooltips and collapsible tables always report exact unclipped values.
+6. **Quick tier vs full release.** Quick-tier results are a regression signal on a
+   33,220-entity sample (`bench/README.md`, "Does quick predict full?"). Absolute
+   durations depend on runner CPU and do not predict wall time on a 20-core release
+   host.
+
+The data is generated by `scripts/bench_history.py` from the `bench-results` branch
+(master's records) and `docs/benchmarks/backfill/` during every push to master and
+after each Benchmark run on master.

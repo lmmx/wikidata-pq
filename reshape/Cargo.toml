@@ -22,6 +22,11 @@ zstd-safe = { version = "7", default-features = false, features = ["std"] }
 # The split's bz2 decoder (WIKIDATA_BZ2_DECODER=lbzip2 the fallback): mibz2, published from
 # lmmx/mibz2 (developed here first; its history moved there)
 mibz2 = "0.5.35"
+# Zero-combine chunk-aware gather (take.rs), matching pq-glue 0.4.0 Arrow versions
+arrow-array = { version = "60.2.0", features = ["ffi"] }
+arrow-buffer = "60.2.0"
+arrow-data = "60.2.0"
+arrow-schema = "60.2.0"
 
 [profile.release]
 codegen-units = 1

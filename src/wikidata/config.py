@@ -172,9 +172,17 @@ PUSH_TABLES_AT_ONCE = max(1, int(os.environ.get("WIKIDATA_PUSH_TABLES_AT_ONCE") 
 # Chosen by WIKIDATA_GROUP_SINK_ROWS
 GROUP_SINK_ROWS = int(os.environ.get("WIKIDATA_GROUP_SINK_ROWS") or 10_000_000)
 
+def _default_workers(cap: int = 6) -> int:
+    try:
+        cpus = len(os.sched_getaffinity(0))
+    except AttributeError:
+        cpus = os.cpu_count() or 1
+    return max(1, min(cpus, cap))
+
+
 # Chunks processed at once, each in its own process (see pool.py), chosen by
 # WIKIDATA_WORKERS; a group uploads in the background while they run
-CHUNK_WORKERS = int(os.environ.get("WIKIDATA_WORKERS") or 6)
+CHUNK_WORKERS = int(os.environ.get("WIKIDATA_WORKERS") or _default_workers(6))
 # Chunks a worker process takes before it is replaced, chosen by WIKIDATA_CHUNKS_PER_WORKER
 # (1: a fresh process per chunk). A worker keeps its last chunk's memory until the next
 # one reuses it, so more per worker trades memory for the imports and page faults of
@@ -184,7 +192,7 @@ CHUNKS_PER_WORKER = int(os.environ.get("WIKIDATA_CHUNKS_PER_WORKER") or 32)
 # WIKIDATA_FINALISE_WORKERS: claims files read for claims_labels' refs, files compacted,
 # keys sorted (larger keys FINALISE_LARGE_WORKERS at once), source files bucketed, buckets
 # sorted, part files packed, claims_labels languages written
-FINALISE_WORKERS = int(os.environ.get("WIKIDATA_FINALISE_WORKERS") or 6)
+FINALISE_WORKERS = int(os.environ.get("WIKIDATA_FINALISE_WORKERS") or _default_workers(6))
 FINALISE_LARGE_WORKERS = 2
 # The memory finalise's bucket sorts may take at once, in GB, chosen by
 # WIKIDATA_FINALISE_MEMORY_GB; unset, the memory available when each step starts
@@ -303,6 +311,12 @@ SORT_DIR = COMPACT_DIR / "sort"
 SORT_STRING_BYTES = 16
 SORT_IN_MEMORY_BYTES = 8 * 1024**3
 SORT_BUCKET_BYTES = 1792 * 1024**2
+# A key or bucket of at least this many decoded bytes, and more than one row group, is
+# gathered in order and written a row group at a time, never sorted whole in memory
+# (sort_by_id._write_and_check_indexed). An execution choice, but its row groups' encoding
+# differs (each decides its own dictionaries), so fixed; set by WIKIDATA_SORT_STREAM_BYTES
+# for the tests, whose keys are small.
+SORT_STREAM_BYTES = int(os.environ.get("WIKIDATA_SORT_STREAM_BYTES") or 256 * 1024**2)
 # A bucketed key's buckets are cut between cells, not ids: an id's cell is its first
 # SORT_CELL_CHARS characters (sort_by_id.cell), so a thousand numbers of a 9-digit id
 # (about 35k claims rows at a release, a bucket about 1.2M), and a shorter id its own

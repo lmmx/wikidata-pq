@@ -20,6 +20,7 @@ import polars as pl
 import pq_glue
 import pyarrow.parquet as pq
 from huggingface_hub import HfApi
+from wikidata_reshape import merge_built_keys
 
 from .. import release_schema
 from ..cards import render_card
@@ -302,38 +303,29 @@ def _copy_built(processed: list[Path], indexes: list[list], work: Path, name: st
     (docs/journal/2026-10-25-group-row-groups.md). A built file whose footer has fields
     the split's writer does not write is copied a row group at a time
     (rowgroups.copy_row_groups), as is every file of its table; so is a key whose row
-    groups do not merge (_write_key)."""
+    groups do not merge (_write_key).
+
+    The merge is the extension's (reshape's rowgroups.rs, merge_built_keys), which writes
+    the files rowgroups.merge_row_groups does, byte for byte, without the GIL; where it
+    meets a footer it does not read, the Python here does the table."""
+    paths = [str(p) if keys else "" for p, keys in zip(processed, indexes)]
+    spans: dict[str, list[tuple[int, int, int]]] = {}
+    for i, keys in enumerate(indexes):
+        for key, _, _, _, _, first, n in keys:
+            spans.setdefault(key, []).append((i, first, n))
     try:
-        from wikidata_reshape import merge_built_keys as _rust_merge_built_keys
-    except ImportError:
-        _rust_merge_built_keys = None
-    if _rust_merge_built_keys is not None:
-        paths = [str(p) if keys else "" for p, keys in zip(processed, indexes)]
-        parts_idx: dict[str, list[tuple[int, int, int]]] = {}
-        for fi, keys in enumerate(indexes):
-            for key, _, _, _, _, first, n in keys:
-                parts_idx.setdefault(key, []).append((fi, first, n))
-        jobs = list(parts_idx.items())
-        try:
-            _, fallback_keys = _rust_merge_built_keys(
-                paths, jobs, str(work), name, GROUP_ROW_GROUP_ROWS, GROUP_COPY_THREADS
-            )
-            merged = {k: work / k / name for k in parts_idx}
-            if fallback_keys:
-                footers_fb: dict[Path, rowgroups.Footer] = {}
-                for key in fallback_keys:
-                    copied = []
-                    for fi, first, n in parts_idx[key]:
-                        p = processed[fi]
-                        if p not in footers_fb:
-                            footers_fb[p] = rowgroups.Footer(p)
-                        copied.append((footers_fb[p], first, n))
-                    merged[key].parent.mkdir(parents=True, exist_ok=True)
-                    rowgroups.copy_row_groups(merged[key], copied)
-            return merged
-        except ValueError:  # a footer field it does not read: all by Python, below
-            for k in parts_idx:
-                shutil.rmtree(work / k, ignore_errors=True)
+        _, unmerged = merge_built_keys(
+            paths, list(spans.items()), str(work), name, GROUP_ROW_GROUP_ROWS, GROUP_COPY_THREADS
+        )
+    except ValueError:  # (a footer with a field it does not read: all by Python, below)
+        for key in spans:
+            shutil.rmtree(work / key, ignore_errors=True)
+    else:
+        merged = {key: work / key / name for key in spans}
+        footers = {i: rowgroups.Footer(processed[i]) for i in {i for key in unmerged for i, _, _ in spans[key]}}
+        for key in unmerged:
+            rowgroups.copy_row_groups(merged[key], [(footers[i], first, n) for i, first, n in spans[key]])
+        return merged
 
     try:
         footers = [rowgroups.ChunkFooter(p) if keys else None for p, keys in zip(processed, indexes)]

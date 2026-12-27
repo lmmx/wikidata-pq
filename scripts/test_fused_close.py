@@ -26,6 +26,11 @@ chunk processed, the others built). For each table:
 - a footer merge_row_groups does not read (Unsupported) is copied a row group at a time
   by the close, the same rows, as is a key whose merge raises (ValueError); two keys' row
   groups, whose dictionary pages differ, do not merge (ValueError);
+- the extension's merge (merge_built_keys), which the close uses, writes the files the
+  Python merge does, byte for byte; so does the Python after the extension stopped part of
+  the way at a footer it does not read, and a rerun after it was interrupted; and keys it
+  does not merge are copied, the same rows, as are two keys' row groups of other dictionary
+  pages, which it refuses;
 - the mixed group (sunk, as a processed group) has the same rows;
 - a close of the built group interrupted in its copy leaves no marker and the built files
   kept, and its rerun's key files are an uninterrupted close's, byte for byte;
@@ -101,6 +106,13 @@ def built(src: Path, results: Path, audit: Path, name: str, routed: Path) -> Non
     check(f"{src.name}: process's id check passes on the built tables, and halts on an id lost", halts)
 
 
+extension = core.merge_built_keys
+
+
+def unread_by_extension(*_):
+    raise ValueError("unsupported: a field")
+
+
 def close(table: str, group: Group, root: Path) -> dict[str, Path]:
     core._partition_table(table, group, root / "audit", root / "staging", root / "results")
     return {p.parent.name: p for p in sorted((root / "staging" / table).glob(f"*/{group.name}.parquet"))}
@@ -162,6 +174,10 @@ def check_layouts(table: str, built: Path, n_chunks: int, tmp: Path) -> None:
             check(f"{table}: two keys' row groups (other dictionary pages) do not merge", False)
         except ValueError:
             check(f"{table}: two keys' row groups (other dictionary pages) do not merge", True)
+        job = [(i, f, n) for i, k in enumerate(two) for _, _, f, n in parts[k][:1]]
+        done = core.merge_built_keys([str(parts[k][0][0].path) for k in two], [("two", job)], str(out / "ext"), "g.parquet", cap)
+        check(f"{table}: ... nor by the extension, which leaves no file",
+              done == ([], ["two"]) and not (out / "ext" / "two" / "g.parquet").exists())
 
 
 def main() -> None:
@@ -216,6 +232,9 @@ def main() -> None:
             want = close(table, group, arms["processed"])
             unsupported = tmp / "unsupported"
             shutil.copytree(arms["built"], unsupported)
+            native = tmp / "native"
+            shutil.copytree(arms["built"], native)
+            core.merge_built_keys = unread_by_extension  # (the Python merge, below, first)
             core.rowgroups.merge_row_groups = count
             try:
                 got = close(table, group, arms["built"])
@@ -288,6 +307,38 @@ def main() -> None:
                   kept and not core._marker(table, group, arms["resumed"] / "staging").exists())
             resumed = close(table, group, arms["resumed"])
             check(f"{table}: the rerun's key files the uninterrupted close's, byte for byte", digest(resumed) == digest(got))
+
+            # The extension's merge, the one a release runs, against the Python's files
+            def first_three(then):
+                def merge(paths, jobs, *args):
+                    extension(paths, jobs[:3], *args)
+                    raise then
+                return merge
+
+            def none_merged(paths, jobs, *args):
+                return [], [k for k, _ in jobs if not (Path(args[0]) / k).mkdir(parents=True)]
+
+            def by(merge, name: str) -> dict:
+                root = tmp / name
+                shutil.copytree(native, root)
+                core.merge_built_keys = merge
+                return close(table, group, root)
+
+            check(f"{table}: the extension's merge writes the Python's files, byte for byte", digest(by(extension, "a")) == digest(got))
+            check(f"{table}: ... and the Python does, where it stops part of the way at a footer",
+                  digest(by(first_three(ValueError("unsupported: a field")), "b")) == digest(got))
+            copied = by(none_merged, "c")
+            check(f"{table}: ... and the keys it does not merge are copied, the same rows",
+                  set(copied) == set(got) and all(pl.read_parquet(copied[k]).equals(pl.read_parquet(got[k])) for k in got))
+            try:
+                by(first_three(KeyboardInterrupt("killed")), "d")
+                check(f"{table}: the extension's interrupted close raised", False)
+            except KeyboardInterrupt:
+                pass
+            core.merge_built_keys = extension
+            check(f"{table}: the rerun of the extension's interrupted close the same files", digest(close(table, group, tmp / "d")) == digest(got))
+            for d in ("native", "a", "b", "c", "d"):
+                shutil.rmtree(tmp / d)
             print(f"     {table}: {sum(pl.read_parquet(f).height for f in got.values()):,} rows in {len(got)} keys", flush=True)
 
 

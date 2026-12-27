@@ -1,0 +1,22 @@
+# Asks for an attribution verdict. It decides nothing.
+#
+# The verdict comes from no-ai-attribution.yml, which GitHub starts for each run of this workflow
+# and always takes from master. This file is the pull request's own copy, so a change to it here
+# changes no verdict: at worst none is asked for, and the PR shows no status.
+#
+# (`pull_request_target` would run master's copy without this step, but GitHub has blocked it by
+# default in public repositories since 2 December 2026.)
+name: attribution request
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "The verdict is the commit status no-ai-attribution."

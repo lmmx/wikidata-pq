@@ -29,6 +29,7 @@ mod claims_arrow;
 mod snaks; // a batch of claims' snaks as the scan keeps them (claims_arrow.rs)
 mod fuse; // the term and sitelink tables built and partitioned in the split (fuse.rs)
 mod rowgroups; // built group file row-group merger without GIL
+mod take; // zero-combine chunk-aware Arrow gather (ChunkedTable)
 // The split's in-process bz2 decoders, behind one Python class (WIKIDATA_BZ2_DECODER):
 // `native`, the mibz2 crate (lmmx/mibz2), the default (lbzip2, a subprocess, the fallback)
 mod bz2_py;
@@ -1250,6 +1251,7 @@ fn wikidata_reshape(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(claims_arrow::rayon_threads, m)?)?;
     fuse::register(m)?;
     rowgroups::register(m)?;
+    take::register(m)?;
     bz2_py::register(m)?;
     m.add_function(wrap_pyfunction!(entity_rows_built, m)?)?;
     m.add_function(wrap_pyfunction!(entity_rows, m)?)

@@ -115,14 +115,14 @@ def step(work: Path, name: str, base: str, connections: int | None = None) -> su
 
 
 def state(work: Path) -> dict:
-    """Each set's chunk files (as frames) and manifest (its bytes aside)"""
+    """Each set's chunk files (as frames) and manifest (its files' bytes and sha256s aside)"""
     out = {}
     for s in (RELEASE, f"{RELEASE}-scholar"):
         data = work / "releases" / s / "data"
         manifest = [json.loads(line) for line in (data / "manifest.jsonl").read_text().splitlines()]
         out[s] = (
             {p.name: pl.read_parquet(p) for p in sorted(data.glob("chunk_*.parquet"))},
-            [{k: v for k, v in e.items() if k != "bytes"} for e in manifest],
+            [{k: v for k, v in e.items() if k not in ("bytes", "sha256")} for e in manifest],
         )
     return out
 

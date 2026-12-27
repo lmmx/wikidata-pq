@@ -51,6 +51,7 @@ do only after an interruption (or for a split made before the split routed its c
 whose chunks it routes). The pipeline reads a release's chunks only once they are routed.
 """
 
+import functools
 import hashlib
 import http.client
 import itertools
@@ -1011,7 +1012,10 @@ def route_parts(
     the part then without its `entity` column.
 
     Claims built from the chunk's lines (claims_build.BUILT among the arrays) are written
-    as each part's claims file as they are, each row's set the one their scan gave it."""
+    as each part's claims file as they are, each row's set the one their scan gave it.
+
+    A part's entry has the sha256 of each file written for it (`_part_files`), which its
+    pull step checks (check_chunk)."""
     built = None if arrays is None else arrays.get(claims_build.BUILT)
     claims = None if arrays is None else arrays["claims"]
     if built is not None:
@@ -1078,8 +1082,24 @@ def route_parts(
             out[name]["entities_bytes"] = entities_dst.stat().st_size
         elif arrays is not None:
             out[name]["entities_json"] = entities_why
+        out[name]["sha256"] = {k: _sha256(f) for k, f in _part_files(set_dir / ROUTED, entry["file"]).items() if f.exists()}
         del part
     return out
+
+
+def _part_files(data_dir: Path, file: str) -> dict[str, Path]:
+    """Where each file the split may write for a part is, by its name in the part's
+    `sha256`: the part itself, its built claims and entities, and each built term table
+    and its index."""
+    out = {"chunk": data_dir / file, **{t: data_dir / t / file for t in BUILT}}
+    for t in fused.FUSED:
+        out |= {str(t): data_dir / t / file, f"{t}_index": fused.index_path(data_dir / t, file)}
+    return out
+
+
+def _sha256(path: Path) -> str:
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def _set_manifest(results: list[dict], name: str) -> list[dict]:
@@ -1269,14 +1289,18 @@ def _manifest_row(e: dict) -> dict:
     it (pull.prefetch._expected_chunk_sizes gives a source repo's)."""
     row = {**{k: e[k] for k in ("chunk", "file", "rows", "bytes")}, "claims_bytes": e.get("claims_bytes"),
            "entities_bytes": e.get("entities_bytes"),
-           "terms_bytes": sum(e["terms_bytes"].values()) if "terms_bytes" in e else None, "terms": "terms_bytes" in e}
+           "terms_bytes": sum(e["terms_bytes"].values()) if "terms_bytes" in e else None, "terms": "terms_bytes" in e,
+           "terms_files": {str(t): e["terms_bytes"][t] for t in fused.FUSED} if "terms_bytes" in e else None,
+           "sha256": {k: e["sha256"].get(k) for k in SHA256_SCHEMA} if "sha256" in e else None}
     row["size"] = row["bytes"] + sum(row[k] or 0 for k in ("claims_bytes", "entities_bytes", "terms_bytes"))
     return row
 
 
+SHA256_SCHEMA = {k: pl.String for k in _part_files(Path(), "")}
 MANIFEST_SCHEMA = {"chunk": pl.Int64, "file": pl.String, "rows": pl.Int64, "bytes": pl.Int64,
                    "claims_bytes": pl.Int64, "entities_bytes": pl.Int64, "terms_bytes": pl.Int64,
-                   "terms": pl.Boolean, "size": pl.Int64}
+                   "terms": pl.Boolean, "terms_files": pl.Struct({str(t): pl.Int64 for t in fused.FUSED}),
+                   "sha256": pl.Struct(SHA256_SCHEMA), "size": pl.Int64}
 
 
 def split_manifest() -> pl.DataFrame:
@@ -1321,12 +1345,21 @@ def chunk_sizes() -> pl.LazyFrame:
     return split_manifest().lazy().select("chunk", "size", (pl.col("size") / 1024**3).alias("size_gb"))
 
 
+@functools.cache  # (once a run, not once a chunk)
+def _note_sizes_only() -> None:
+    print("[pull] The split's manifest has no sha256s (an older split's): its files' sizes alone are checked", flush=True)
+
+
 def check_chunk(chunk_idx: int, state_dir: Path, entry: dict | None = None) -> None:
     """The pull step for a release: its chunk file is already local (split from the dump),
-    so check its size against the manifest (its row, `entry`, if given: see SetManifest)
-    and mark it pulled. A chunk pulled already is not checked again: its process step,
-    interrupted (a kill, or a schema halt: release_schema.py) after moving some of the
-    files the split built into place, resumes from where they are."""
+    so check its files' sizes and sha256s against the manifest (its row, `entry`, if given:
+    see SetManifest) and mark it pulled. A file damaged since the split wrote it halts the
+    run: much of what the split built is placed, and its row groups copied, without being
+    decoded, so its damage would be published. A split made before the manifest had the
+    sha256s has only its files' sizes checked, and the run says so. A chunk pulled already
+    is not checked again: its process step, interrupted (a kill, or a schema halt:
+    release_schema.py) after moving some of the files the split built into place, resumes
+    from where they are."""
     from .state import Step, get_chunk_state, update_state
 
     state = get_chunk_state(state_dir, chunk_idx)
@@ -1344,8 +1377,18 @@ def check_chunk(chunk_idx: int, state_dir: Path, entry: dict | None = None) -> N
             raise RuntimeError(f"{built} is missing or not {size:,} bytes: split again")
     if entry["terms"]:  # its built term tables: each one's index, and its file if it has rows
         for t in fused.FUSED:
-            if not fused.index_path(ROOT_DATA_DIR / t, entry["file"]).exists():
-                raise RuntimeError(f"{t}/{entry['file']}'s built table is missing: split again")
+            built, size = ROOT_DATA_DIR / t / entry["file"], entry["terms_files"][t]
+            if not (index := fused.index_path(built.parent, built.name)).exists():
+                raise RuntimeError(f"{index} is missing: split again")
+            if size and not (built.exists() and built.stat().st_size == size):
+                raise RuntimeError(f"{built} is missing or not {size:,} bytes: split again")
+    if entry["sha256"] is None:
+        _note_sizes_only()
+    else:
+        for name, f in _part_files(ROOT_DATA_DIR, entry["file"]).items():
+            want = entry["sha256"][name]
+            if want is not None and not (f.exists() and _sha256(f) == want):
+                raise RuntimeError(f"{f} is missing or not the file the split wrote (its sha256 differs): split again")
     update_state(Path(entry["file"]), Step.PULL, state_dir)
 
 

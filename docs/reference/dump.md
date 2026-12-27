@@ -115,7 +115,16 @@ without `route.done`.
 ## The pull step for a release
 
 A release's chunks are already local, so its pull step is `check_chunk()`: the chunk file
-must exist with the manifest's size, and the chunk's state moves to `PULL`.
+and the files the split built beside it must have the sizes and sha256s its manifest gives,
+and the chunk's state moves to `PULL`. A file damaged since the split wrote it stops the
+run. A split made before its manifest had sha256s has only the sizes checked, and a line
+says so. A chunk already pulled is not checked again.
+
+To recover from a refused chunk, delete the release's `data/` directory in both sets
+(`releases/{RELEASE}/data` and `releases/{RELEASE}-scholar/data`; the dump and the state
+stay), split again and rerun: `split-dump` does nothing while `split.done` is there. The
+chunks already done are not processed again, and their files, split again, are left behind.
+
 `chunk_sizes()` gives the manifest's sizes to the group sizing.
 
 ??? info "Documented against"

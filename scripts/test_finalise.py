@@ -147,6 +147,18 @@ def main() -> None:
             check(f"memory budget {budget}, jobs of {sizes}: at most {most} at once, in order",
                   peak == most and (most > 1 or starts == sorted(starts)))
 
+        # The bucket sorts' workers and writers: what each pair would hold at most fits the
+        # budget, down to one bucket with one writer, and the budget counts the writers too
+        gb = 10**9
+        alone = [int(2.7 * gb)] * 6
+        for budget, cpus, want in ((None, 4, (2, 2)), (14 * gb, 4, (2, 2)), (6 * gb, 4, (1, 4)), (4 * gb, 4, (1, 2)),
+                                   (3 * gb, 4, (1, 1)), (gb, 4, (1, 1)), (14 * gb, 2, (3, 1)), (60 * gb, 16, (3, 5))):
+            got = sbi._bucket_workers(alone, budget, cpus)
+            check(f"6 buckets of 2.7 GB, a budget of {budget and budget / gb} GB, {cpus} CPUs: {got}", got == want)
+        plan = SimpleNamespace(decoded=1000 * 1000, rows=1000)
+        one, four = (sbi._bucket_memory(10, plan, n) for n in (1, 4))
+        check("a bucket's estimate counts its writers", one == sbi._bucket_memory(10, plan) and four - one == 3 * sbi._BUCKET_WRITER_BYTES)
+
         # A worker without a job it may start is ended, not kept with its last job's memory
         parallel.memory_budget = lambda: 5
         signal.alarm(120)

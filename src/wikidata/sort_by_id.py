@@ -1324,11 +1324,36 @@ def _sort_bucket(
 # byte) (docs/journal/2026-10-25-finalise-memory.md)
 _BUCKET_FLOOR_BYTES = 300 * 1024**2
 _BUCKET_PEAK_PER_BYTE = 1.6
+# Each row group written beside the first (_write_and_check_indexed's `workers`): its rows
+# gathered, being encoded and read back to be checked. On the 598 MB corpus's claims, a
+# worker's peak RSS was 3.3 GB writing 2 at once and 4.6 GB writing 4, where one bucket is
+# estimated at 2.7 (docs/journal/2026-12-27-perf-swarm-5-qualified.md)
+_BUCKET_WRITER_BYTES = 640 * 1024**2
 
 
-def _bucket_memory(rows: int, plan: KeyPlan) -> int:
-    """A bucket sort's estimated peak bytes, for the jobs' memory budget (in_parallel)."""
-    return int(_BUCKET_FLOOR_BYTES + _BUCKET_PEAK_PER_BYTE * rows * plan.decoded / max(plan.rows, 1))
+def _bucket_memory(rows: int, plan: KeyPlan, write_workers: int = 1) -> int:
+    """The estimated peak bytes of a bucket sort writing `write_workers` row groups at
+    once, for the jobs' memory budget (in_parallel)."""
+    return int(
+        _BUCKET_FLOOR_BYTES
+        + _BUCKET_PEAK_PER_BYTE * rows * plan.decoded / max(plan.rows, 1)
+        + _BUCKET_WRITER_BYTES * (write_workers - 1)
+    )
+
+
+def _bucket_workers(memory: list[int], budget: int | None, cpus: int) -> tuple[int, int]:
+    """How many buckets to sort at once, and how many row groups each writes at once: the
+    pair of least modelled time (0.15 of a bucket's sort on one core, the rest over its
+    writers) whose estimated peaks fit the budget. `memory`: each bucket's estimated peak
+    with one writer. One bucket with one writer if none fits."""
+    mean = sum(memory) / len(memory) if memory else 0
+    pairs = [
+        (w, n)
+        for w in range(1, max(1, min(FINALISE_WORKERS, len(memory))) + 1)
+        for n in range(1, max(1, cpus // w) + 1)
+        if budget is None or w * (mean + _BUCKET_WRITER_BYTES * (n - 1)) <= budget
+    ]
+    return min(pairs or [(1, 1)], key=lambda p: (round(math.ceil(len(memory) / p[0]) * (0.15 + 0.85 / p[1]), 6), p[0]))
 
 
 def _spill_again(
@@ -1475,20 +1500,10 @@ def sort_buckets(
         return _pack_file(table, key, parts[i], [scratch[j] for j in plan[i]], schema)
 
     desc = f"[sort] {table}/{key}: sorting"
-    memory = {j: _bucket_memory(jobs[j][6], key_plan) for j in jobs}
     cpus = _affinity_cpus()
-    budget = memory_budget()
-    if budget is not None and memory:
-        avg_mem = sum(memory.values()) / len(memory)
-        mem_cap = max(1, int(budget // max(avg_mem, 1)))
-    else:
-        mem_cap = FINALISE_WORKERS
-    cap = max(1, min(FINALISE_WORKERS, len(jobs), mem_cap))
-    max_w = min(
-        range(1, cap + 1),
-        key=lambda w: (round(math.ceil(len(jobs) / w) * (0.15 + 0.85 / max(1, cpus // w)), 6), w),
-    )
-    write_workers = max(1, cpus // max_w)
+    alone = [_bucket_memory(args[6], key_plan) for args in jobs.values()]
+    max_w, write_workers = _bucket_workers(alone, memory_budget(), cpus)
+    memory = {j: _bucket_memory(args[6], key_plan, write_workers) for j, args in jobs.items()}
     jobs = {j: (*args, write_workers) for j, args in jobs.items()}
     left = len(jobs)
     with ThreadPoolExecutor(1) as pool:
@@ -1503,7 +1518,7 @@ def sort_buckets(
             workers=max_w,
             tasks_per_child=1,
             memory=memory,
-            worker_env={"RAYON_NUM_THREADS": str(write_workers)},
+            worker_env={"RAYON_NUM_THREADS": str(max(1, cpus // max_w))},
         )
         for j, entry in runs:
             left -= 1

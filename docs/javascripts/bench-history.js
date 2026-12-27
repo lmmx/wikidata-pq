@@ -910,7 +910,7 @@
       text: "Reset focus",
       hidden: "",
     }, controlsRight);
-    const hiddenSet = new Set(isRelative ? state.relHidden : []);
+    const hiddenSet = new Set(isRelative ? state.relHidden.filter((k) => figs.some((f) => f.key === k)) : []);
     const showAllBtn = isRelative
       ? el("button", {
         type: "button",
@@ -989,7 +989,8 @@
           if (!entry) {
             return { label: displayLabel(f, isRelative), color, isTotal: isTotal(f), modelled: isModelled(f), allModelled, valueText: "hidden / none", sub: "not shown" };
           }
-          const lastSeg = entry.segments[entry.segments.length - 1];
+          // (never the backfill: its last point is the #132 reference itself, always 0%)
+          const lastSeg = entry.segments.filter((g) => !g.backfill).at(-1) || entry.segments.at(-1);
           const lp = lastSeg.pts[lastSeg.pts.length - 1];
           const sub = effMode === "cpu"
             ? `${commitLabel(data.commits[lp.c])} · b${lastSeg.major} · ${lp.n} run${lp.n > 1 ? "s" : ""}`
@@ -1156,7 +1157,7 @@
     }
 
     // Unit caption clamped safely inside [4, W - 4]
-    const uText = narrow ? (unit === "%" ? "% change" : unit === "MB" ? "MB / GB" : unit === "n" ? "count" : "duration") : unitCaption;
+    const uText = narrow ? (unit === "%" ? `${isRelative ? (figs.every(isModelled) ? "Modelled: " : "Measured: ") : ""}% change` : unit === "MB" ? "MB / GB" : unit === "n" ? "count" : "duration") : unitCaption;
     const uW = textW(uText, "bh-unit");
     const uX = M.l + uW <= W - 4 ? M.l : Math.max(4, W - uW - 4);
     svg("text", { x: uX, y: 12, class: "bh-unit", text: uText }, gridG);
@@ -1519,6 +1520,9 @@
       showTip(cs[ki], M.t + ih / 2);
     });
     hit.addEventListener("blur", () => {
+      // (On a phone the tip is in the page's flow: hiding it as a tap starts would move the
+      // button being tapped, and the tap would miss)
+      if (narrow) return;
       tip.hidden = true;
       cross.setAttribute("visibility", "hidden");
     });
@@ -1558,7 +1562,7 @@
     const hasTotal = figs.some((f) => isTotal(f));
     if (showAllBtn) {
       showAllBtn.hidden = hiddenSet.size === 0;
-      showAllBtn.addEventListener("click", () => changeAndFocus(() => { state.relHidden = []; }, "plot"));
+      showAllBtn.addEventListener("click", () => changeAndFocus(() => { state.relHidden = []; }, `chip-${figs[0].key}`));
     }
     figs.forEach((f, idx) => {
       const off = hiddenSet.has(f.key);
@@ -1568,6 +1572,7 @@
         class: `bh-ws-item${isTotal(f) ? " is-total" : ""}${off ? " is-off" : ""}`,
         "aria-pressed": String(!off),
         "data-key": f.key,
+        "data-hero-id": `chip-${f.key}`,
         title: off ? `Show ${f.label}` : `Hide ${f.label}`,
       }, legend);
       const kSvg = svg("svg", { width: 22, height: 10, "aria-hidden": "true" }, b);
@@ -1582,7 +1587,7 @@
         const next = new Set(state.relHidden);
         if (off) next.delete(f.key);
         else next.add(f.key);
-        changeAndFocus(() => { state.relHidden = [...next]; }, "plot");
+        changeAndFocus(() => { state.relHidden = [...next]; }, `chip-${f.key}`);
       });
       registerBtn(f.key, b);
     });
@@ -1638,6 +1643,7 @@
   function renderHero() {
     if (!heroRoot || !heroRoot.isConnected) return;
     heroRoot.textContent = "";
+    drawnWidth = window.innerWidth;
     const active = getActive();
     const isBench = active.group.id === "bench";
     const isRel = active.group.id === "relative";
@@ -1923,9 +1929,13 @@
   }
 
   let resizeT = null;
+  let drawnWidth = 0;
   const onResize = () => {
     clearTimeout(resizeT);
-    resizeT = setTimeout(() => { if (heroRoot && heroRoot.isConnected && data) renderHero(); }, 150);
+    resizeT = setTimeout(() => {
+      // Only a new width changes the chart: a phone's URL bar resizes the height as it scrolls
+      if (heroRoot && heroRoot.isConnected && data && window.innerWidth !== drawnWidth) renderHero();
+    }, 150);
   };
 
   async function init() {

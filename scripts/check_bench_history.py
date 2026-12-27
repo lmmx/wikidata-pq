@@ -365,9 +365,22 @@ def exercise(browser, url: str, output: Path | None, layout: str, theme: str) ->
     expect(hero.locator('.bh-ws-item[data-key][aria-pressed="true"]')).to_have_count(5)
     wall_chip.click()
     expect(wall_chip).to_have_attribute("aria-pressed", "false")
+    expect(wall_chip).to_be_focused()
     assert "measured_wall" not in {p["series"] for p in page.evaluate(POINTS_JS)}
     hero.get_by_role("button", name="Show all", exact=True).click()
     expect(wall_chip).to_have_attribute("aria-pressed", "true")
+    # A tap on a chip straight after one on the chart is not lost to the tip closing
+    hero.locator('[data-hero-id="plot"]').click()
+    wall_chip.click()
+    expect(wall_chip).to_have_attribute("aria-pressed", "false")
+    wall_chip.click()
+    expect(wall_chip).to_have_attribute("aria-pressed", "true")
+    # A series hidden in one preset offers no "Show all" in another
+    hero.locator('.bh-ws-item[data-key="worker_peak_mb"]').click()
+    select("Modelled: release ETA", "Preset")
+    expect(hero.locator('[data-hero-id="rel-show-all"]')).to_be_hidden()
+    select("Measured: whole pipeline", "Preset")
+    hero.get_by_role("button", name="Show all", exact=True).click()
     check_layout("relative-pipeline")
     if layout == "desktop" and theme == "default":
         shot("after-desktop-relative.png")
@@ -401,6 +414,9 @@ def exercise(browser, url: str, output: Path | None, layout: str, theme: str) ->
         if ch["source"] == "backfill":
             match = next(p for p in bf_pts if p["commit"] == ch["c"])
             assert_close(match["value"], ch["m"], 1e-6, f"backfill c{ch['c']}")
+    # The tiles still head the latest merge's own change, not the backfill's 0% reference
+    tiles = hero.locator(".bh-kpi-sub").all_text_contents()
+    assert tiles and not any("#132" in t or "0 rnd" in t for t in tiles), tiles
     hero.locator('[data-hero-id="backfill-toggle"]').uncheck()
 
     # Cumulative change never chains backfill
@@ -425,6 +441,9 @@ def exercise(browser, url: str, output: Path | None, layout: str, theme: str) ->
     select("Core 1× run", "Scope")
     det = hero.locator("details.bh-data-table")
     det.locator("summary").click()
+    expect(det.locator("tbody tr").first).to_be_visible()
+    page.set_viewport_size({"width": width, "height": height - 60})
+    page.wait_for_timeout(300)
     expect(det.locator("tbody tr").first).to_be_visible()
 
     # Summary table row & catalog quick-jump

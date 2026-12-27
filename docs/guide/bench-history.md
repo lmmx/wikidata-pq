@@ -22,7 +22,8 @@ Loading the benchmark history…
   **Measured CPU**, **Release ETA (modelled)**, **Peak memory**, **Disk & files**,
   **Relative overview (%)**, or **Bench duration**), then select a compatible timing
   boundary (**Scope**) and either **All** or an individual series. Every **All** view
-  combines only metrics that share one unit, kind, and timing boundary; totals are
+  combines only metrics that share one unit, kind, and timing boundary (finalise's
+  sub-stages are drawn with finalise itself, their sum over the same run); totals are
   visually emphasised over additive components. Unlike metrics (scratch disk peak MB,
   device bytes written MB, and file count) have no combined **All** overlay.
 - **Measured vs modelled.** Sample timings and peak RSS are measured directly on the

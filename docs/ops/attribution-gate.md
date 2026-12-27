@@ -33,14 +33,14 @@ which nothing here touches.
   would bring to master (`master..head`), whatever branch the PR targets.
 - **Every open PR at that head:** its title and body, read live. A footer that an integration
   appended to the body, or a hidden marker at its head, is stripped first. Only whole generated
-  lines are: prose that mentions one is kept, and may be refused. The title is never edited.
+  lines at either end are: prose that mentions one is kept, and may be refused. The title is never edited.
 - **Text:** AI co-author trailers, session trailers and links, and "Generated with/by" lines
   (`PATTERN` in `.github/attribution/strip_ai_footer.py`). A co-author who is a person passes. So
   does `[pre-commit.ci skip]`, but `[skip ci]` and its like fail, since they would skip check 3.
 - **Identities:** locally and on this repository's PRs, only the owner's, `github-actions[bot]`'s
   and `pre-commit-ci[bot]`'s, with `GitHub` as the committer of its own merges and web edits. On a
   fork's PR, and in the audit of master, any but an AI tool's.
-- **The check itself:** a PR that changes its two workflows or `.github/attribution/` fails, and
+- **The check itself:** a PR that changes its workflows or `.github/attribution/` fails, and
   so does one with another workflow that names the status. An agent never
   merges such a PR. It leaves the merge to Louis, with an independent review, and says whether
   the run's log has any other error: the same red could hide real attribution.

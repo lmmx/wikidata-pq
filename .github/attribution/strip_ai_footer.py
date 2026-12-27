@@ -5,10 +5,10 @@ After lmmx/mibz2 and lmmx/upigz. Cloud agent sessions can only write PR bodies t
 "Generated with/by" footer and a session link. The `no AI attribution` check calls this before
 it reads the body, so the footer never has to be removed by hand.
 
-Only a line that is a generated one from end to end is removed, with the blank lines or `---`
-rule it leaves at the body's end, or the blank lines at its start. Every other line is kept byte
-for byte, one that mentions such a footer or quotes it in a code block included: the check may
-still refuse it, and a person then rewords it. The title is never edited.
+An integration writes at the ends of a body: a footer after it, a hidden marker or a link
+before it. So only whole generated lines at either end are removed, with the blank lines and
+`---` rule among them. Everything between is kept byte for byte, a quoted footer included: the
+check may still refuse it, and a person then rewords it. The title is never edited.
 
 Usage: strip_ai_footer.py < body > stripped   (exit 0 always)
 """
@@ -28,55 +28,52 @@ COAUTHOR = rf"((?<![\w-])Claude(?= *([<\[:,.]|$)|{MODEL})|{OTHERS})"
 # The one pattern: check_ai_attribution.py imports it.
 PATTERN = re.compile(
     r"\b(claude|codex|chatgpt|openai|gemini|copilot|cursor|devin|amp|agent|ai)-session(-id|-url)?:"
-    r"|claude\.ai/(code|chat|share)|chatgpt\.com/(codex|c|share)\b"
+    r"|claude\.ai/(code|chat|project|share)|chatgpt\.com/(codex|c|share)\b"
     r"|noreply@(anthropic|openai)\.com"
     r"|(claude|codex|copilot|cursor|devin|gemini)[\w-]*\[bot\]"
     rf"|\bco-authored-by:.*{COAUTHOR}"
     rf"|\b(assisted|generated)-by:.*{TOOLS}"
-    rf"|generated (with|by|using) \[?{TOOLS}"
+    rf"|generated (with|by|using) [\[*_`]*{TOOLS}"
     r"|claude\.com/claude-code|(claude|codex|copilot)[\w-]*-attribution\b"
     r"|🤖",
     re.IGNORECASE,
 )
 
 
-URL = r"https://claude\.(?:ai|com)/[^\s()<>]+"
-# What is removed: a line that is nothing but one of these.
+URL = r"https://claude\.(?:ai/(?:code|chat|project|share)|com/claude-code)[^\s()<>]*"
+# What an integration writes: a line that is nothing but one of these. PATTERN matches each.
 GENERATED = re.compile(
     r"\s*(?:"
     rf"_?(?:🤖 )?Generated (?:with|by) \[Claude Code\]\({URL}\)_?"
     rf"|_Requested by [^\[\]]*\[[^\[\]]*\]\({URL}\)_"
     rf"|<?{URL}>?"
-    r"|<!-- claude-[\w-]*attribution:.*-->"
+    r"|<!-- claude-[\w-]*-attribution:(?:(?!-->).)*-->"
     rf"|Claude-Session: {URL}"
     r"|Co-authored-by: [^<>]*<noreply@anthropic\.com>"
     r")\s*",
     re.IGNORECASE,
 )
-FENCE = re.compile(r"\s{0,3}(```|~~~)")
+
+
+def generated_run(lines: list[str], between: tuple[str, ...]) -> int:
+    """Return how many of the first lines are generated ones and what lies between them.
+
+    None are, unless one is generated: a body's own blank lines and rules stay.
+    """
+    found = False
+    for i, line in enumerate(lines):
+        if GENERATED.fullmatch(line):
+            found = True
+        elif line.strip() not in between:
+            return i if found else 0
+    return len(lines) if found else 0
 
 
 def strip(body: str) -> str:
-    """Return body without its generated lines and what they leave dangling at its ends."""
+    """Return body without the generated lines at its ends."""
     lines = body.split("\n")
-    generated, fence = [], ""
-    for line in lines:
-        mark = FENCE.match(line)
-        if mark and fence in ("", mark[1]):
-            fence = "" if fence else mark[1]
-        generated.append(not fence and bool(GENERATED.fullmatch(line)))
-    if not any(generated):
-        return body
-    written = [
-        removed for line, removed in zip(lines, generated, strict=True) if line.strip()
-    ]
-    kept = [line for line, removed in zip(lines, generated, strict=True) if not removed]
-    # Blank lines, and a rule, are dangling only where the body ended in a removed line.
-    while written[-1] and kept and kept[-1].strip() in ("", "---"):
-        kept.pop()
-    while written[0] and kept and not kept[0].strip():
-        kept.pop(0)
-    return "\n".join(kept)
+    lines = lines[: len(lines) - generated_run(lines[::-1], ("", "---"))]
+    return "\n".join(lines[generated_run(lines, ("",)) :])
 
 
 if __name__ == "__main__":

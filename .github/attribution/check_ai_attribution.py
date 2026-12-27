@@ -36,7 +36,10 @@ BOTS = {
 # GitHub commits a merge or a web edit; it never authors one
 GITHUB = {("GitHub", "noreply@github.com")}
 
-AI_NAME = re.compile(r"(claude code|codex|chatgpt|(github )?copilot|cursor agent)", re.IGNORECASE)
+AI_NAME = re.compile(
+    r"claude( code)?|(openai )?codex|chatgpt|(github )?copilot|cursor( agent)?|devin ai|gemini cli",
+    re.IGNORECASE,
+)
 AI_EMAIL = re.compile(
     r".*@(.*\.)?(anthropic|openai)\.com|cursoragent@cursor\.com"
     r"|(\d+\+)?(claude|codex|copilot|cursoragent|[\w-]*(claude|codex|copilot|cursor|devin|gemini)[\w-]*\[bot\])"
@@ -56,6 +59,7 @@ CONTEXT = "no-ai-attribution"
 GATE = (
     ".github/workflows/no-ai-attribution.yml",
     ".github/workflows/attribution-request.yml",
+    ".github/workflows/attribution-rule.yml",
     ".github/attribution/",
 )
 

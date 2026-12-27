@@ -346,6 +346,14 @@ def exercise(browser, url: str, output: Path | None, layout: str, theme: str) ->
         assert_close(got_mw_rel[c][2], vhi, 1e-6, f"rel measured_wall hi c{c}")
     # ETA series must be dashed in relative overview
     assert hero.locator('svg polyline[data-series="eta"].bh-dashed').count() == 1
+    # Legend chips are show/hide toggles here: pressed means the series is shown
+    wall_chip = hero.locator('.bh-ws-item[data-key="measured_wall"]')
+    expect(hero.locator('.bh-ws-item[data-key][aria-pressed="true"]')).to_have_count(6)
+    wall_chip.click()
+    expect(wall_chip).to_have_attribute("aria-pressed", "false")
+    assert "measured_wall" not in {p["series"] for p in page.evaluate(POINTS_JS)}
+    hero.get_by_role("button", name="Show all", exact=True).click()
+    expect(wall_chip).to_have_attribute("aria-pressed", "true")
     check_layout("relative-pipeline")
     if layout == "desktop" and theme == "default":
         shot("after-desktop-relative.png")

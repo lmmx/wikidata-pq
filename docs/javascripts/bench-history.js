@@ -310,7 +310,7 @@
         {
           id: "pipeline",
           label: "Whole pipeline",
-          note: "Measured metrics are solid; Release ETA (modelled) is dashed so measured vs projected remains explicit on the shared % axis. Hover or click a legend chip to inspect its 95% quadrature band.",
+          note: "Measured metrics are solid; Release ETA (modelled) is dashed so measured vs projected remains explicit on the shared % axis. Hover or focus a legend chip to see its 95% quadrature band; click it to hide or show the series.",
           keys: ["measured_wall", "measured_cpu", "eta", "worker_peak_mb", "finalise_peak_rss_mb", "disk_peak_mb"],
         },
         {
@@ -1336,7 +1336,8 @@
       }
       for (const [id, btn] of legendBtns) {
         btn.classList.toggle("is-focus", hasAct && id === act);
-        btn.setAttribute("aria-pressed", String(focus.pinned === id));
+        // (Relative chips show and hide their series: pressed there means shown, not pinned)
+        if (!isRelative) btn.setAttribute("aria-pressed", String(focus.pinned === id));
       }
       resetBtn.hidden = !focus.pinned;
     };

@@ -183,7 +183,7 @@ def main(chunks: list[str]) -> None:
         for s in sets:
             mj = [orjson.loads(x) for x in (json_run / s / "manifest.jsonl").read_bytes().splitlines()]
             mb = [orjson.loads(x) for x in (built / s / "manifest.jsonl").read_bytes().splitlines()]
-            built_keys = ("bytes", "claims_bytes", "claims_json", "entities_bytes", "entities_json")
+            built_keys = ("bytes", "claims_bytes", "claims_json", "entities_bytes", "entities_json", "sha256")
             strip = lambda e: {k: v for k, v in e.items() if k not in built_keys}  # noqa: E731
             assert [strip(e) for e in mj] == [strip(e) for e in mb], f"{s}: manifests differ"
             for ej, eb in zip(mj, mb):

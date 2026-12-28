@@ -40,7 +40,8 @@ that group.
 1. **Merge** (`merge_group`) makes one file per table per key,
    `staging/{table}/{key}/chunks-{first}-{last}.parquet` (`chunk_range_name`: both numbers
    padded to the digits of the run's last chunk, at least 4), its row count checked
-   against the audit sidecars' sum before any input is deleted.
+   against the audit sidecars' sum, and its inputs against their
+   [sha256s](#files-changed-on-disk), before any input is deleted.
    - **A table split by key** (`GROUP_PARTITIONED`: labels, descriptions, aliases, links,
      claims_labels) is partitioned here, once for the group: a chunk's partition step
      writes only its sidecar (`write_stats_sidecar`) and keeps its processed file. The
@@ -75,6 +76,28 @@ that group.
 The upload is checked against the staged bytes, not by reading the data back, and the
 staged rows were checked against the sidecars at merge, so each row on the Hub is
 accounted for.
+
+## Files changed on disk
+
+A chunk's files wait on disk until their group closes, and most are then copied as bytes,
+not decoded. So each has its sha256 recorded when it is made (`handover.py`:
+`audit/sha256/chunk_{N}.json`; for a file the split built, the split's own), and the merge
+checks it once it has read the file. The merged files' are recorded before their inputs are
+deleted (`staging/.merged/{group}/{table}.sha256.json`), and checked when the upload is
+verified. A chunk partitioned before these were recorded is merged without the check, and a
+line says so.
+
+A run that finds a file changed stops, naming it, and stops there again when rerun: its
+rows have to be made again. (A merged file is checked after its upload, so a changed one
+is on the build branch until its group is uploaded again.) For a release, with both sets'
+runs stopped:
+
+1. In the set's `state/`, delete the group's lines from `groups.jsonl` (the last group's,
+   not `done`) and its chunks' `chunk_{N}.jsonl`.
+2. Delete `staging/`, and the group's chunks' files in `results/`
+   (`results/*/chunk_{N}.*` and `results/*/all/chunk_{N}.parquet`).
+3. Delete both sets' `data/`, split again and rerun, as for a chunk the
+   [pull step](dump.md#the-pull-step-for-a-release) refuses.
 
 ## On the Hub
 

@@ -59,6 +59,7 @@ import io
 import json
 import re
 import shutil
+from collections.abc import Container
 from pathlib import Path
 
 import numpy as np
@@ -470,7 +471,7 @@ def _label_rows(dirs: list[Path]) -> int:
 
 def write_groups(
     refs_path: Path, labels_dirs: list[Path], out_dir: Path, group: str, direct: bool = False,
-    batched: bool = True,
+    batched: bool = True, only: Container[str] | None = None,
 ) -> int:
     """Each language's labels of the refs, from every directory of labels_dirs that has
     the language, as out_dir/{lang}/{group}.parquet, FINALISE_WORKERS languages at once;
@@ -490,11 +491,13 @@ def write_groups(
     joined once a batch, not once a language (618 languages a release); a language of
     more labels than a batch's, as a larger key. A job killed mid-batch leaves its
     languages unlisted: a restart rebuilds them. (Only where the jobs run: the files are
-    the same either way.)"""
+    the same either way.)
+
+    `only`: these languages alone."""
     by_lang: dict[str, list[Path]] = {}
     for labels_dir in labels_dirs:
         for d in labels_dir.iterdir():
-            if d.is_dir():
+            if d.is_dir() and (only is None or d.name in only):
                 by_lang.setdefault(d.name, []).append(d)
     dst = {lang: out_dir / lang / f"{group}.parquet" for lang in by_lang}
     desc = "claims_labels languages"
@@ -614,6 +617,31 @@ def labels_dirs() -> list[Path]:
     return dirs
 
 
+def _rebuild_changed(state_dir: Path, out_dir: Path, group: str) -> None:
+    """On a restart before the table is verified: build again each language written as its
+    published files that has one missing or changed since. They have no source to sort
+    again (sort_by_id.sort_changed_again), so they are joined again from the refs. Each
+    stays listed as it was until its files are made again, so a kill here loses none."""
+    table = Table.CLAIMS_LABELS
+    if sort_by_id.last_stage(state_dir, table) not in ("written", "committed"):
+        return
+    listed = sort_by_id.read_manifest(table)
+    changed = {lang for lang in sort_by_id.changed_keys(table) if not listed[lang]["sources"]}
+    if not changed:
+        return
+    if not REFS_PATH.exists():
+        raise RuntimeError(f"[claims_labels] changed on disk since built: {sorted(changed)}, and {REFS_PATH} is gone")
+    print(f"[claims_labels] changed on disk since built, to build again: {sorted(changed)}", flush=True)
+    write_groups(REFS_PATH, labels_dirs(), out_dir, group, direct=True, batched=BATCHED, only=changed)
+    if left := sorted(changed & set(sort_by_id.changed_keys(table))):
+        raise RuntimeError(f"[claims_labels] not built again as published files: {left}")
+
+
+def remove_build() -> None:
+    """Delete the refs, once the table is on the Hub and verified."""
+    shutil.rmtree(BUILD_DIR, ignore_errors=True)
+
+
 def build_claims_labels(repo_id: str, state_dir: Path, last_chunk: int, api: HfApi) -> None:
     """Build the release's claims_labels from the refs and both sets' labels: each
     language as its published part files, listed in the sort's manifest, or as its group
@@ -624,11 +652,12 @@ def build_claims_labels(repo_id: str, state_dir: Path, last_chunk: int, api: HfA
     collect_refs_stage(state_dir)
     stage = last_stage(state_dir)
     done = STAGES.index(stage) if stage else -1
-    if done >= STAGES.index("staged"):
-        print("[claims_labels] already built", flush=True)
-        return
     out_dir = BUILD_DIR / "groups"
     group = chunk_range_name(0, last_chunk, last_chunk)
+    if done >= STAGES.index("staged"):
+        print("[claims_labels] already built", flush=True)
+        _rebuild_changed(state_dir, out_dir, group)
+        return
     if done < STAGES.index("written"):
         n = write_groups(REFS_PATH, labels_dirs(), out_dir, group, direct=DIRECT, batched=BATCHED)
         built = sort_by_id.read_manifest(Table.CLAIMS_LABELS)
@@ -642,5 +671,5 @@ def build_claims_labels(repo_id: str, state_dir: Path, last_chunk: int, api: HfA
         (src / f.parent.name).mkdir(parents=True, exist_ok=True)
         f.replace(src / f.parent.name / f.name)
     record_stage(state_dir, "staged")
-    shutil.rmtree(BUILD_DIR, ignore_errors=True)
+    shutil.rmtree(out_dir, ignore_errors=True)  # (the refs are kept until the table is done: _rebuild_changed)
     print(f"[claims_labels] group files moved to {src} for compaction", flush=True)

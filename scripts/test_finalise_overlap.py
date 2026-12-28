@@ -34,6 +34,9 @@ claims_labels' refs and build, the cards) replaced by stand-ins that record when
 - **Errors:** a commit failing in the committer stops finalise with an error (exit code
   not 0, "COMMIT FAILED"), no table started after its next handover, and the rerun
   completes to the same state; a failure in the writer, likewise.
+- **Damage:** a sorted file changed at the same length once its table is written is never
+  uploaded, and one changed while it uploads fails verification; either way finalise
+  stops, and the rerun sorts that key again, to the same state.
 
 Usage: python scripts/test_finalise_overlap.py
 """
@@ -122,6 +125,8 @@ class FakeHub:
         if self.kill == "write_during_commit" and table == "claims":
             (self.root / "claims-committing").touch()
             time.sleep(60)  # (the writer is killed meanwhile)
+        if self.kill == f"damage_in_upload:{table}" and not self.commits_of(table):
+            damage(Path(adds[0].path_or_fileobj))  # (once checked: what the Hub gets is not what was sorted)
         time.sleep(sum(Path(op.path_or_fileobj).stat().st_size for op in adds) / self.rate)
         d = self._dir(repo_id, revision)
         ops = []
@@ -146,6 +151,13 @@ class FakeHub:
 
 
 SORT_OUT = ""
+
+
+def damage(path: Path) -> None:
+    """One bit of the file flipped, its length kept."""
+    data = bytearray(path.read_bytes())
+    data[len(data) // 2] ^= 1
+    path.write_bytes(data)
 
 
 def frame(table: str, key: str, n: int, seed: int):
@@ -258,6 +270,8 @@ def child(work: Path, kill: str) -> None:
             os._exit(9)
         record_stage(state_dir, table, stage)
         log(hub, stage, str(table))
+        if kill == f"damage_{stage}:{table}":
+            damage(sorted((Path(SORT_OUT) / str(table)).glob("*/part-*.parquet"))[-1])
         if kill == "verified_ahead" and stage == "verified" and api.inflight - {str(table)}:
             log(hub, "killed", str(table), inflight=sorted(api.inflight))
             os._exit(9)  # (a table verified while one handed over before it still commits)
@@ -279,6 +293,15 @@ def child(work: Path, kill: str) -> None:
                 os._exit(9)
         return move(src, dst)
 
+    write_text = Path.write_text
+
+    def write_text_(path, text, *a, **kw):
+        if kill == "mid_metadata" and path.name.startswith("dataset_cards_metadata.") and sbi.DATASET_CARDS_METADATA.exists():
+            open(path, "w").close()
+            os._exit(9)  # (the file opened, nothing in it yet)
+        return write_text(path, text, *a, **kw)
+
+    Path.write_text = write_text_
     committers = []
     Committer = sbi.Committer
 
@@ -307,7 +330,8 @@ def child(work: Path, kill: str) -> None:
 
 def run(work: Path, env: dict, kill: str = "") -> subprocess.CompletedProcess:
     env = {**os.environ, "WIKIDATA_RELEASE": RELEASE, "WIKIDATA_FINALISE_WORKERS": "2", "HF_HUB_OFFLINE": "1",
-           "WIKIDATA_FINALISE_CROSS_RUN": "0", **env}  # (L1a within a run: test_finalise_cross_run.py across)
+           "WIKIDATA_FINALISE_CROSS_RUN": "0", "WIKIDATA_CARD_FIGURES_DIR": str(work / "releases" / RELEASE / "figures"),
+           **env}  # (L1a within a run: test_finalise_cross_run.py across)
     work.mkdir(parents=True, exist_ok=True)
     # In a session of its own, its output to files: a kill leaves the sort's spawned
     # workers orphaned (as a SIGKILL of finalise would), and they are killed with it
@@ -470,6 +494,7 @@ def main() -> None:
             "killed after labels' verify, before `verified`": "before_ledger:verified:labels",
             "killed mid-way through labels' `done`": "mid_done:labels",
             "killed after claims' commit, before `committed`": "before_ledger:committed:claims",
+            "killed as the cards' metadata is written": "mid_metadata",
             "killed with two tables' commits in flight": "two_at_once",
             "killed once a table is verified while one before it commits": "verified_ahead",
         }
@@ -495,6 +520,33 @@ def main() -> None:
               [s["stage"] for s in stages if s["table"] == "descriptions"][-1] == "written")
         check("a commit failing: the rerun completes", run(work, {"FAKE_RATE": "1e6"}).returncode == 0)
         check("a commit failing: the same Hub files, commits, local copies and metadata", same(outcome(work), want))
+
+        # A sorted file damaged at the same length: before its upload it is never uploaded, and
+        # while it is, verification stops the run; either way a rerun sorts its key again
+        for name, table, env, kill in (
+            ("damaged before its commit", "labels", {}, "damage_written:labels"),
+            ("damaged before its commit, serial", "labels", {"WIKIDATA_FINALISE_PENDING_UPLOAD_GB": "0"}, "damage_written:labels"),
+            ("damaged before its commit (sorted through buckets)", "claims", {}, "damage_written:claims"),
+            ("damaged while it uploads", "labels", {}, "damage_in_upload:labels"),
+        ):
+            work, env = tmp / f"{name} {table}", {"FAKE_RATE": "1e6", **env}
+            r = run(work, env, kill)
+            uploaded = {sha(p) for p in (work / "fakehub").glob(f"test__wikidata-{table}/**/part-*.parquet")}
+            listed = {f["sha256"] for line in next((work / "releases" / RELEASE).glob(f"**/out/{table}/manifest.jsonl"))
+                      .read_text().splitlines() for f in json.loads(line)["files"]}
+            if kill.startswith("damage_written"):
+                check(f"{table} {name}: finalise stops, naming the file", r.returncode != 0
+                      and "changed on disk since sorted, so not uploaded: ['" in r.stdout + r.stderr)
+                check(f"{table} {name}: no damaged file uploaded", uploaded <= listed)
+            else:
+                check(f"{table} {name}: verification stops finalise", r.returncode != 0 and "keys not sorted on the Hub" in r.stdout)
+            r = run(work, env)
+            check(f"{table} {name}: the rerun completes", r.returncode == 0 or print(r.stdout[-3000:], r.stderr[-3000:]))
+            check(f"{table} {name}: the key sorted again", "to sort again: ['" in r.stdout and f"{table}: sorting 1 of" in r.stdout)
+            got = outcome(work)
+            if kill.startswith("damage_in_upload"):
+                got["commits"] = want["commits"]  # (the damaged file's key is committed again)
+            check(f"{table} {name}: the same Hub files, commits, local copies and metadata", same(got, want))
 
         work = scenario("the writer failing (aliases)", {"FAKE_RATE": "1e6"}, "writer_fails:aliases")
         check("the writer failing: rerun to the same state", same(outcome(work), want))

@@ -54,7 +54,8 @@ finalise, from the set's sorted claims and labels. Its stages are recorded in
 3. **`staged`**: the repo and its build branch created, and the group files moved into
    compaction's source directory, `compact/src/claims_labels`. Compaction (which downloads
    nothing for it) and the sort then treat them like any other table's groups; the sort's
-   commit is the table's only upload.
+   commit is the table's only upload. The refs are kept until the table is on the Hub and
+   verified, so a restart can build again a language whose files changed on disk.
 
 Both sets' labels are read because the sets refer to each other: an article's authors and
 journal are in the main set, and an item's "described by source" is often in the scholarly

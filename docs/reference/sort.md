@@ -20,11 +20,19 @@ Recorded in `state/sort.jsonl`, after a table's compaction is `done`:
 
 | Stage | Does |
 |---|---|
-| `sourced` | `hub/{table}` (the compacted files, moved there by compaction) checked to have exactly the files of compaction's manifest, by size and sha256, hashed `FINALISE_WORKERS` files at once; the empty compaction source directory removed. A table whose compaction uploaded its files (before 2026-10-05) is instead brought up to date with the Hub and checked against the Hub's files |
+| `sourced` | `hub/{table}` (the compacted files, moved there by compaction) checked to have exactly the files of compaction's manifest, by size and sha256, hashed `FINALISE_WORKERS` files at once; the empty compaction source directory removed. A table whose compaction uploaded its files (before 2026-10-05) is instead brought up to date with the Hub and checked against the Hub's files. A restart before `written` makes the check again, of the files of the keys left to sort (of the whole table, against the Hub, for one whose compaction uploaded its files). A file that fails it stops the sort: the table has to be compacted again from its group files |
 | `written` | each key sorted into `compact/sort/out/{table}/{key}/`, checked, and listed in the manifest |
-| `committed` | each key's part files added and its other files on the Hub deleted, in batched commits: its group files (none for claims_labels, never uploaded), or its compacted files where compaction uploaded them. Any other file stops the commit |
+| `committed` | each key's part files added and its other files on the Hub deleted, in batched commits: its group files (none for claims_labels, never uploaded), or its compacted files where compaction uploaded them. Any other file stops the commit. Each file's sha256 is checked against the manifest before its batch is sent: one changed since it was sorted is not uploaded, and finalise stops |
 | `verified` | the Hub has exactly the part files of every key |
 | `done` | the card metadata JSON rewritten; the sorted files moved into `hub/{table}`, so the local copy matches the Hub |
+
+A restart at `written` or `committed` hashes the table's sorted files again, and makes
+those missing or changed again: the key goes back to `sourced` and is sorted from the local
+copy, or, for a language of a release's claims_labels, is built again from its refs
+(`claims_labels._rebuild_changed`). The other keys' files are kept. Two
+cases stop with a message and are not repaired: a table whose compaction uploaded its files
+(before 2026-10-05), and a claims_labels language built before the refs were kept. Files are not hashed
+again once a table is `verified`, before they move into the local copy.
 
 ## Keys that fit in memory
 
@@ -54,11 +62,13 @@ memory, so they go through id-range buckets, each step resumable and run by
 3. **Sorting buckets** (`sort_buckets`). Each bucket's fragments are read in source order,
    sorted in memory, written as a scratch file (zstd 1, no content-defined chunking or
    page index: packing reads it once), checked, listed in `sorted.jsonl` with the
-   bucket's sums, and the fragments deleted.
+   bucket's sums, and the fragments deleted. A restart reuses a listed scratch file only
+   if its size and sha256 are those listed, and sorts the bucket again if not.
 4. **Packing** (`pack_key`). Consecutive sorted buckets are joined into part files of about
    `COMPACT_FILE_BYTES` (the count from the source files' size, as the scratch files are
    larger). Batches are re-cut across bucket boundaries so all row groups have the same
-   size. Each file is listed in `files.jsonl` and reused on a restart if its size and
+   size. The sorted buckets' sha256s are checked once glued: one damaged since it was
+   sorted stops the run, and a rerun sorts it again. Each file is listed in `files.jsonl` and reused on a restart if its size and
    sha256 match.
 
 ## Checks

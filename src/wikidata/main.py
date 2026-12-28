@@ -9,9 +9,9 @@ from huggingface_hub import HfApi, snapshot_download
 
 from . import dump
 from .card_stats import update_stats
-from .claims_labels import build_claims_labels, collect_refs_stage
+from .claims_labels import build_claims_labels, collect_refs_stage, remove_build
 from .cards import push_card, write_cards
-from . import cross_run
+from . import cross_run, handover
 from .compact import compact_table
 from .config import (
     HUB_REVISION,
@@ -117,6 +117,8 @@ def run(
     manifest = None
     if RELEASE:
         prefetch_enabled = False
+        if FOLLOW_SPLIT:
+            dump.wait_dropped()
         manifest = dump.SetManifest()
         if not FOLLOW_SPLIT:
             dump.split_manifest()  # (halts if the release is not routed yet)
@@ -278,6 +280,8 @@ def finalise(state_dir: Path = STATE_DIR, hf_user: str = HF_USER) -> None:
             collect_refs_stage(state_dir)
             if CLEAN_UP_LOCAL:
                 shutil.rmtree(HUB_COPY_DIR / Table.CLAIMS, ignore_errors=True)
+        if RELEASE and tbl == Table.CLAIMS_LABELS:
+            remove_build()
 
     # Each table committed and verified in the background, taken in order (FINALISE_COMMITTERS
     # at once), while the next is written (sort_by_id.Committer); none with
@@ -465,6 +469,16 @@ def partition_chunk(chunk_idx: int, state_dir: Path, output_dir: Path) -> None:
                 log_dir=AUDIT_DIR / tbl,
             )
 
+        # What the group's close will read, by sha256, before the chunk is marked for it
+        files: list[tuple[str, str, Path]] = []
+        for tbl in Table:
+            if tbl in GROUP_PARTITIONED:  # (one the split built with no rows: its index alone)
+                made = output_dir / tbl / filename
+                index = fused.index_path(made.parent, filename)
+                files += [(tbl, kind, f) for kind, f in ((tbl, made), (f"{tbl}_index", index)) if f.exists()]
+            else:
+                files += [(tbl, tbl, Path(p)) for p in pl.read_parquet(AUDIT_DIR / tbl / filename)["path"]]
+        handover.record_partitioned(AUDIT_DIR, filename, files)
         update_state(Path(filename), Step.PARTITION, state_dir)
         if CLEAN_UP_LOCAL:
             # (a table partitioned at its group's close keeps its processed file till then)

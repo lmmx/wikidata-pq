@@ -51,6 +51,7 @@ do only after an interruption (or for a split made before the split routed its c
 whose chunks it routes). The pipeline reads a release's chunks only once they are routed.
 """
 
+import functools
 import hashlib
 import http.client
 import itertools
@@ -79,9 +80,21 @@ import pyarrow as pa
 from tqdm import tqdm
 from wikidata_reshape import Lines, entity_rows
 
-from . import claims_build, entities_build
+from . import claims_build, entities_build, handover
 from .partitioning import fused
-from .config import DUMP_DIR, DUMP_FORMAT, OTHER_WORK_DIR, RELEASE, ROOT_DATA_DIR, SCHOLAR, SPLIT_WRITER_THREADS
+from .config import (
+    AUDIT_DIR,
+    DUMP_DIR,
+    DUMP_FORMAT,
+    OTHER_WORK_DIR,
+    OUTPUT_DIR,
+    RELEASE,
+    RELEASES_DIR,
+    ROOT_DATA_DIR,
+    SCHOLAR,
+    SPLIT_WRITER_THREADS,
+    set_name,
+)
 from .scholarly import is_scholarly
 
 DUMPS_URL = "https://dumps.wikimedia.org/wikidatawiki/entities"
@@ -269,12 +282,23 @@ def download(base: str | None = None) -> Path:
         if done < total:
             _fetch(url, part, done, total, connections, bar)
     if _md5(part) != md5:
-        # Moved aside, so a split following the download stops (see _feed)
+        # Marked, then moved aside, so a split following the download stops (see _feed), and
+        # one killed before it could, or started later, drops the chunks it cut from it
+        failed_mark(dst).write_text(f"{md5} expected\n")
         part.replace(bad := part.with_suffix(".bad"))
+        # (again: a split starting between the two took the mark while the part was still there)
+        failed_mark(dst).write_text(f"{md5} expected\n")
         raise SystemExit(f"{part} does not match its md5 {md5} (moved to {bad}): download again")
     part.replace(dst)
     print(f"Wrote {dst}", flush=True)
     return dst
+
+
+def failed_mark(path: Path) -> Path:
+    """Written once a download of the dump at `path` failed its md5 check; deleted by the
+    split, once it has deleted every chunk it cut from that download. One a release, whichever
+    its format: the split's chunks are the release's too."""
+    return path.with_name("download.failed")
 
 
 # dumps.wikimedia.org: "Downloads are also rate limited and capped at 3 connections per-IP"
@@ -755,6 +779,9 @@ CENSUS = "_census"
 # and how often it says it is waiting
 FOLLOW_POLL = 1.0
 FOLLOW_NOTICE = 300
+# How long a split started after a download that failed (failed_mark) waits for the next one
+# to begin, before it stops as if it had been following the one that failed
+FOLLOW_RETRY = 60
 
 
 class DownloadFailed(Exception):
@@ -766,31 +793,39 @@ def _feed(path: Path, out, fed: list[int], failed: list[BaseException]) -> None:
     fed[0]. While download-dump is still writing it (as `path`.part), follow the part as it
     grows: the dump ends once the part is renamed to `path` (after its md5 check) and
     every byte of it is copied, and the download failed if the part is gone (moved aside,
-    see `download`). So the split can run alongside the download."""
+    see `download`) or the mark of a failed one is there (failed_mark: the download may fail
+    before this first looks, or the next one's part take its place). So the split can run
+    alongside the download."""
     part = path.with_suffix(path.suffix + ".part")
+    mark = failed_mark(path)
     try:
-        while not (src := path if path.exists() else part if part.exists() else None):
-            if not fed[1:]:
-                print(f"Waiting for download-dump to write {part}", flush=True)
-                fed.append(0)
-            time.sleep(FOLLOW_POLL)
-        with src.open("rb") as f, out:
-            since = time.monotonic()
-            while True:
-                if block := f.read(8 << 20):
-                    out.write(block)
-                    fed[0] += len(block)
-                    since = time.monotonic()
-                elif path.exists() and fed[0] >= path.stat().st_size:
-                    return
-                elif not part.exists() and not path.exists():
+        with out:  # (closed on every path: the decoder waits for its input's end)
+            while not (src := path if path.exists() else part if part.exists() else None):
+                if not fed[1:]:
+                    print(f"Waiting for download-dump to write {part}", flush=True)
+                    fed.append(0)
+                if mark.exists():
                     raise DownloadFailed(f"{part} failed its md5 check")
-                else:
-                    if time.monotonic() - since > FOLLOW_NOTICE:
-                        print(f"\nWaiting for download-dump to write {part} past {fed[0]:,} bytes",
-                              flush=True)
+                time.sleep(FOLLOW_POLL)
+            with src.open("rb") as f:
+                since = time.monotonic()
+                while True:
+                    if block := f.read(8 << 20):
+                        out.write(block)
+                        fed[0] += len(block)
                         since = time.monotonic()
-                    time.sleep(FOLLOW_POLL)
+                    elif src == part and mark.exists():
+                        raise DownloadFailed(f"{part} failed its md5 check")
+                    elif path.exists() and fed[0] >= path.stat().st_size:
+                        return
+                    elif not part.exists() and not path.exists():
+                        raise DownloadFailed(f"{part} failed its md5 check")
+                    else:
+                        if time.monotonic() - since > FOLLOW_NOTICE:
+                            print(f"\nWaiting for download-dump to write {part} past {fed[0]:,} bytes",
+                                  flush=True)
+                            since = time.monotonic()
+                        time.sleep(FOLLOW_POLL)
     except BrokenPipeError:
         pass  # the decoder stopped early: the split is ending
     except BaseException as e:
@@ -883,6 +918,49 @@ def _bound_writer_pool(workers: int) -> int:
     return int(os.environ["RAYON_NUM_THREADS"])
 
 
+def _drop_chunks(sets: dict[str, Path], mark: Path) -> None:
+    """Delete every chunk cut from a download that failed its check, then its mark. If a set's
+    run, following the split, has already taken a chunk, stop instead, the mark kept: its
+    results and uploads are the failed download's too, and a new split's chunks would be
+    passed over as already done."""
+    from .state import Step, get_all_state
+
+    for name, set_dir in sets.items():
+        state = set_dir.parent / "state"
+        if taken := get_all_state(state, "chunk_*").filter(pl.col("step") > Step.INIT).height:
+            raise SystemExit(
+                f"The download failed its md5 check, and the {name} set's run has already taken {taken} chunk(s)"
+                f" split from it. Stop both sets' runs, delete everything but {mark.parent} from"
+                f" {' and '.join(str(d.parent) for d in sets.values())}, and the release's build branches on the Hub"
+                " if a group was uploaded, then download and split again"
+            )
+    SPLIT_MANIFEST.unlink(missing_ok=True)
+    for set_dir in sets.values():
+        (set_dir / MANIFEST.name).unlink(missing_ok=True)
+        for d in (set_dir / ROUTED, set_dir):  # the parts, and those numbered already
+            for f in d.glob("chunk_*"):
+                f.unlink()
+            for t in (*BUILT, *fused.FUSED):
+                shutil.rmtree(d / t, ignore_errors=True)
+        for f in (set_dir.parent / "state").glob("chunk_*.jsonl"):
+            f.unlink()  # (noted by a run, none taken: the next split's chunks are not these)
+    mark.unlink(missing_ok=True)
+
+
+def _after_failed(path: Path, sets: dict[str, Path], mark: Path) -> None:
+    """A split starting after a download that failed: the last split was killed before it
+    dropped its chunks, or this one started too late to see the download fail. Drop them,
+    and wait FOLLOW_RETRY seconds at most for the next download to begin."""
+    print(f"{mark} exists: the last download failed its md5 check. Deleting the chunks split from it", flush=True)
+    _drop_chunks(sets, mark)
+    part = path.with_suffix(path.suffix + ".part")
+    started = time.monotonic()
+    while not (path.exists() or part.exists() or mark.exists()):
+        if time.monotonic() - started > FOLLOW_RETRY:
+            raise SystemExit(f"The last download failed its md5 check, and none began in {FOLLOW_RETRY}s: run download-dump")
+        time.sleep(FOLLOW_POLL)
+
+
 def split(workers: int | None = None) -> None:
     """Cut the release's dump into chunk files (see the module docstring)."""
     release = _require_release()
@@ -893,6 +971,8 @@ def split(workers: int | None = None) -> None:
     sets = _sets()
     for set_dir in sets.values():
         (set_dir / ROUTED).mkdir(parents=True, exist_ok=True)
+    if (mark := failed_mark(path)).exists():
+        _after_failed(path, sets, mark)
     if MANIFEST.exists() and not SPLIT_MANIFEST.exists() and not _numbered(MANIFEST):
         MANIFEST.replace(SPLIT_MANIFEST)  # a split interrupted before the split numbered its parts
     done = _read_manifest(SPLIT_MANIFEST)
@@ -961,14 +1041,7 @@ def split(workers: int | None = None) -> None:
         bar.update(fed[0] - bar.n)
     except DownloadFailed as e:
         # Its chunks came from a download that failed its check: split again from nothing
-        SPLIT_MANIFEST.unlink(missing_ok=True)
-        for set_dir in sets.values():
-            (set_dir / MANIFEST.name).unlink(missing_ok=True)
-            for d in (set_dir / ROUTED, set_dir):  # the parts, and those numbered already
-                for f in d.glob("chunk_*"):
-                    f.unlink()
-                for t in (*BUILT, *fused.FUSED):
-                    shutil.rmtree(d / t, ignore_errors=True)
+        _drop_chunks(sets, mark)
         raise SystemExit(f"{e}: the chunks split from it are deleted; download it again") from e
     finally:
         bar.close()
@@ -1011,7 +1084,10 @@ def route_parts(
     the part then without its `entity` column.
 
     Claims built from the chunk's lines (claims_build.BUILT among the arrays) are written
-    as each part's claims file as they are, each row's set the one their scan gave it."""
+    as each part's claims file as they are, each row's set the one their scan gave it.
+
+    A part's entry has the sha256 of each file written for it (`_part_files`), which its
+    pull step checks (check_chunk)."""
     built = None if arrays is None else arrays.get(claims_build.BUILT)
     claims = None if arrays is None else arrays["claims"]
     if built is not None:
@@ -1078,7 +1154,18 @@ def route_parts(
             out[name]["entities_bytes"] = entities_dst.stat().st_size
         elif arrays is not None:
             out[name]["entities_json"] = entities_why
+        out[name]["sha256"] = {k: handover.sha256(f) for k, f in _part_files(set_dir / ROUTED, entry["file"]).items() if f.exists()}
         del part
+    return out
+
+
+def _part_files(data_dir: Path, file: str) -> dict[str, Path]:
+    """Where each file the split may write for a part is, by its name in the part's
+    `sha256`: the part itself, its built claims and entities, and each built term table
+    and its index."""
+    out = {"chunk": data_dir / file, **{t: data_dir / t / file for t in BUILT}}
+    for t in fused.FUSED:
+        out |= {str(t): data_dir / t / file, f"{t}_index": fused.index_path(data_dir / t, file)}
     return out
 
 
@@ -1269,14 +1356,18 @@ def _manifest_row(e: dict) -> dict:
     it (pull.prefetch._expected_chunk_sizes gives a source repo's)."""
     row = {**{k: e[k] for k in ("chunk", "file", "rows", "bytes")}, "claims_bytes": e.get("claims_bytes"),
            "entities_bytes": e.get("entities_bytes"),
-           "terms_bytes": sum(e["terms_bytes"].values()) if "terms_bytes" in e else None, "terms": "terms_bytes" in e}
+           "terms_bytes": sum(e["terms_bytes"].values()) if "terms_bytes" in e else None, "terms": "terms_bytes" in e,
+           "terms_files": {str(t): e["terms_bytes"][t] for t in fused.FUSED} if "terms_bytes" in e else None,
+           "sha256": {k: e["sha256"].get(k) for k in SHA256_SCHEMA} if "sha256" in e else None}
     row["size"] = row["bytes"] + sum(row[k] or 0 for k in ("claims_bytes", "entities_bytes", "terms_bytes"))
     return row
 
 
+SHA256_SCHEMA = {k: pl.String for k in _part_files(Path(), "")}
 MANIFEST_SCHEMA = {"chunk": pl.Int64, "file": pl.String, "rows": pl.Int64, "bytes": pl.Int64,
                    "claims_bytes": pl.Int64, "entities_bytes": pl.Int64, "terms_bytes": pl.Int64,
-                   "terms": pl.Boolean, "size": pl.Int64}
+                   "terms": pl.Boolean, "terms_files": pl.Struct({str(t): pl.Int64 for t in fused.FUSED}),
+                   "sha256": pl.Struct(SHA256_SCHEMA), "size": pl.Int64}
 
 
 def split_manifest() -> pl.DataFrame:
@@ -1289,6 +1380,20 @@ def split_manifest() -> pl.DataFrame:
     entries = sorted(_read_manifest().values(), key=lambda e: e["chunk"])
     _check_fields(entries)
     return pl.DataFrame([_manifest_row(e) for e in entries], schema=MANIFEST_SCHEMA)
+
+
+def wait_dropped() -> None:
+    """A set's run following the split waits here, before it reads the set's manifest, while
+    the mark of a failed download is there: the split starting alongside it is about to
+    delete the chunks cut from that download, or has stopped rather than delete them. (Not
+    once the set is routed: the split was done, and leaves the mark of a later download.)"""
+    mark = failed_mark(RELEASES_DIR / set_name(False) / "dump" / "any")  # (the main set's, for both)
+    said = False
+    while mark.exists() and not ROUTE_DONE.exists():
+        if not said:
+            print(f"[pull] {mark} exists: waiting for split-dump to delete the chunks of the failed download", flush=True)
+            said = True
+        time.sleep(FOLLOW_POLL)
 
 
 class SetManifest:
@@ -1321,31 +1426,56 @@ def chunk_sizes() -> pl.LazyFrame:
     return split_manifest().lazy().select("chunk", "size", (pl.col("size") / 1024**3).alias("size_gb"))
 
 
+@functools.cache  # (once a run, not once a chunk)
+def _note_sizes_only() -> None:
+    print("[pull] The split's manifest has no sha256s (an older split's): its files' sizes alone are checked", flush=True)
+
+
 def check_chunk(chunk_idx: int, state_dir: Path, entry: dict | None = None) -> None:
     """The pull step for a release: its chunk file is already local (split from the dump),
-    so check its size against the manifest (its row, `entry`, if given: see SetManifest)
-    and mark it pulled. A chunk pulled already is not checked again: its process step,
-    interrupted (a kill, or a schema halt: release_schema.py) after moving some of the
-    files the split built into place, resumes from where they are."""
+    so check its files' sizes and sha256s against the manifest (its row, `entry`, if given:
+    see SetManifest) and mark it pulled. A file damaged since the split wrote it halts the
+    run: much of what the split built is placed, and its row groups copied, without being
+    decoded, so its damage would be published. The sha256s are recorded for the group's
+    close, which checks the files placed by them again (handover.py). A split made before
+    the manifest had the sha256s has only its files' sizes checked, and the run says so. A
+    chunk pulled already and not yet processed is checked again, each file where it is: its
+    process step, interrupted (a kill, or a schema halt: release_schema.py) after moving
+    some of the files the split built into place, resumes from where they are."""
     from .state import Step, get_chunk_state, update_state
 
     state = get_chunk_state(state_dir, chunk_idx)
-    if state.is_empty() or state["step"].max() >= Step.PULL:
+    if state.is_empty() or (step := state["step"].max()) >= Step.PROCESS:
         return
     if entry is None:
         entry = split_manifest().filter(pl.col("chunk") == chunk_idx).row(0, named=True)
     path = ROOT_DATA_DIR / entry["file"]
+    files = _part_files(ROOT_DATA_DIR, entry["file"])
+    if step == Step.PULL:
+        placed = _part_files(OUTPUT_DIR, entry["file"])
+        files = {k: f if f.exists() or k == "chunk" else placed[k] for k, f in files.items()}
     if not path.exists() or path.stat().st_size != entry["bytes"]:
         raise RuntimeError(f"{path} is missing or not {entry['bytes']:,} bytes: split again")
     # A part whose claims or entities the split built: their files too (see route_parts)
     for table in BUILT:
-        built, size = ROOT_DATA_DIR / table / entry["file"], entry[f"{table}_bytes"]
+        built, size = files[table], entry[f"{table}_bytes"]
         if size is not None and not (built.exists() and built.stat().st_size == size):
             raise RuntimeError(f"{built} is missing or not {size:,} bytes: split again")
     if entry["terms"]:  # its built term tables: each one's index, and its file if it has rows
         for t in fused.FUSED:
-            if not fused.index_path(ROOT_DATA_DIR / t, entry["file"]).exists():
-                raise RuntimeError(f"{t}/{entry['file']}'s built table is missing: split again")
+            built, size = files[str(t)], entry["terms_files"][t]
+            if not (index := files[f"{t}_index"]).exists():
+                raise RuntimeError(f"{index} is missing: split again")
+            if size and not (built.exists() and built.stat().st_size == size):
+                raise RuntimeError(f"{built} is missing or not {size:,} bytes: split again")
+    if entry["sha256"] is None:
+        _note_sizes_only()
+    else:
+        for name, f in files.items():
+            want = entry["sha256"][name]
+            if want is not None and not (f.exists() and handover.sha256(f) == want):
+                raise RuntimeError(f"{f} is missing or not the file the split wrote (its sha256 differs): split again")
+    handover.record_pulled(AUDIT_DIR, entry["file"], entry["sha256"])
     update_state(Path(entry["file"]), Step.PULL, state_dir)
 
 

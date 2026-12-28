@@ -22,6 +22,15 @@ backing off to a minute), and a 429 or 503 waits for its `Retry-After`. The fini
 checked against its md5 before being renamed into place. Requests carry a descriptive
 User-Agent (`USER_AGENT`): Wikimedia answers 403 to urllib's default.
 
+A download that fails its md5 is moved to `.bad`, and a mark, `download.failed`, is written
+beside it. A split that was following it, or waiting for it, stops and deletes the chunks it
+cut from it, then the mark. One killed before it could (`just download-split` kills it)
+deletes them when it is next run, then waits a minute at most (`FOLLOW_RETRY`) for the next
+download to begin. If a set's run had already taken a chunk (`overlap-release`), the split
+deletes nothing and stops each time it is run, saying what to delete: that run's results,
+and any group it uploaded, are the failed download's. A run following the split
+waits while the mark is there, so it takes no chunk the split is about to delete.
+
 dumps.wikimedia.org says: "Downloads are also rate limited and capped at 3 connections
 per-IP. [...] Clients that do not respect the user-agent policy or who try to evade these
 limits may be blocked." Its limit is per connection, about 5 MB/s each, so 3 connections
@@ -115,7 +124,20 @@ without `route.done`.
 ## The pull step for a release
 
 A release's chunks are already local, so its pull step is `check_chunk()`: the chunk file
-must exist with the manifest's size, and the chunk's state moves to `PULL`.
+and the files the split built beside it must have the sizes and sha256s its manifest gives,
+and the chunk's state moves to `PULL`. A file damaged since the split wrote it stops the
+run. A split made before its manifest had sha256s has only the sizes checked, and a line
+says so. A chunk pulled but not processed when a run stopped is checked again, including
+the files its process step had moved into `results/`, and the files are checked once more at
+their group's close ([Push](push.md#files-changed-on-disk)).
+
+To recover from a refused chunk, stop both sets' runs, delete the release's `data/` directory in both sets
+(`releases/{RELEASE}/data` and `releases/{RELEASE}-scholar/data`; the dump and the state
+stay), split again and rerun: `split-dump` does nothing while `split.done` is there. The
+chunks already done are not processed again, and their files, split again, are left behind.
+Also delete the files in `results/` (`results/*/chunk_{N}.*`) of each chunk whose
+`state/chunk_{N}.jsonl` is at step 1 (`PULL`): its process step had begun to move them.
+
 `chunk_sizes()` gives the manifest's sizes to the group sizing.
 
 ??? info "Documented against"

@@ -625,6 +625,15 @@ def _same(info, local: Path, sha256: str) -> bool:
     return info.blob_id == _git_blob_sha1(local)
 
 
+def replace_text(path: Path, text: str) -> None:
+    """Write the file whole or not at all: a kill while it was written in place left it
+    empty, and every rerun then stopped as it read it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
 def write_metadata(table: Table) -> None:
     """Record the table's files, bytes and rows per key in DATASET_CARDS_METADATA."""
     path = DATASET_CARDS_METADATA
@@ -638,8 +647,7 @@ def write_metadata(table: Table) -> None:
         for key, e in sorted(read_manifest(table).items())
     }
     ordered = {str(t): metadata[str(t)] for t in Table if str(t) in metadata}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(ordered, indent=2) + "\n")
+    replace_text(path, json.dumps(ordered, indent=2) + "\n")
     print(f"[compact] {table}: metadata written", flush=True)
 
 

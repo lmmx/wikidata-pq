@@ -376,6 +376,32 @@ def main() -> None:
               and all(sha(sbi._out_dir(T) / k / name) == h for k, fs in direct.items() for name, h in fs)
               and not list(out.glob("*/*.parquet")))
 
+        # A language damaged once the table is built and written: a rerun builds it alone again,
+        # from the refs, kept until the table is done
+        shutil.rmtree(cl.BUILD_DIR, ignore_errors=True)
+        for d in (compact._src_dir(T), compact._out_dir(T), sbi._src_dir(T), sbi._out_dir(T)):
+            shutil.rmtree(d, ignore_errors=True)
+        state = Path("state-claims-labels-damaged")
+        state.mkdir()
+        cl.BUILD_DIR.mkdir(parents=True)
+        refs.write_parquet(cl.REFS_PATH)
+        cl.record_stage(state, "refs")
+        cl.build_claims_labels("unused", state, 49, api)
+        sbi.record_stage(state, T, "written")
+        fr = sbi._out_dir(T) / "fr" / direct["fr"][0][0]
+        fr.write_bytes(fr.read_bytes()[:-1] + bytes([fr.read_bytes()[-1] ^ 1]))
+        untouched = {f: f.stat().st_mtime_ns for f in sbi._out_dir(T).glob("*/part-*") if f.parent.name != "fr"}
+        check("a built language damaged: found by its sha256, with no source to sort again",
+              sbi.changed_keys(T) == ["fr"] and raises(lambda: sbi.sort_changed_again(T, state)))
+        cl.build_claims_labels("unused", state, 49, api)
+        check("built again alone, to the same files, by name and sha256",
+              {k: [(f["name"], f["sha256"]) for f in e["files"]] for k, e in sbi.read_manifest(T).items()} == direct
+              and not sbi.changed_keys(T) and all(f.stat().st_mtime_ns == t for f, t in untouched.items()))
+        fr.write_bytes(fr.read_bytes()[:-1] + bytes([fr.read_bytes()[-1] ^ 1]))
+        cl.REFS_PATH.unlink()
+        check("without the refs (a table staged before they were kept): refused",
+              raises(lambda: cl.build_claims_labels("unused", state, 49, api)))
+
         # Every label three times over: deduplicated as compaction would
         for d in cl_labels:
             for f in d.glob("*/part-0.parquet"):

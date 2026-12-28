@@ -1425,6 +1425,14 @@ whatever number of connections wrote it. A failed request is retried (on a new c
 backing off to a minute), and a 429 or 503 waits for its <code>Retry-After</code>. The finished file is
 checked against its md5 before being renamed into place. Requests carry a descriptive
 User-Agent (<code>USER_AGENT</code>): Wikimedia answers 403 to urllib's default.</p>
+<p>A download that fails its md5 is moved to <code>.bad</code>, and a mark, <code>download.failed</code>, is written
+beside it. A split that was following it, or waiting for it, stops and deletes the chunks it
+cut from it, then the mark. One killed before it could (<code>just download-split</code> kills it)
+deletes them when it is next run, then waits a minute at most (<code>FOLLOW_RETRY</code>) for the next
+download to begin. If a set's run had already taken a chunk (<code>overlap-release</code>), the split
+deletes nothing and stops each time it is run, saying what to delete: that run's results,
+and any group it uploaded, are the failed download's. A run following the split
+waits while the mark is there, so it takes no chunk the split is about to delete.</p>
 <p>dumps.wikimedia.org says: "Downloads are also rate limited and capped at 3 connections
 per-IP. [...] Clients that do not respect the user-agent policy or who try to evade these
 limits may be blocked." Its limit is per connection, about 5 MB/s each, so 3 connections
@@ -1548,8 +1556,19 @@ names, and both sets get <code>split.done</code> and <code>route.done</code>. <c
 without <code>route.done</code>.</p>
 <h2 id="the-pull-step-for-a-release">The pull step for a release<a class="headerlink" href="#the-pull-step-for-a-release" title="Permanent link">&para;</a></h2>
 <p>A release's chunks are already local, so its pull step is <code>check_chunk()</code>: the chunk file
-must exist with the manifest's size, and the chunk's state moves to <code>PULL</code>.
-<code>chunk_sizes()</code> gives the manifest's sizes to the group sizing.</p>
+and the files the split built beside it must have the sizes and sha256s its manifest gives,
+and the chunk's state moves to <code>PULL</code>. A file damaged since the split wrote it stops the
+run. A split made before its manifest had sha256s has only the sizes checked, and a line
+says so. A chunk pulled but not processed when a run stopped is checked again, including
+the files its process step had moved into <code>results/</code>, and the files are checked once more at
+their group's close (<a href="../push/#files-changed-on-disk">Push</a>).</p>
+<p>To recover from a refused chunk, stop both sets' runs, delete the release's <code>data/</code> directory in both sets
+(<code>releases/{RELEASE}/data</code> and <code>releases/{RELEASE}-scholar/data</code>; the dump and the state
+stay), split again and rerun: <code>split-dump</code> does nothing while <code>split.done</code> is there. The
+chunks already done are not processed again, and their files, split again, are left behind.
+Also delete the files in <code>results/</code> (<code>results/*/chunk_{N}.*</code>) of each chunk whose
+<code>state/chunk_{N}.jsonl</code> is at step 1 (<code>PULL</code>): its process step had begun to move them.</p>
+<p><code>chunk_sizes()</code> gives the manifest's sizes to the group sizing.</p>
 <details class="info">
 <summary>Documented against</summary>
 <p>Commit <code>6243a2c</code> (2026-10-04). See <a href="../../about/">About these docs</a> to check for changes.</p>

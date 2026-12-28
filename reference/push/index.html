@@ -1001,6 +1001,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#files-changed-on-disk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files changed on disk
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#on-the-hub" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1376,6 +1387,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#files-changed-on-disk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files changed on disk
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#on-the-hub" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1436,7 +1458,8 @@ that group.</p>
 <li><strong>Merge</strong> (<code>merge_group</code>) makes one file per table per key,
    <code>staging/{table}/{key}/chunks-{first}-{last}.parquet</code> (<code>chunk_range_name</code>: both numbers
    padded to the digits of the run's last chunk, at least 4), its row count checked
-   against the audit sidecars' sum before any input is deleted.<ul>
+   against the audit sidecars' sum, and its inputs against their
+   <a href="#files-changed-on-disk">sha256s</a>, before any input is deleted.<ul>
 <li><strong>A table split by key</strong> (<code>GROUP_PARTITIONED</code>: labels, descriptions, aliases, links,
    claims_labels) is partitioned here, once for the group: a chunk's partition step
    writes only its sidecar (<code>write_stats_sidecar</code>) and keeps its processed file. The
@@ -1473,6 +1496,26 @@ that group.</p>
 <p>The upload is checked against the staged bytes, not by reading the data back, and the
 staged rows were checked against the sidecars at merge, so each row on the Hub is
 accounted for.</p>
+<h2 id="files-changed-on-disk">Files changed on disk<a class="headerlink" href="#files-changed-on-disk" title="Permanent link">&para;</a></h2>
+<p>A chunk's files wait on disk until their group closes, and most are then copied as bytes,
+not decoded. So each has its sha256 recorded when it is made (<code>handover.py</code>:
+<code>audit/sha256/chunk_{N}.json</code>; for a file the split built, the split's own), and the merge
+checks it once it has read the file. The merged files' are recorded before their inputs are
+deleted (<code>staging/.merged/{group}/{table}.sha256.json</code>), and checked when the upload is
+verified. A chunk partitioned before these were recorded is merged without the check, and a
+line says so.</p>
+<p>A run that finds a file changed stops, naming it, and stops there again when rerun: its
+rows have to be made again. (A merged file is checked after its upload, so a changed one
+is on the build branch until its group is uploaded again.) For a release, with both sets'
+runs stopped:</p>
+<ol>
+<li>In the set's <code>state/</code>, delete the group's lines from <code>groups.jsonl</code> (the last group's,
+   not <code>done</code>) and its chunks' <code>chunk_{N}.jsonl</code>.</li>
+<li>Delete <code>staging/</code>, and the group's chunks' files in <code>results/</code>
+   (<code>results/*/chunk_{N}.*</code> and <code>results/*/all/chunk_{N}.parquet</code>).</li>
+<li>Delete both sets' <code>data/</code>, split again and rerun, as for a chunk the
+   <a href="../dump/#the-pull-step-for-a-release">pull step</a> refuses.</li>
+</ol>
 <h2 id="on-the-hub">On the Hub<a class="headerlink" href="#on-the-hub" title="Permanent link">&para;</a></h2>
 <p>After the run, each repo's build branch has <code>{key}/chunks-{first}-{last}.parquet</code>,
 one file per key per group, plus <code>README.md</code>. Compaction and the sort replace these files.</p>

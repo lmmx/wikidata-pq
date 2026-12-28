@@ -1390,6 +1390,22 @@
 <td>tests of the bucketed sort on a sample of claims shuffled across 4 files: stable id order, bucketing resumed, a row changed in a bucket caught by the end check, the end check's fallback</td>
 </tr>
 <tr>
+<td><code>test_split_damage.py CHUNK.parquet...</code></td>
+<td>tests of a release's pull step on files the split wrote, damaged since at the same length, cut short or missing: refused; and on a manifest without sha256s</td>
+</tr>
+<tr>
+<td><code>test_handover.py CHUNK.parquet...</code></td>
+<td>tests of a chunk's files damaged at the same length between its pull and its group's upload, at each stop of a run: refused, and the documented recovery gives the same files</td>
+</tr>
+<tr>
+<td><code>test_finalise_overlap.py</code></td>
+<td>tests of finalise's commits under its writes, against a stand-in Hub: killed at each stage, a commit failing, and a sorted file damaged before or during its upload, each run again to the same published files</td>
+</tr>
+<tr>
+<td><code>test_split_follow.py SLICE.json.bz2 [RATE]</code></td>
+<td>tests of the split following a download from a local server: together, either first, the download killed, failing its md5 at each point of the split, and the split killed as it fails</td>
+</tr>
+<tr>
 <td><code>test_finalise.py [KEY_DIR] [ROWS]</code></td>
 <td>tests of finalise's jobs on small local data: compaction per file and resumed, the sort's input checked against compaction's manifest, keys sorted as jobs, the commit replacing group files, claims_labels refs and languages per job and resumed</td>
 </tr>

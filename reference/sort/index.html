@@ -1430,7 +1430,7 @@ statements, for example). Files are named <code>part-{i}-of-{n}.parquet</code>.<
 <tbody>
 <tr>
 <td><code>sourced</code></td>
-<td><code>hub/{table}</code> (the compacted files, moved there by compaction) checked to have exactly the files of compaction's manifest, by size and sha256, hashed <code>FINALISE_WORKERS</code> files at once; the empty compaction source directory removed. A table whose compaction uploaded its files (before 2026-10-05) is instead brought up to date with the Hub and checked against the Hub's files</td>
+<td><code>hub/{table}</code> (the compacted files, moved there by compaction) checked to have exactly the files of compaction's manifest, by size and sha256, hashed <code>FINALISE_WORKERS</code> files at once; the empty compaction source directory removed. A table whose compaction uploaded its files (before 2026-10-05) is instead brought up to date with the Hub and checked against the Hub's files. A restart before <code>written</code> makes the check again, of the files of the keys left to sort (of the whole table, against the Hub, for one whose compaction uploaded its files). A file that fails it stops the sort: the table has to be compacted again from its group files</td>
 </tr>
 <tr>
 <td><code>written</code></td>
@@ -1438,7 +1438,7 @@ statements, for example). Files are named <code>part-{i}-of-{n}.parquet</code>.<
 </tr>
 <tr>
 <td><code>committed</code></td>
-<td>each key's part files added and its other files on the Hub deleted, in batched commits: its group files (none for claims_labels, never uploaded), or its compacted files where compaction uploaded them. Any other file stops the commit</td>
+<td>each key's part files added and its other files on the Hub deleted, in batched commits: its group files (none for claims_labels, never uploaded), or its compacted files where compaction uploaded them. Any other file stops the commit. Each file's sha256 is checked against the manifest before its batch is sent: one changed since it was sorted is not uploaded, and finalise stops</td>
 </tr>
 <tr>
 <td><code>verified</code></td>
@@ -1450,6 +1450,13 @@ statements, for example). Files are named <code>part-{i}-of-{n}.parquet</code>.<
 </tr>
 </tbody>
 </table>
+<p>A restart at <code>written</code> or <code>committed</code> hashes the table's sorted files again, and makes
+those missing or changed again: the key goes back to <code>sourced</code> and is sorted from the local
+copy, or, for a language of a release's claims_labels, is built again from its refs
+(<code>claims_labels._rebuild_changed</code>). The other keys' files are kept. Two
+cases stop with a message and are not repaired: a table whose compaction uploaded its files
+(before 2026-10-05), and a claims_labels language built before the refs were kept. Files are not hashed
+again once a table is <code>verified</code>, before they move into the local copy.</p>
 <h2 id="keys-that-fit-in-memory">Keys that fit in memory<a class="headerlink" href="#keys-that-fit-in-memory" title="Permanent link">&para;</a></h2>
 <p>A key under <code>SORT_IN_MEMORY_BYTES</code> (2 GiB of Parquet; every key but claims' <code>all</code>) is read
 whole, sorted with pyarrow's stable sort, and cut into <code>ceil(bytes / COMPACT_FILE_BYTES)</code>
@@ -1475,11 +1482,13 @@ memory, so they go through id-range buckets, each step resumable and run by
 <li><strong>Sorting buckets</strong> (<code>sort_buckets</code>). Each bucket's fragments are read in source order,
    sorted in memory, written as a scratch file (zstd 1, no content-defined chunking or
    page index: packing reads it once), checked, listed in <code>sorted.jsonl</code> with the
-   bucket's sums, and the fragments deleted.</li>
+   bucket's sums, and the fragments deleted. A restart reuses a listed scratch file only
+   if its size and sha256 are those listed, and sorts the bucket again if not.</li>
 <li><strong>Packing</strong> (<code>pack_key</code>). Consecutive sorted buckets are joined into part files of about
    <code>COMPACT_FILE_BYTES</code> (the count from the source files' size, as the scratch files are
    larger). Batches are re-cut across bucket boundaries so all row groups have the same
-   size. Each file is listed in <code>files.jsonl</code> and reused on a restart if its size and
+   size. The sorted buckets' sha256s are checked once glued: one damaged since it was
+   sorted stops the run, and a rerun sorts it again. Each file is listed in <code>files.jsonl</code> and reused on a restart if its size and
    sha256 match.</li>
 </ol>
 <h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>

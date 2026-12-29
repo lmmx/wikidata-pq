@@ -301,8 +301,12 @@ def scenario(kill: str | None, tmp: Path) -> dict:
     root = tmp / (str(abs(hash(kill))) if kill else "reference")
     root.mkdir()
     killed = child("run", kill or "", root=root) != 0
-    if kill and not killed:
-        raise SystemExit(f"FAIL {kill}: the run was not killed")
+    if kill:
+        _, hook, n = KILLS[kill]
+        if not killed or f"[test] killed at {hook} ({n})" not in (root / "log.txt").read_text():
+            raise SystemExit(f"FAIL {kill}: no evidence of the expected kill")
+    elif killed:
+        raise SystemExit(f"FAIL uninterrupted run:\n{(root / 'log.txt').read_text()[-3000:]}")
     for _ in range(3):
         if child("run", "", root=root) == 0:
             break

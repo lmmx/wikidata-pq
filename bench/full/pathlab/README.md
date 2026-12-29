@@ -211,3 +211,15 @@ sender before replacement and logs counts, digest and completion. The
 end timestamp is the earliest permitted finish at this rate, ack the
 actual finish. Keep local I/O overhead in the measured wall. A link rate
 of zero disables both pipe limits and still paces the source.
+
+Run the paired pipe campaign separately. Rerunning it validates completed
+receipts before continuing. A failed incomplete directory must be moved
+aside first. The summary columns ending in _over measure seconds under
+the lock after subtracting nominal service, separately by call kind.
+They include scheduling, hashing, copy and filesystem time that exceeded
+the rate budget. The paired output has a suffix for each rate, 0 uncapped.
+
+```sh
+python "$lab/pipe_campaign.py" "$root/pipe" --cache "$root/cache"
+python "$lab/pipe_campaign.py" "$root/pipe" > "$root/pipe/runs.csv" 2> "$root/pipe/intervals.json"
+```

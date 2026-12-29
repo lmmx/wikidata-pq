@@ -574,3 +574,22 @@ link. No inference of Hub latency, caching or service throughput.
 a26903f with the synthetic wait corrected. Reference and all 15
 interruption points passed unattended. Each yielded the same 100 group
 files, 41 published files, two group ranges and empty staging areas.
+
+The independent receiver review confirmed actual byte movement and
+recommended measuring the extra cost held under the whole-call lock.
+Report busy time from start to acknowledgement and excess over the
+imposed minimum separately by call kind. Include an I/O-only control
+with no send or return cap. The source remains paced. The test suite
+now injects a wrong digest across multiple files and checks that neither
+destination changes. The restart fixture additionally checks for the
+requested kill hook and occurrence in the child log, catching unrelated
+failures that might also return nonzero. Require the first uninterrupted
+child to succeed.
+
+Freeze the [pipe plan](../../bench/full/pathlab/pipe_campaign.py)
+before running it. Six alternating pairs each at 1 and 7 MB/s, three
+each at 30 and uncapped. Paired log ratio intervals by rate, no pooling.
+Every received stream must equal a logged call. Across runs compare
+bytes, files and call counts by direction, repo and kind. Key completion
+order can shift a few files between adjacent commits. The published
+paths and bytes must match exactly throughout.

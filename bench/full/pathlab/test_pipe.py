@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import test_sink  # install the existing stand-in first
-from pathlab.pipe_sink import PipeSink, transfer
+from pathlab.pipe_sink import PipeSink, send, transfer
 
 
 class Pipe(unittest.TestCase):
@@ -71,6 +71,19 @@ class Pipe(unittest.TestCase):
         transfer([(self.src, dst, len(self.data))], time.monotonic_ns(), 0)
         self.assertEqual(dst.read_bytes(), self.data)
         self.assertFalse(dst.with_name("out.part").exists())
+
+    def test_corrupt_batch(self):
+        def faulty(*args):
+            send(*args)
+            return "00" * 32
+
+        batch = [(self.src, self.root / f"out{i}", len(self.data)) for i in range(2)]
+        for _, dst, _ in batch:
+            dst.write_bytes(b"previous")
+        with patch("pathlab.pipe_sink.send", side_effect=faulty), self.assertRaisesRegex(ValueError, "digest"):
+            transfer(batch, time.monotonic_ns(), 0)
+        for _, dst, _ in batch:
+            self.assertEqual(dst.read_bytes(), b"previous")
 
     def test_shared(self):
         sink = self.sink()

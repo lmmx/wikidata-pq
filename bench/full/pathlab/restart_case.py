@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from case import FULL, environment
+from receipt import branch_digest
 
 BIN = Path(sys.executable).parent
 RELEASE = "20261221"
@@ -79,7 +80,10 @@ def exercise(cache, work, reference):
             raise RuntimeError(f"{key} differs after recovery")
     if post["placed_changed"] or len(list((root / "releases").glob("*/state/finalise.done"))) != 2:
         raise RuntimeError("incomplete recovery")
-    return dict(events=history, post=post)
+    all_files = branch_digest(hub)
+    if all_files != expected["summary"]["all_files"]:
+        raise RuntimeError("branch differs after recovery")
+    return dict(events=history, post=post, all_files=all_files)
 
 
 if __name__ == "__main__":

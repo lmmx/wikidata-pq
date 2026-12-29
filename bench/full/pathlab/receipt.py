@@ -27,6 +27,17 @@ def verify_arm(r, arm, spans):
     return observed
 
 
+def branch_digest(hub):
+    files = sorted(p for p in hub.glob("*/build-20261221/**/*") if p.is_file())
+    assert files and not any(p.name.startswith("chunks-") for p in files)
+    h = hashlib.sha256()
+    for f in files:
+        h.update(f"{f.relative_to(hub)}\0".encode())
+        with f.open("rb") as data:
+            h.update(hashlib.file_digest(data, "sha256").digest())
+    return h.hexdigest()
+
+
 def collect(out, arm, rate):
     def rows(name):
         path = out / (name + ".jsonl")
@@ -39,15 +50,9 @@ def collect(out, arm, rate):
     if case.exists():
         assert json.loads(case.read_text()) == dict(arm=arm, rate=rate, settings=list(ARMS[arm]))
     hub = Path(meta["work"]) / "fakehub"
-    files = sorted(p for p in hub.glob("*/build-20261221/**/*") if p.is_file())
     assert r["ok"] and all(r["finalised"].values()) and r["post"]["placed_changed"] == 0
     assert all(len(t) == 7 for t in r["post"]["published"].values())
-    assert files and not any(p.name.startswith("chunks-") for p in files)
-    h = hashlib.sha256()
-    for f in files:
-        h.update(f"{f.relative_to(hub)}\0".encode())
-        with f.open("rb") as data:
-            h.update(hashlib.file_digest(data, "sha256").digest())
+    all_files = branch_digest(hub)
     profile_path = out / "profile.json"
     profile = json.loads(profile_path.read_text()) if profile_path.exists() else None
     if profile:
@@ -135,7 +140,7 @@ def collect(out, arm, rate):
             assert (st.st_ino, st.st_size, st.st_mtime_ns) == (entry["ino"], entry["size"], entry["mtime_ns"])
         private["checked"] = len(placed)
     summary = dict(arm=arm, rate=rate, sha=r["code"].get("commit"), t0=meta["t0"],
-                   digest=r["post"]["published_digest"], all_files=h.hexdigest(),
+                   digest=r["post"]["published_digest"], all_files=all_files,
                    up=sum(c["bytes"] for c in up), down=sum(c["bytes"] for c in down),
                    local=sum(c["bytes"] for c in restored), **r["total"])
     raw = {k: r[k] for k in ("config", "code", "post", "finalised", "dump", "outputs", "stages",

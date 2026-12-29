@@ -469,3 +469,6 @@ service from its measured calls to the same release totals. Use the same
 64 clock, source, gate, scheduler, verification and publication settings.
 Check both set ledgers and compare publication against stock before
 trusting any results. Keep this series separate from the six-group pairs.
+
+Strengthen the real process restart check to require the complete build
+branch digest too, using the same independent file walk as in timing runs.

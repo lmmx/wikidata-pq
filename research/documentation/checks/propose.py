@@ -144,22 +144,60 @@ def renderer():
     assert changed==names
     compile(pr.edits[p],p,'exec')
     return pr
+def review_summary(key,a,b):
+    """Permit different display literals. Leave tests, format specs, arguments,
+    subscripts, dictionary keys, iteration and all numbers comparable in the AST.
+    """
+    def shape(x):
+        if not isinstance(x,ast.AST):return x
+        if isinstance(x,ast.JoinedStr):
+            return ('interpolations',tuple(shape(f) for f in x.values if isinstance(f,ast.FormattedValue)))
+        if isinstance(x,ast.FormattedValue):
+            if isinstance(x.value,ast.IfExp):
+                return (shape(x.value),x.conversion,ast.dump(x.format_spec) if x.format_spec else None)
+            return ast.dump(x)
+        if isinstance(x,(ast.Subscript,ast.Compare,ast.Dict,ast.Call,ast.keyword)):
+            # A call can contain an interpolated row or a label passed to append,
+            # arms_row, join or missing. Only descend for those builders.
+            if not isinstance(x,ast.Call):return ast.dump(x)
+            if (getattr(x.func,'id','') or getattr(x.func,'attr','')) not in ('append','arms_row','join','missing'):
+                return ast.dump(x)
+        if isinstance(x,ast.Constant) and isinstance(x.value,str):
+            if key=='SIZES':return '<unit>'
+            t=x.value
+            if (' ' in t or t in {'**new**','**gone**','wall','≈','≈, within noise'}) and t.strip():return '<words>'
+        return type(x).__name__,tuple((k,tuple(map(shape,v)) if isinstance(v,list) else shape(v)) for k,v in ast.iter_fields(x))
+    if shape(a)!=shape(b):
+        def why(u,v):
+            if isinstance(u,tuple) and isinstance(v,tuple) and len(u)==len(v):
+                for x,y in zip(u,v,strict=True):
+                    if x!=y:return why(x,y)
+            return repr(u)[:130],repr(v)[:130]
+        raise AssertionError((key,why(shape(a),shape(b))))
+
 def reports(start=None):
     """Validate the optional generated-text overlay separately from help."""
-    import report_copy
+    import report_copy,summary_copy
     pr=Proposal(start)
     report_copy.populate(pr)
+    summary_copy.populate(pr)
     for p,s in pr.edits.items():
         compile(s,p,'exec')
         a,b=(tree(p,t) for t in (pr.before(p),s))
         targets={'bench/record.py':{'HEAD'},'bench/full/report.py':{'CI_MODEL','build','summary','compare'},
-                 'bench/bz2threads.py':{'report'}}[p]
+                 'bench/bz2threads.py':{'report'},
+                 'bench/combine.py':set("""METRICS SIZES measured_line stages_table PHASE_SPANS render_phases
+                    render_timeline render_suite render_latency_warning render_durations render_intended render
+                    render_pending""".split())}[p]
         changed=set()
         for left,right in zip(a.body,b.body,strict=True):
             if ast.dump(left)==ast.dump(right):continue
             key=left.targets[0].id if isinstance(left,ast.Assign) else left.name
             assert key in targets,key
             changed.add(key)
+            if p=='bench/combine.py':
+                review_summary(key,left,right)
+                continue
             for node in (left,right):
                 if key=='HEAD':
                     assert isinstance(node.value,ast.Constant) and node.value.value.startswith('# Records')
@@ -182,7 +220,7 @@ def reports(start=None):
                         if any(c in x.value for c in (' ','#','·','–')) and not x.value.isspace():
                             x.value='<text>'
             assert ast.dump(left)==ast.dump(right),key
-        assert changed==targets
+        assert changed==targets,(p,changed^targets)
     return pr
 def help_text(which,start=None):
     proposal=Proposal(start)

@@ -423,3 +423,57 @@ def populate(pr):
         Keep the rounds in the comment without their timelines. The final
         table can show timelines from the result files even with jobs missing.
     """)
+    p='bench/combine.py'
+    pr.comments(p,197,198,"""
+        These display units apply to RSS, disk use and the rewritten file.
+        Inputs are MiB. Keep the existing decimal multipliers visible.
+    """)
+    pr.doc(p,'formatter',"""
+        Return a suffix and a formatter for seconds, a rate, or units
+        of MiB. Choose the size multiplier on the before arm alone.
+    """)
+    pr.doc(p,'stages_table',"""
+        Compare sample CPU and projected serial times. Rates use the
+        after arm and express ETA seconds per CPU second on the sample
+        at the stated scale factors. Ratios of whole-stage totals can
+        include fixed work. Historical results missing build CPU can
+        require the renderer from that run.
+    """)
+    pr.doc(p,'rounds_of',"""
+        Extract a record for each distinct after-arm round in a job.
+        Each ordinary metric is the median among runs selected for
+        that arm. Use every cached baseline run for each round.
+        Carry the job-level verdict and one parity report.
+    """)
+    pr.doc(p,'paired',"""
+        Group by round and order, with the last of any duplicates.
+        Keep complete forward and reverse pairs. Legacy records with
+        no order count individually. Take the mean of the two arm
+        figures and, for positive ratios, the geometric mean of the
+        jobs’ changes. That cancels an identical multiplier on the
+        arm that runs second.
+
+        Both jobs must pass parity. When only one fails, the report
+        selected here comes from the passing job. Inspect the two
+        source files for the failure.
+    """)
+    pr.doc(p,'ratios_of',"""
+        Collect after / before for this field. Use the paired ratio
+        if present, otherwise try the ratio of the arm figures for
+        that round. The latter requires a nonzero baseline.
+    """)
+    pr.doc(p,'render_phases',"""
+        Own CPU by stage in the instrumented spans. Omitted stages
+        contribute zero. The last span measures the 3× less 1×
+        difference. Percent changes compare round arm figures directly.
+        A zero total is replaced by one, including in the printed row.
+    """)
+    pr.doc(p,'render_timeline',"""
+        Machine counters on the 3× run and changes since the 1× run.
+        Short or small contributions can be omitted. Show selected job
+        counts, concurrency summaries and finish gaps where recorded.
+    """)
+    pr.doc(p,'render_intended',"""
+        Describe the first selected parity report with an accepted
+        coordinate change, aggregating its moved cells by coordinate field and kind of change.
+    """)

@@ -19,6 +19,10 @@ Each line starts with a time for each commit in each job. In bench 18 take the *
 * Compare like workloads and harness majors. Check minor versions too. In bench 1 each round used one job. From 2 through 5.0, compare each arm’s mean seconds in a pair. From 5.1 through 17.0 use the arithmetic mean of the two after / before ratios in that pair. From 17.1 use the geometric mean for positive ratios. In every case the stored speed averages round speeds. The displayed `±`, when present, is their sample standard deviation.
 * The headings use the workload settings. In bench 18 the quick setting of four source chunks gives five parts and one close. Read [the harness changes](CHANGELOG.md) before comparing older runs.
 
+### Recreating an old table
+
+Use the harness from the run. A store file supplies counters. A reader from another version may understand only some of them. For example, the [bench 14.0.0 result](https://github.com/lmmx/wikidata-pq/blob/f971eace9367b8917690d111225435b4c65ddea3/runs/quick/0a574cfeeabb8f272ee412632bda2f4eb4a25ece.json) has `pipeline_claims_cpu`. The bench 18 stage table tries to average `pipeline_claims_build_cpu` separately. That entry is missing, so the table fails even though the record and its opening preview can still be read. The [renderer for that commit](https://github.com/lmmx/wikidata-pq/blob/0a574cfeeabb8f272ee412632bda2f4eb4a25ece/bench/combine.py) reads its own data. A preview alone doesn’t tell you that a new summary will render or that its figures have the same definition.
+
 ## Before CI
 
 This [23 October 2026 account](../docs/journal/2026-10-23-public-benchmark.md) reports **three interleaved rounds on the development VM**, each commit on its own lockfile. The eleven files were cycled six times, giving 66 chunks in that harness. The ratio of the reported medians is 337.7 / 148.0 ≈ **2.28×**. The change includes both #25 and #26.

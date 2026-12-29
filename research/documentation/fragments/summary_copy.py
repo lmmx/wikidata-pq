@@ -1,0 +1,155 @@
+"""Draft textual edits to the generated comparison. Line numbers are at the audit base.
+The checks keep machine-readable fields, arithmetic, substitutions and marker syntax.
+"""
+from textwrap import dedent,indent
+
+def populate(pr):
+    from propose import lines,original
+    p='bench/combine.py'
+    base=original(p)
+    def block(a,b,text,why):
+        s=lines(base,a,b)
+        spaces=len(s)-len(s.lstrip())
+        pr.change(p,s,indent(dedent(text).strip('\n'),' '*spaces),f'{a}–{b} {why}')
+    def line(a,*pairs,why='summary wording'):
+        old=lines(base,a,a)
+        s=old
+        for pattern,replacement in pairs:
+            assert s.count(pattern)==1,(a,pattern,s)
+            s=s.replace(pattern,replacement)
+        pr.change(p,old,s,f'{a} {why}')
+
+    # The table headings are display strings. Everything to their right stays as it was.
+    for i,row in enumerate(lines(base,24,124).splitlines(),24):
+        s=row
+        s=s.replace('measured, end to end: CPU','measured CPU sum').replace('measured, end to end: wall','measured wall sum')
+        s=s.replace('ETA, a release','serial ETA').replace('measured, end to end, with the claims refs: ', 'stage sum plus claims refs, ')
+        s=s.replace('split + pipeline', 'split and route + pipeline')
+        s=s.replace('peak RSS, split then each set\'s pipeline: every process', 'sampled peak RSS, sequential, visible processes')
+        s=s.replace('peak RSS, split and both sets\' pipelines at once: every process', 'sampled peak RSS, concurrent, visible processes')
+        s=s.replace('peak RSS, all processes','pipeline, peak sampled sum of RSS').replace(': all processes',', visible processes')
+        s=s.replace('measured, both sets\' pipelines at once, pushes','measured, split and both pipelines, pushes')
+        s=s.replace('over a 7 MB/s link','over a simulated 7 MB/s link').replace('over a 60 MB/s link','over a simulated 60 MB/s link')
+        s=s.replace('a misfit chunk (c0 with a reference\'s coordinate)', 'misfit test (added reference coordinate)')
+        s=s.replace(' (MB, until merged)',' (size of rewritten file)')
+        s=s.replace('wall, with finalise','pipeline + first finalise, wall').replace('("wall", "wall",','("pipeline, wall", "wall",')
+        s=s.replace('"CPU, split", "split_cpu_total"', '"CPU, split and route", "split_cpu_total"')
+        s=s.replace('peak RSS, split"', 'peak sampled RSS, split or route"')
+        s=s.replace('CPU, split from gz', 'CPU, split from gz and route')
+        s=s.replace('throughput (entities/s)', 'pipeline throughput (entities/s)')
+        s=s.replace('CPU, all processes', 'pipeline, total CPU')
+        s=s.replace('disk used, peak rise','filesystem used, peak sampled rise').replace('device bytes written', 'writes to the device, including other activity')
+        if s!=row:pr.change(p,row,s,f'{i} metric labels')
+    line(199,('"MB"','"MiB"'),('"GB"','"× 1,000 MiB"'),('"TB"','"× 1,000,000 MiB"'),why='binary input, decimal display factors')
+
+    block(451,454,r"""
+        return ["", f"**Add the split and route.** The sample’s three measured stages together took "
+                f"CPU {pair('measured_cpu', 1)} ({change_of(rounds, 'measured_cpu')}), wall "
+                f"{pair('measured_wall', 2)} ({change_of(rounds, 'measured_wall')}). CPU for split and route "
+                f"{pair('split_cpu_total', 1)}, pipeline {pair('cpu_total', 1)}, first local finalise {pair('finalise_cpu', 1)}. These sums stop before claims refs."]
+    """,'summed stage times')
+    block(485,488,r"""
+        "", "**Which savings would carry over?** Suppose a change moves work from the pipeline into the split. "
+        f"The two stages use different scale factors. The rates below use {after}’s figures. They give approximate "
+        "seconds in the serial estimate per CPU second here with the other inputs held fixed. A rate for a whole stage can include fixed work.", "",
+        "| stage | sample | scaling assumption | rate | serial ETA |", "|---|---|---|---|---|",
+    """,'interpret the scaling table')
+    line(489,('its CPU time a byte of the slice\'s bz2','CPU per bz2 byte in the slice'))
+    line(490,('× the dump\'s','× the reference dump’s'),('over {cores} cores','divided by {cores}'))
+    line(497,("a release's starts,","reference starts,"))
+    line(501,(', the claims files placed among it (the split builds them)',', including placements and any build below display precision'))
+    line(507,("its time per key as measured; its CPU time per source byte (3× the","fitted fixed term plus variable CPU per source byte (extra CPU at 3× the"))
+    line(508,("rows less the first run) × the release's size, the claims' bytes","rows over two extra copies, adjusted for worker and file costs where available). Scale claims by bytes"))
+    line(510,("and the release's claims workers' starts, over {cores} cores","plus estimated claims starts. Divide variable work and starts by {cores}"))
+    line(511,("; the other tables' per-file stages × the release's files",". Other tables, cost per file × projected files"))
+    line(517,(" a CPU-s per byte"," for work per byte"))
+    line(1370,(' MB of source',' MB of input Parquet'))
+    line(1372,(" chunks{size}"," configured chunks{size}"))
+    line(1376,(" wall time"," implied wall time. The score uses pipeline + first local finalise where present in all arms and rounds, otherwise pipeline alone. It excludes split and route."))
+    line(1388,("**Full Wikidata ETA:**","**Serial estimate at release scale**"),("({change}):","({change}). Stages in sequence,"))
+    line(1391,("The ETA by runner CPU, and how it is made","How the sample gives this estimate · assumptions and runners"))
+    block(1392,1404,r"""
+        f"**Scale.** Use {RELEASE}’s {RELEASE_ENTITIES:,} entities and the benchmark’s worker settings. "
+        f"The first runner reports {rounds[0]['machine']['cores']} logical CPUs. Those counts can differ. "
+        "Scale the pipeline’s elapsed time by its estimated increase in CPU work. Ask separately how many "
+        "claims need building there, how many workers start and how many entities pass through.\n\n"
+        f"**Finalise.** Use {RELEASE} for the reference size, with additional assumptions below. "
+        "How much longer does it take to process three copies? Use both runs to fit a fixed term and "
+        "a cost per source byte. Allow separately for files, starts and table sizes where available. "
+        f"The largest relative difference between fitted and measured wall at 3× across the arm and round means is {100 * max(fits):.0f}%. "
+        + ("That input also helped set the rates. This is no test on an independent release.\n\n"
+           "**Split.** Include split and route on the sample’s reconstructed dump. Use compressed bytes "
+           "from 20 October 2026 to project the work. All three stages run in sequence in this estimate. "
+           "It leaves out transfers. If the overlap check ran, compare the separate schedules below.\n\n"
+           if has_split else
+           "This estimate leaves out split, route and transfers.\n\n")
+    """,'expose the inputs to the fit')
+    block(1412,1414,r"""
+        + "\n\n**Runners.** Compare arms within a job. The table groups those jobs by CPU model. "
+        "It shows the estimates in time units so you can see the variation between machines.", "",
+        "| runner CPU | jobs | ETA, before | ETA, after | pipeline, before → after | finalise, before → after |",
+    """,'remove unproved ceiling on runner variation')
+    block(1475,1479,r"""
+        note = ("**Reading the main table.** Each arm gives its mean across rounds ± sample standard deviation. "
+                "On this workflow, a round averages two jobs, one in each order. The bold difference uses the "
+                "displayed arms’ underlying means. For a percentage, take after / before in each job, the geometric "
+                "mean of the two positive ratios, then the mean over rounds. Speed above uses the reciprocals. "
+                "The ± on a percentage gives a 95% t half-width in percentage points (rounded factors, held at "
+                "2.26 from ten rounds). A multiple can replace a large percentage.\\n\\n"
+                "A blank can mean equal displayed values (=), no absolute difference in any round or an interval "
+                "including no change. Nonpositive ratios use arithmetic averaging within a pair. Missing ratios can "
+                "fall back to dividing the arm figures, then to using fewer rounds. A zero width with one ratio "
+                "gives no scatter estimate. Without any ratio you can see a signed difference alone.\\n\\n"
+                "RSS and disk use MiB with the multiplier shown. Samples can miss peaks and children. "
+                "A sum of RSS can count shared memory more than once.")
+    """.replace('\\\\n','\\n'),'differences versus ratios')
+    line(1485,('One round.', 'One round. No estimate of scatter even where ±0 is printed. In the main table, = means the two formatted figures match. RSS and disk use MiB with the multiplier shown.'))
+    line(1486,('**Runners:**', '**CPUs across jobs**'))
+    line(1487,('"; {m', '". First record, {m'),(' cores, ', ' logical CPUs, '),(' GB, Python',' GiB, Python'))
+    line(1489,('**Packages, {after}:**','**Packages, {after} (changed entries present here)**'))
+    line(1490,('**Data:** the 11 chunk files, SHA256SUMS hashing to', '**Input manifest** · SHA-256 prefix of SHA256SUMS (covers more files than quick uses)'))
+    line(1495,('Parity, {after} against {before}</summary>', 'One parity report, {after} against {before}. For a failed pair check both job files. This can show the passing half.</summary>'))
+    line(1513,(" chunks, 0 rounds"," configured chunks, 0 rounds"))
+    line(1516,("its figures from its own run in the results store", "stored figures, mean ± sample standard deviation if available"))
+    line(1517,("until this run's rounds measure it again","while waiting for the first comparison. RSS and disk use MiB with the multiplier shown."))
+    line(1446,("measured in this run","no round marked wholly cached"))
+    line(1447,("an earlier measurement of the same pipeline on the ","marked cached by the local harness for the "))
+    line(1448,("same CPU model, from the results store; otherwise measured in the run","same CPU model. Check raw jobs for partial reuse and compare the cache inputs"))
+    line(1348,(", by the coordinate rule: {after}'s claims are {before}'s but for the cells the rule moves ",", with the coordinate rule. Compared {after} with adjusted {before}. Reported moves "))
+    line(1349,("and every other value is the same","with matching fingerprints where required"))
+    line(698,("per byte (the run on three times the rows less the first; what the ETA scales)","extra CPU for 3× the rows less the first run"))
+    block(712,714,r"""
+        out = ["", "**Which stages took CPU?** Times use the process clock, including native threads, less nested "
+               "timed calls. Shares are of the instrumented sum. A missing stage contributes zero. "
+               "The display substitutes 1 s for a zero total. Percentages in the change column use ratios of "
+               "the two stage means within each round, then average across rounds.", "",
+    """,'zero fallback and phase changes')
+    block(774,776,r"""
+        out = ["", f"**What filled the elapsed time?** `timeline.py` shows elapsed time and average CPUs busy "
+               f"across the machine (out of {cores}, including work outside this job). Idle gives core-seconds "
+               f"left from {cores} × elapsed after that work. Short and missing stages can be omitted.", "",
+    """,'machine counters')
+    line(788,('per byte: 3× the rows less the first run','difference between the runs, 3× less 1×'))
+    line(792,('({after})</summary>', '({after}). Last gap is time between the last two finishes, or the span for a single job. It can include idle time.</summary>'))
+    line(793,('last alone','last gap'))
+    line(1255,("**Checks:** {tier}{forced}: the timed core and parity, then ","**Checks** · {tier}{forced}. Read “ran” as the section status. A missing status also defaults to “ran”. Look for each measurement and parity result. Core and parity, plus "))
+    line(1272,("**The PR tier is slow:** its median over the last {latency['runs']} pull request runs is","**PR timing** · The median over {latency['runs']} qualifying PR runs is"))
+    line(1273,("from a run's start to its figures","from workflow start to last successful PR comment step"))
+    block(1274,1276,r"""
+        f"{duration(latency['limit_s'], 0)} limit (target {duration(latency['target_s'], 0)}). Check the "
+        "section durations and job starts. See “Keeping the PR tier fast” in bench/README.md.", ""]
+    """,'latency causes')
+    line(1313,("Section durations: the PR tier {t(mean(head))} a job, setup to its figures (the slowest ","Section durations · From setup through parity and inline checks, mean {t(mean(head))} per timed job (maximum "))
+    block(1316,1318,r"""
+        f"Elapsed times from {len(halves)} jobs with timing data. Each arm averages available figures. "
+        "The job column shows the mean and maximum. For arm sections it adds both arms and counts a missing "
+        "time as zero. Tier gives the usual selection. The full suite runs its checks inline. PR extras follow the initial results.", "",
+    """,'timing sample')
+    line(1320,("setup: checkouts, data, decoders, environments","setup to entry into ab.py"))
+    line(1321,("the timed core: split, pipeline, finalise, finalise 3×, claims_labels, claims refs","core including warm-up, both finalise runs, refs and claims_labels where supported"))
+    line(1322,("parity: both arms' outputs fingerprinted and compared","parity step"))
+    line(1326,("the PR tier: a job's start to its figures","setup through core, inline checks and parity"))
+    line(1327,("a job's start to its last section","from setup through deferred work if timed"))
+    line(1329,("; the median of the last {latency['runs']} pull request runs' (this one among them), ",". Median over {latency['runs']} qualifying PR runs including this one, "))
+    line(1331,("This run's PR tier: its figures {duration(latency['this_s'], 0)} after the run started (its ", "Last successful PR comment step completed {duration(latency['this_s'], 0)} after workflow start ("))
+    line(1332,("last job's, queueing included","including waits since then"),("}; over ","}. Above "))

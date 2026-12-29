@@ -17,7 +17,7 @@ Which time? In bench 18.0.0 you can get all these answers from one job. Each lon
                                                                measured_wall_refs
 ```
 
-The [record](RECORDS.md) takes `wall`. The comment and summary headline take `total_wall` when all rounds have it, otherwise `wall`. The table’s measured end-to-end time includes the split. It’s a **sum** of stage times. Refs is the collection of ids needed for claims_labels. Neither that last sum nor the headline includes looking the ids up, writing claims_labels or sending files over a network. Times spent making the job ready and checking the results have their own clocks below.
+The [record](RECORDS.md) takes `wall`. The comment and summary headline take `total_wall` when all rounds have it, otherwise `wall`. The measured wall sum in the table includes the split. It’s a **sum** of stage times. Refs is the collection of ids needed for claims_labels. Neither that last sum nor the headline includes looking the ids up, writing claims_labels or sending files over a network. Times spent making the job ready and checking the results have their own clocks below.
 
 ### Whose machine?
 
@@ -38,6 +38,19 @@ Take the after / before ratio in each job. For two positive ratios `x` and `y` t
 * In a metric row, each arm’s figure is averaged across the two jobs, then across rounds. The relative change uses the mean of the **round ratios**. Those are three different averages. See [a worked example](RECORDS.md).
 * For the change, `combine.py` uses a two-sided 95% Student interval for the mean ratio, using the variation between complete rounds. In three rounds its half-width is about `4.30 × sample s.d. / √3`. A change marked `≈` is consistent with no change on that calculation. The harness uses rounded multipliers and stops at 2.26 from ten rounds onward. A single round supplies no estimate of the scatter, even where the display prints a zero width. Small samples, correlated runs and variation between machines limit what the interval tells us.
 * For a nonpositive ratio the pair falls back to an arithmetic mean. A zero baseline doesn’t define a ratio. A missing half withholds that pair. For a missing paired ratio the renderer can fall back to the ratio of the two arm figures. Check which measurements exist and how many pairs have arrived.
+
+### Why is the change blank?
+
+Suppose we’ve measured compaction twice.
+
+| Job | Before | After | After / before |
+|---|---:|---:|---:|
+| Forward | 1 s | 2 s | 2 |
+| Reverse | 9 s | 8 s | 8/9 |
+
+One lost a second. The other saved a second. Each commit averages 5 s, so you’ll see `=` and no change in the table. Now ask how big that second was **for each job**. One doubled its time, the other saved a ninth. Their paired ratio is √(2 × 8/9) = 4/3. The two ways of looking at it can give different answers even before rounding.
+
+A blank can also mean the interval includes no change, or that every round has zero difference in seconds. If there’s no usable ratio, 0 s to 2 s can display simply `+2.00s`. A ratio from just one round can sit beside a difference averaged over several. Check both orders in the raw results when values get close to zero.
 
 ## Two tiers
 
@@ -222,7 +235,7 @@ That’s **zero** rounds to compare so far. Now the last reverse job reports.
 
 The first comparison uses round three alone. Read the round count too. At the end a missing half shows red and its partner still doesn’t contribute.
 
-Even six green cells can accompany **Parity FAILED**. Green means the half came in. Look at the checks below the score and the job logs. Some checks can still be running. The time beside “done” is the longest interval the comment can work out from launch to **first** result for the halves it has. Setup precedes launch. Posting a half again with its extra checks doesn’t extend that interval. Compare this with [the workflow clock](#keeping-the-pr-tier-fast).
+Even six green cells can accompany **Parity FAILED**. Green means the half came in. The check combines the two verdicts. The expandable JSON shows just one report and, if one half passed and one failed, it shows the **passing** one. To diagnose it, look at `parity_ok` and `parity` in **both** result files for the round. Look at the checks below the score and the job logs. Some checks can still be running. The time beside “done” is the longest interval the comment can work out from launch to **first** result for the halves it has. Setup precedes launch. Posting a half again with its extra checks doesn’t extend that interval. Compare this with [the workflow clock](#keeping-the-pr-tier-fast).
 
 Comment updates are best effort. The workflow collects result files separately and can rebuild the table from them. In a completed table check the units on each row. Changes beyond twice or below half can be shown as multiples. `=` can mean the displayed numbers round to the same values.
 
@@ -251,7 +264,7 @@ A timing detail in `timeline` matters when workers aren’t busy throughout. A j
 
 On Linux check `/proc/PID/task/TID/children`. Without those files the RSS sum can cover just the parent. The [timeline](timeline.py) uses these lists recursively. [The pipeline](pipeline.py) stops at direct children. A worker’s exit record and a sample of the processes alive at one instant answer different questions.
 
-A warning about units. Source and published byte counts converted with `/ 1e6` are decimal MB. Pipeline RSS from Linux KiB divided by 1,024, space and device bytes shifted by 20, and some file sizes like `evolve_upgrade_mb` are **MiB**, even when the report calls them MB. Converting the latter fields to “GB” by dividing by 1,000 keeps the discrepancy. Use the raw field and its conversion for a comparison with a disk or memory limit.
+A warning about units. Source and published byte counts converted with `/ 1e6` are decimal MB. Pipeline RSS from Linux KiB divided by 1,024, space and device bytes shifted by 20, and some file sizes like `evolve_upgrade_mb` are **MiB**, even when the report calls them MB. For example, a saved 1,234 MiB is 1.234 **thousand MiB**, about 1.205 GiB. Look for the multiplier in the heading. Older displays can call the same value 1.234 GB. Use the raw field and its conversion for a comparison with a disk or memory limit.
 
 `ab.Heartbeat` reports the current stage and low available memory to the job log about every 30 s during the core process. [lost.py](lost.py) looks for missing results and collects clues from job records, logs and annotations where available. A lost job by itself doesn’t diagnose out-of-memory.
 

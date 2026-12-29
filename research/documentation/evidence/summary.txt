@@ -1,0 +1,24 @@
+Stored comparisons and opening previews through both renderers
+{'previews': 136, 'tables': 864, 'cells': 66672, 'records': 118, 'jobs': 675, 'parsed': 48}
+Same TypeError rendering historical stage table without pipeline_claims_build_cpu. All rerendered with their own commit and version.
+11.0.0 2 44f4e0e, b90dda2
+12.0.0 4 435f1b2, cdda6ea, cec1474, fa959e4
+13.0.0 6 0fa6f68, 5df0c40, 79438b1, c654e92, e8e4aa8, f806305
+14.0.0 1 0a574cf
+14.1.0 2 1bc7caf, b989521
+15.0.0 1 cf5b768
+15.1.0 2 5d3b86f, 63b6fd3
+Failures (0,) headline failed True displayed report ok True
+Failures (1,) headline failed True displayed report ok True
+Failures (0, 1) headline failed True displayed report ok False
+Failures () headline failed False displayed report ok True
+[(0, 2)] ['0.00s', '2.00s', '+2.00s']
+[((0, 2), (1, 2))] ['1.00s', '1.50s', '**+0.50s (+50.0% ±0.0%)**']
+[(1, 1.001), (1, 1.001), (1, 1.001)] ['1.00s ± 0.00s', '=', '']
+[(1, 1.8), (1, 0.5), (1, 1)] ['1.00s ± 0.00s', '1.10s ± 0.66s', '']
+[((1, 9), (2, 8)), ((1, 9), (2, 8)), ((1, 9), (2, 8))] ['5.00s ± 0.00s', '=', '']
+[(0, 3), (1, 1.5)] ['0.50s ± 0.71s', '2.25s ± 1.06s', '**+1.75s (+50.0% ±0.0%)**']
+Rounded 95% factors n=2..24, zero and negative ratios, duplicates, unpaired and legacy controls passed
+1234 MiB displayed as 1.234 GB at base, now 1.234 × 1,000 MiB
+Comment replay matches for all state checks and markers
+Simulated final characters 260485 UTF-8 bytes 261089 including metadata

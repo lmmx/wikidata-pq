@@ -1,0 +1,182 @@
+{
+  "clock": 64,
+  "fine": {
+    "entities_per_chunk": 2557,
+    "groups": {
+      "main": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ],
+      "scholar": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ]
+    }
+  },
+  "group": {
+    "permutans/wikidata-aliases": {
+      "release": 2206404917,
+      "sample": 2135263
+    },
+    "permutans/wikidata-claims": {
+      "release": 39958184104,
+      "sample": 32249878
+    },
+    "permutans/wikidata-descriptions": {
+      "release": 3928218757,
+      "sample": 6954798
+    },
+    "permutans/wikidata-entities": {
+      "release": 236496973,
+      "sample": 713498
+    },
+    "permutans/wikidata-labels": {
+      "release": 6604415251,
+      "sample": 5081809
+    },
+    "permutans/wikidata-links": {
+      "release": 5370844358,
+      "sample": 1006465
+    },
+    "permutans/wikidata-scholar-aliases": {
+      "release": 80775063,
+      "sample": 42683
+    },
+    "permutans/wikidata-scholar-claims": {
+      "release": 49890584976,
+      "sample": 55000127
+    },
+    "permutans/wikidata-scholar-descriptions": {
+      "release": 9233459795,
+      "sample": 9170957
+    },
+    "permutans/wikidata-scholar-entities": {
+      "release": 544970472,
+      "sample": 648994
+    },
+    "permutans/wikidata-scholar-labels": {
+      "release": 3459796245,
+      "sample": 4121253
+    },
+    "permutans/wikidata-scholar-links": {
+      "release": 20735278,
+      "sample": 9009
+    }
+  },
+  "published": {
+    "permutans/wikidata-aliases": {
+      "release": 2342381206,
+      "sample": 408483
+    },
+    "permutans/wikidata-claims": {
+      "release": 39987948938,
+      "sample": 30810824
+    },
+    "permutans/wikidata-claims_labels": {
+      "release": 2634524680,
+      "sample": 199121
+    },
+    "permutans/wikidata-descriptions": {
+      "release": 3820764408,
+      "sample": 2425544
+    },
+    "permutans/wikidata-entities": {
+      "release": 250668043,
+      "sample": 626798
+    },
+    "permutans/wikidata-labels": {
+      "release": 6601909392,
+      "sample": 1643979
+    },
+    "permutans/wikidata-links": {
+      "release": 5636709033,
+      "sample": 312573
+    },
+    "permutans/wikidata-scholar-aliases": {
+      "release": 69264611,
+      "sample": 19592
+    },
+    "permutans/wikidata-scholar-claims": {
+      "release": 49973943617,
+      "sample": 53880994
+    },
+    "permutans/wikidata-scholar-claims_labels": {
+      "release": 1738930847,
+      "sample": 209812
+    },
+    "permutans/wikidata-scholar-descriptions": {
+      "release": 7540492344,
+      "sample": 6708855
+    },
+    "permutans/wikidata-scholar-entities": {
+      "release": 528639823,
+      "sample": 571734
+    },
+    "permutans/wikidata-scholar-labels": {
+      "release": 3502954557,
+      "sample": 3640061
+    },
+    "permutans/wikidata-scholar-links": {
+      "release": 26004368,
+      "sample": 3512
+    }
+  },
+  "sha": "5f00fb444fe63a2d3393dfc7e76fe9997148d149a4b094a467f2ec121b1d7c3e",
+  "source_s": 7137.151538689655
+}

@@ -535,3 +535,18 @@ across all repos and ignoring range restrictions. No Xet client calls.
 
 These are exact file-fragment comparisons on one sample. They give no
 estimate of cross-week hits. The model's reuse scenarios remain separate.
+
+## Finer group calibration
+
+[Unpaced pilot](2026-12-29-release-path/fine/pilot.json.gz) and
+[service weights](2026-12-29-release-path/fine/clock.json). All 30
+parts nonempty per set. Main 43,244 rows, scholar 33,446. Both final
+digests agree with stock. There were 330 nonempty group upload calls
+and 16,082 group files totalling 117,134,734 bytes (the original
+six groups had 2,367 files and 104,075,886 bytes). Publication stayed
+at 101,461,882 Parquet bytes plus 57,689 scaffolding. This is direct
+evidence that extra fragmentation has a cost. The group service budget
+for a replay is held constant despite the additional fixture bytes.
+The pilot used 419fdb9 with an uncommitted change to the separate
+synthetic restart test. Recheck the weights from a fresh, frozen
+checkout before using them. No pilot timing enters the paired results.

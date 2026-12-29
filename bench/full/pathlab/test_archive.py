@@ -73,18 +73,28 @@ class Archive(unittest.TestCase):
         ref = DATA / "raw/p1-base-7.json.gz"
         profile = make(ref)
         self.assertEqual(profile, json.loads((DATA / "replay/clock.json").read_text()))
+        fine_ref = DATA / "fine/pilot.json.gz"
+        fine_profile = make(fine_ref)
+        self.assertEqual(fine_profile, json.loads((DATA / "fine/clock.json").read_text()))
+        fine = identity(read(fine_ref))
         default = identity(read(ref))
         multipart = identity(read(DATA / "buckets/base.json.gz"))
         for path in DATA.rglob("*.json.gz"):
             with self.subTest(path=path):
                 r = read(path)
-                self.assertEqual(identity(r), multipart if path.parent.name == "buckets" else default)
+                series = path.relative_to(DATA).parts[0]
+                self.assertEqual(identity(r), {"fine": fine, "buckets": multipart}.get(series, default))
+                if series == "fine":
+                    self.assertEqual(r["fine"], fine_profile["fine"])
                 self.assertEqual(r["finalised"], {"main": True, "scholar": True})
                 self.assertEqual(r["post"]["placed_changed"], 0)
                 rate = r["summary"]["rate"]
-                scaled = path.parent.parent.name == "replay"
+                scaled = series in ("replay", "fine") and path.parent.name == "raw"
+                active = fine_profile if series == "fine" else profile
                 if scaled:
-                    self.assertEqual(r["profile"], profile)
+                    self.assertEqual(r["profile"], active)
+                else:
+                    self.assertIsNone(r.get("profile"))
                 for way, calls in (("up", "uploads"), ("down", "downloads")):
                     events = sorted((e for e in r["link"] if e["direction"] == way), key=lambda e: e["start"])
                     self.assertEqual(Counter((e["repo"], e["kind"], e["bytes"]) for e in events),
@@ -96,8 +106,8 @@ class Archive(unittest.TestCase):
                         last = e["end"]
                         weight = 1
                         if scaled and e["kind"] != "file":
-                            info = profile["published" if e["kind"] == "commit" else "group"][e["repo"]]
-                            weight = info["release"] / info["sample"] / profile["clock"]
+                            info = active["published" if e["kind"] == "commit" else "group"][e["repo"]]
+                            weight = info["release"] / info["sample"] / active["clock"]
                         seconds = weight * e["bytes"] / ((rate if way == "up" else 75) * 1e6) if rate else 0
                         self.assertAlmostEqual(e["end"] - e["start"], seconds * 1e9, delta=1)
 

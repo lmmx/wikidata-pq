@@ -13,6 +13,11 @@ work=TemporaryDirectory()
 base=Path(work.name)
 src=base/'demos'
 shutil.copytree(ROOT/'demos',src,ignore=shutil.ignore_patterns('output','__pycache__'))
+if '--draft' in sys.argv:
+    from propose import help_text
+    for p,s in help_text(['help_demos']).edits.items():
+        (base/p).write_text(s)
+    print("proposed demo help in scratch copy")
 data=base/'data'
 shutil.copytree(source,data)
 def run(args):
@@ -64,6 +69,7 @@ for i in ['P6200','P3106']:
     entity(i,'P31','Q105946994')
     entity(i,'P1629','Q1991')
     string('Q81',i,'topic1')
+entity('P3106','P31','Q52063969')
 entity('Q1991','P17','Q30')
 for pid,val in [('P1617','fake'),('P8814','value-n'),('P2671','/m/test'),('P2534','V')]:
     string('Q81',pid,val)
@@ -115,6 +121,30 @@ assert formula.height==topics.height==1 and 'studied by' in formula.columns
 print('timeline omits unit despite URI match available. Preferred 2020 beats normal 2026. 1500 ha → 15 km².')
 assert topics.row(0,named=True)['n_outlets']==2 and topics['outlets'][0]=='Outlet'
 print('export counts two properties, one outlet label. Formula column named from P2579 label.')
+if '--viewer' in sys.argv:
+    atlas_python,atlas_deps,atlas_wheel=sys.argv[-3:]
+    r=subprocess.run([atlas_python,str(Path(__file__).with_name('viewer.py').resolve()),atlas_wheel],
+                     env=os.environ|dict(PYTHONPATH=atlas_deps,XDG_CACHE_HOME=str(base/'cache')),
+                     cwd=base,text=True,check=True)
+if '--examples' in sys.argv:
+    import ast,shlex
+    n=0
+    scripts=[]
+    for demo_py in sorted(src.glob('*.py')):
+        if demo_py.stem=='classes':continue
+        desc=ast.get_docstring(ast.parse(demo_py.read_text()),clean=False)
+        assert desc.splitlines()[0][:40] in re.sub(r'\s+',' ',cli(demo_py.stem,'--help'))
+        for line in desc.splitlines():
+            if not line.startswith('    python '):continue
+            line=line.replace('$(python demos/news_ids.py --ids-only)',cli('news_ids','--ids-only').strip())
+            cmd=shlex.split(line,comments=True)
+            assert cmd[:2]==['python','demos/'+demo_py.name] or cmd[:2]==['python','demos/bearers.py']
+            if '--data' not in cmd:cmd.extend(['--data',str(data)])
+            else:cmd[cmd.index('--data')+1]=str(data)
+            run([sys.executable,*cmd[1:]])
+            n+=1
+        scripts.append(demo_py.stem)
+    print('Help for',len(scripts),'scripts and',n,'Python invocations in docstrings passed')
 # Subject crossing one boundary. File-local hits and facts no longer coincide.
 split=next(i for i,r in enumerate(rows) if r['id']=='Q81' and r['property']=='P31')
 path.unlink()

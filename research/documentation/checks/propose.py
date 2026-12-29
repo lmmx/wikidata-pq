@@ -23,7 +23,7 @@ def find_doc(path,s,symbol):
     assert ast.get_docstring(n) is not None,(path,symbol)
     return n.body[0].value
 def show_doc(s,sym,col):
-    t=textwrap.dedent(s).strip('\n')
+    t=textwrap.dedent(s).strip('\n').replace(chr(92),chr(92)*2)
     if not sym:
         return '"""'+t+'\n"""'
     if len(t.splitlines())==1:

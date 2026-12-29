@@ -1,0 +1,18 @@
+proposed demo help in scratch copy
+item Q42 (fixture, en then mul) displays 7 of 9. Loses null datatype and French text.
+17 shell drivers checked for syntax, 14 executed in isolation
+Ancestors of synthetic Q517 with cycles and deprecated parent (3, 7) ['generation', 'id', 'name', 'born', 'died', 'father', 'mother']
+timeline omits unit despite URI match available. Preferred 2020 beats normal 2026. 1500 ha → 15 km².
+export counts two properties, one outlet label. Formula column named from P2579 label.
+Atlas 0.24.0 sha256:0a0f226ef79d731ab651bf7b3f4b35234f48a6878734e51e37801b5884c0410d DuckDB 1.5.5
+formulas_view.sh query rows on original fixture 1 features fields offline static export OK
+same single displayed outlet, 4 vs 5 property ids → Q5 only
+news_topics_core_view.sh query rows on original fixture 0 features outlet_list offline static export OK
+news_topics_view.sh query rows on original fixture 1 features outlet_list offline static export OK
+Help for 11 scripts and 29 Python invocations in docstrings passed
+Draft footer comparison finds Q81 at the boundary.
+Draft whole-table anti join excludes Q81 across file boundary.
+Four documented demo commands run from the short-directory layout.
+P3106 and P31 split across files. --without P31 retains Q81, loses kind. properties counts 24 for 23 subjects.
+Finding the classes below Q8366 (one pass over the claims)...
+Nondeprecated P279 traversal terminates through cycle and excludes deprecated edge.

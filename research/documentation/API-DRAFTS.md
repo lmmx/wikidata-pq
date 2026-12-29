@@ -133,7 +133,7 @@ Replace the opening assertions in the indicated scripts. Keep the existing argum
 |---|---|
 | item.py | Read one subject’s display tables from DATA/table/key/*.parquet. Use the available label languages in the requested, mul, en order. Show selected main values and any matching names. Null datatypes and text outside the chosen languages can disappear from this display. |
 | ancestors.py | Follow non-deprecated father and mother statements in batches of 50. Visit each id at its nearest generation. The CSV includes the starting person. It shows one parent of each kind and the earliest reported years. |
-| divisions.py, current | Exclude a non-null end time. Keep the best rank per id and property. For one row break ties by descending point-in-time or start string, then first encountered. Dates aren’t checked against today. |
+| divisions.py, current | Exclude a non-null end time. Keep the best rank per id and property. For one row take the first after sorting by descending point-in-time or start string. Dates aren’t checked against today. |
 | timeline.py | Chart non-deprecated statements with a date we can extract, treating population separately. For units this demo looks up the trailing Q id. If claims_labels has the full URI the unit name can be missing. |
 | classes.py / algorithms.py / concepts.py | Visit non-deprecated subclass links breadth first, choosing one parent on reaching a class. Then find direct instances of those classes in these files. A class with several parents can have more than one equally short path and only one recorded family. |
 | wikiprojects.py | Count focus and maintenance statements and distinct linked ids. Exclude P1181 subjects before looking at the selected project’s relations and shared members. |

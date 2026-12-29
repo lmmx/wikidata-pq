@@ -16,7 +16,7 @@ python demos/timeline.py Q84 --data wikidata/20260928
 - [item](item.py) prefers the requested language, then mul, then en among the label folders present. It gathers aliases across the chosen languages and looks for one Wikipedia site. Missing names and values can show as null. The monolingual text filter can also lose statements with a null datatype. Use the [full query](../README.md#one-item-in-english) if you need those.
 - [ancestors](ancestors.py) follows father and mother (P22 and P25) in batches of up to 50 ids. It leaves out deprecated statements. An ancestor reached both as a parent and as a grandparent appears once, at the nearer generation. All matching parents can enter the search. The CSV displays only the first father and mother, the earliest stated birth and death years, and includes the starting person at generation zero.
 - [divisions](divisions.py) follows P150, then looks up each division’s capital, population, area and head of government, then each head’s party. “Current” here excludes a value with a non-null first end time and favours preferred over normal rank. When choosing just one it then sorts by the point in time or, failing that, start time. A preferred population for 2020 can beat a normal one for 2026. It doesn’t compare dates to today. Four area units have conversions. Population totals can combine years.
-- [timeline](timeline.py) takes an event’s own time, point in time or start time and can look up an undated significant event’s item. It charts population separately and uses the best rank on a date for that series. Its date display uses the integer precision child and simplifies the calendar. A unit URI can lose its name because this demo looks up only its final Q id. The claims_labels lookup in the README uses the full string.
+- [timeline](timeline.py) takes an event’s own time, point in time or start time and can look up an undated significant event’s item. It charts population separately and uses the best rank on a date for that series. Its date display uses the integer precision child and assumes ordinary signed four-digit years. Its sort key can even reverse very early dates. A unit URI can lose its name because this demo looks up only its final Q id. The claims_labels lookup in the README uses the full string.
 
 The claim rows are sorted by subject. If you know that id, a reader can often rule out much of the file from the Parquet statistics. If you want to know which **other** items name it, the id is in the value column and that reasoning no longer works.
 
@@ -99,10 +99,18 @@ This tests presence of a statement, including one without a concrete value. A wh
 
 ## Drivers and exports
 
-The Bash drivers change to the repository root and read `DATA` and `PYTHON`. Many overwrite files under [output](output/) even when a query fails. The checked-in stdout files are examples of past runs. Save your own results separately. The drivers for algorithms, concepts, divisions, properties, timeline and wikiprojects have fixed queries. Run the Python files directly to change their arguments.
+The query and export drivers change to the repository root and read `DATA` and `PYTHON`. Many overwrite files under [output](output/) even when a query fails. The checked-in stdout files are examples of past runs. Save your own results separately. The drivers for algorithms, concepts, divisions, properties, timeline and wikiprojects have fixed queries. Run the Python files directly to change their arguments.
 
 The BBC, Knowledge Graph and WordNet drivers exercise bearers. The news topics drivers feed it, or the exporter, the properties found by news_ids. The exporter writes one row per selected id. `n_outlets` counts **distinct requested property ids** held by the item. Two different properties can refer to the same outlet. A list of five in this count needn’t mean five news sites.
 
 `formulas_export.sh` selects P2534, requests P2579 and excludes P1181 and instances of two classes or their subclasses. Each `--not-a` root adds a subclass search. The `--column` output is named from the property’s local label and uses entity-valued statements. The formulas viewer expects the heading `studied by`.
 
-The three `*_view.sh` files are optional commands for Embedding Atlas, outside the project dependencies. Read them first. Run from the root with Bash after producing the corresponding Parquet file. Check the column names and what you’re willing to load in a viewer.
+The three `*_view.sh` files use the optional `emb` dependency group (Embedding Atlas 0.24.0 in this lock). These commands start from the repository root **after** the corresponding export.
+
+```sh
+uv run --frozen --group emb bash demos/formulas_view.sh
+uv run --frozen --group emb bash demos/news_topics_view.sh
+uv run --frozen --group emb bash demos/news_topics_core_view.sh
+```
+
+Atlas loads the file before applying the query. Check the size, the column names and what you want to open. Its text projection can fetch a model on first use and its default server listens on localhost. The core view selects `n_outlets >= 5`. To count outlets instead, you’d have to decide how to identify an outlet even when two properties have the same display name.

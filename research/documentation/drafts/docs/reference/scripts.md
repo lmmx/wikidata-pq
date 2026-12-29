@@ -44,7 +44,7 @@ Two qualifications to those tests matter when you change the checkout or the inp
 
 ## Elsewhere in the repository
 
-See `demos/` and the repository README for analyses, `sae/` for the external identifier model, `space/` for its browser and `bench/` for the measurement harness. Earlier logs and debugging tools are in `misc/`.
+See `demos/` and the repository README for analyses, `sae/` for the external identifier model, `space/` for its browser and `bench/` for the measurement harness. For the memory traces, failure logs and old comparisons see [Reading the debugging runs](https://github.com/lmmx/wikidata-pq/blob/master/misc/README.md).
 
 ??? info "Documented against"
     Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.

@@ -1,0 +1,14 @@
+split filenames 9687 rows, 113 totals, CSV values all recovered
+single filenames ['chunk_index', 'total_size_bytes', 'total_size_gb', 'file_count'] first keys ['0.parquet', '1.parquet', '10.parquet'] vs recorded ['chunk_index', 'size_bytes', 'size_gb']
+version 1.6.1
+dtype matches (full minus label fields): False
+extract test (8, 2) (8, 2) (4, 3) lookup counts [('labels', 2), ('property-labels', 2)]
+parsed Struct({'claims': Map(String, List(Struct({'mainsnak': Struct({'property': String, 'property-labels': Map(String, String), 'datatype': String, 'datavalue': Struct({'id': String, 'labels': Map(String, String)})}), 'rank': String})))}) Struct({'claims': Map(String, List(Struct({'mainsnak': Struct({'property': String, 'datatype': String, 'datavalue': Struct({'id': String})}), 'rank': String})))})
+Map-aware subtraction and lookup restoration both pass, one changed value detected
+claims_step finished
+old decoded fields ['claims'] rows 8
+claims_step parent exit 0 after reported worker failure
+extract_invariants parent exit 0 after reported worker failure
+recorded, never launched ['polars-genson==0.7.4', 'polars-genson==0.7.5', 'polars-genson==0.7.6']
+monotone failing range (4, 6) subset [4, 5] also fails [0], CLI builder limits ['100', '1000']
+unrelated additionalProperties accepted, invalid output treated as reproducing a failure

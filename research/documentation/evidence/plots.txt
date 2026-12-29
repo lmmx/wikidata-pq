@@ -1,0 +1,28 @@
+matplotlib 3.11.2 seaborn 0.13.2 polars 2.0.0
+log 001 113 RSS max, VMS max, min available, usage max 78.33 180.89 41.2 67.0 received signal SIGINT
+log 004 990 RSS max, VMS max, min available, usage max 64.78 142.38 58.9 53.0 Schema mismatch in chunk_0-00522
+log 005 20 RSS max, VMS max, min available, usage max 9.71 19.69 99.1 21.0 received signal SIGINT
+log 006 73 RSS max, VMS max, min available, usage max 8.3 28.27 96.9 23.0 ComputeError: error deserializing JSON
+log 007 1 RSS max, VMS max, min available, usage max 0.05 0.31 106.3 15.0 ColumnNotFoundError: unable to find column "language"
+001 and 002 identical files
+plot 001 compatible with 001 first 110 peak 78.33 duration 121.3 min, implied mean interval 66.79 s
+plot 003 compatible with 004 first 690 peak 64.78 duration 583.7 min, implied mean interval 50.83 s
+plot 004 compatible with 004 first 990 peak 64.78 duration 753.8 min, implied mean interval 45.73 s
+monitor plot RSS prints min → max, extra default output, top boundary = used + available
+counts 50 bars covering 51 of 52 rows 4 distinct statements
+log scale 51 including null 3.8461538461538463 %, .001 and .0001 percent ticks both 0.00%
+current (16, 13) ['id', 'snaktype', 'property', 'hash', 'datavalue', 'datavalue_type', 'datatype', 'statement_type', 'statement_id', 'rank', 'references', 'qualifiers', 'qualifiers-order']
+plot_language_hist.py ColumnNotFoundError on current release-shaped output
+plot_language_hist_all.py ColumnNotFoundError on current release-shaped output
+total 1656.2913188692182 GiB, rounded column sum 1656.26
+total_size_gb 113 bars and trend, largest 8 indices [0, 14, 28, 42, 56, 70, 84, 98]
+file_count 113 bars and trend, largest 8 indices [0, 14, 28, 42, 56, 70, 84, 98]
+50 histogram bins 9687 files, max bin 1125 12 box groups, 546 points, 20 violin groups
+Lorenz int64 k=8604 rank=88.8% shares=[0.79989839 0.80004666] Gini=0.2166918860
+Lorenz float64 k=8604 rank=88.8% shares=[0.79988891 0.80003743] Gini=0.2166886136
+script Gini=0.2166886139 (starts at rank 1, rounded sizes)
+missing triangle contribution 3.1163927918976653e-10
+chunk_analysis (2048, 759) (4761, 1764) 32x32 ink correlation 0.9988
+file_size_distribution (2048, 1359) (4464, 2963) 32x32 ink correlation 0.9997
+chunk_trends (2048, 1274) (4764, 2964) 32x32 ink correlation 0.9989
+lorenz_curve (2048, 2048) (2364, 2364) 32x32 ink correlation 0.9994

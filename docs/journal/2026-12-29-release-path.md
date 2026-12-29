@@ -179,3 +179,37 @@ extra reads, spill loses about 11 minutes at 60 and 120. Treat it as a
 slow-uplink storage trade-off only. Receipts now appear by atomic rename.
 After a failed case, move the failed output directory aside before restarting
 the campaign with the same arguments. Never mix modes on a work tree.
+
+## How much more is available?
+
+[Event traces and bounds](2026-12-29-release-path/bounds.jsonl.gz) from
+[bounds.py](../../bench/full/pathlab/bounds.py). Take the maximum of three
+necessary durations within this model.
+
+* All group and final wire bytes divided by upload rate, even starting at t=0.
+* Ready time (split and pipeline complete) plus final wire bytes divided by
+  upload rate. The current writer needs all sources before starting.
+* Ready time plus the single writer's finalise work and both label builds.
+
+At 7 MB/s and zero reuse, keeping every upload imposes 35,170 s of service.
+Even perfect overlap could save only 1,307 s (3.6%) against the archived
+36,477 s. Without groups the floor is 24,945 s. The best schedule has
+623 s left above it. At 30, 60 and 120 the writer floor averages 14,245 s,
+leaving 1,426, 460 and 43 seconds. These are conditional bounds. Earlier
+verified output, fewer bytes, another writer or a different estimate of
+local work changes them.
+
+Disk is the main cost. Apply the October cross-run working-set rules at each
+writer start, adding the dump and private groups still retained. Charge
+the peak of the active sort at its start even if a pending commit will
+finish during it. Bracket the compaction sources as linked wherever possible
+or all copied. These are scenario estimates, excluding audits and incidental
+scratch, not disk guarantees. At 7 MB/s, maxima over six jobs in decimal GB
+
+| baseline | disk, original order/gate | asymmetric disk | spill |
+|---:|---:|---:|---:|
+| 290 | 344–412 | 383–479 | 383–429 |
+
+The spill saving can vanish when claims link. A machine with 300 GB free
+cannot count on these candidates fitting. Keep the default there. The fake
+remote is on the same filesystem, so sample scratch alone cannot price this.

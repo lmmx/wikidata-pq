@@ -61,6 +61,7 @@ def schedule(r, rate, store="remote", main=0, scholar=0, gate=32, reuse=0, trace
             key = s, table
             if table == "claims_labels":
                 t = max(t, done[s, "claims"], done["main", "labels"], done["scholar", "labels"])
+                begin = t
                 t += 150
             else:
                 while True:
@@ -69,6 +70,7 @@ def schedule(r, rate, store="remote", main=0, scholar=0, gate=32, reuse=0, trace
                             sum(b for a, _, b in live if a != s) <= gate * 1e9):
                         break
                     t = min(c for _, c, _ in live)
+                begin = t
                 if store == "remote" or (store == "spill" and key == ("scholar", "claims")):
                     t += GROUP[key] / 75e6
                 if read_mbps and store != "remote":
@@ -79,10 +81,10 @@ def schedule(r, rate, store="remote", main=0, scholar=0, gate=32, reuse=0, trace
             start = max(free, t)
             hit = reuse.get(key, 0) if isinstance(reuse, dict) else reuse
             free = done[key] = start + PUB[key] * (1 - hit) / (rate * 1e6)
-            if trace is not None:
-                trace.append([s, table, round(t, 2), round(start, 2), round(free, 2)])
             if key == ("main", "claims"):
                 free += r["refs_eta"]
+            if trace is not None:
+                trace.append(dict(key=key, begin=begin, ready=t, send=start, ack=done[key], drain=free))
             pending.append((s, free, PUB[key]))
         ends.append(max(t, free))
     return max(t, free)

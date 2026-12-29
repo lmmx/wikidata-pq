@@ -1073,7 +1073,7 @@ def _read_bucket(
         for g, rows, direct in groups:
             if direct:
                 pf = pf or pq.ParquetFile(src)
-                rg = pf.read_row_group(g).replace_schema_metadata()
+                rg = pf.read_row_group(g, use_threads=False).replace_schema_metadata()
                 if earlier and not rg.schema.equals(schema):
                     rg = conform_table(rg, schema)
                 ids = rg.column(col)

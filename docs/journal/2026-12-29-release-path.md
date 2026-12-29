@@ -494,3 +494,18 @@ resumed from downloaded. The full three-run command then succeeded
 twice, with both done markers, no changed placements and both stock
 digests. The killed processes returned 91 at the two intended ledger
 rows. The measurements above never include these artificial exits.
+
+## Synthetic restart test race
+
+[Stock keep and push checks](2026-12-29-release-path/stock-suites.txt)
+passed. The stock synthetic restart test stalled on its first partition
+kill. Stopping the stranded worker allowed all 15 cases to resume with
+identical digests, but a [separate retry](2026-12-29-release-path/stock-wait.txt)
+of the first case timed out at 95 seconds. The worker for chunk 1 exits
+by design. The other worker can finish 0 and 2 and begin 3 before the
+parent observes that exit. The test makes chunk 3 wait for group 0–2
+to close while the real pool drains workers before raising. The group
+cannot close until recovery. Remove just the fixture wait in the
+deliberate first-group worker kill. Retain it on the rerun and in
+every other scenario. Production pool and all digest and state
+requirements unchanged. This affects no timed case.

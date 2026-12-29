@@ -1,0 +1,30 @@
+scripts/test_keep_groups.py
+ok   kept: every group's files but a release's claims_labels in the compaction source, as staged
+ok   kept: staging emptied
+ok   kept: each file recorded with the Hub's sha256
+ok   compaction reads the kept files: no download
+ok   a kept file corrupted (same size): removed, and the table downloaded
+ok   a kept file missing: the table downloaded
+ok   a group with no verified record (closed before it, or elsewhere): every table downloaded
+ok   not kept (=0): deleted, as before
+ok   not kept: the download runs
+ok   auto, 1e+09 GB to be left free: not kept
+ok   auto, 0 GB to be left free: kept
+ok   interrupted mid-move: one file kept, the rest still staged
+ok   rerun from `verified`: every file kept, as staged
+ok   and compaction reads them: no download
+all passed
+scripts/test_push_at_once.py
+ok   one table after another: 100 files uploaded in 2 groups, 41 published, nothing left
+ok   one table after another: no two uploads at once
+ok   at once: the same uploaded and published files as one after another
+ok   at once: in each group, a table's upload started before another's ended
+ok   at once: each table's upload called once a group (14 calls, as one after another)
+ok   at once: every group done, nothing left
+ok   at once: `pushed` once per group, after `merged`
+ok   mid-way through a table's files, the others uploading: rerun to completion, the same 100 uploaded and 41 published files, nothing left
+ok   a table's upload ended, the group's others still going: rerun to completion, the same 100 uploaded and 41 published files, nothing left
+ok   the second group's tables in flight: rerun to completion, the same 100 uploaded and 41 published files, nothing left
+ok   every table up, before `pushed`: rerun to completion, the same 100 uploaded and 41 published files, nothing left
+ok   a table's upload failing in its thread: rerun to completion, the same 100 uploaded and 41 published files, nothing left
+all passed

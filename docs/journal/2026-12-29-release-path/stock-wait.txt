@@ -1,0 +1,19 @@
+Unmodified scripts/test_group_restart.py individual rerun, after killing the chunk 1 worker
+[test] killed at write_stats_sidecar (2)
+{"chunk": 0, "source_bytes": 1000, "partition_bytes": 13403}
+{"chunk": 2, "source_bytes": 1002, "partition_bytes": 14025}
+chunk 0 {"step":3}
+chunk 1 {"step":2}
+chunk 2 {"step":3}
+chunk 3 {"step":0}
+chunk 4 {"step":0}
+chunk 5 {"step":0}
+no groups.jsonl
+    PID    PPID     ELAPSED WCHAN              COMMAND
+  81339   81083       00:45 do_sys_poll        python
+  81390   81339       00:44 anon_pipe_read     python
+  81391   81339       00:44 hrtimer_nanosleep  python
+
+timeout -k 10 95 python scripts/test_group_restart.py "partition: mid chunk, between its tables' sidecars"
+ok   the uninterrupted run: 100 files uploaded in 2 groups, 41 published, nothing left
+exit 124

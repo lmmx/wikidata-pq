@@ -7,9 +7,10 @@ Each run is a process of its own, as `process-wikidata` is: main.run's loop (res
 unfinished group, then pool.process_chunks over the chunks not yet partitioned, groups
 closed in the background by push.close_group), on synthetic chunks of every table. A
 chunk's "process" writes its processed tables, seeded by its index; its partition is
-main.partition_chunk. Chunks 3-5 wait for the first group to be closed, so the groups are
-always chunks 0-2 and 3-5. A kill is os._exit at a hook (the work is cut off where it is,
-nothing flushed or cleaned up, as by SIGKILL), in the run's process or a chunk worker's.
+main.partition_chunk. Chunks 3-5 wait for the first group to be closed unless the test
+kills a worker from that group, in which case it can close only on the rerun. A kill
+is os._exit at a hook (the work is cut off where it is, nothing flushed or cleaned up,
+as by SIGKILL), in the run's process or a chunk worker's.
 The run is repeated until it completes. Then:
 
 - the stand-in Hub's files (the build branch) have the uninterrupted run's digests;
@@ -150,8 +151,14 @@ def work(chunk: int, results: Path, state: Path, kill: str | None) -> None:
     from wikidata import main
     from wikidata.state import Step, update_state
 
+    wait_for_close = chunk >= GROUPS[1][0]
     if kill:
         where, hook, n = KILLS[kill]
+        # The pool drains running workers after one fails. A fast worker can
+        # already be on chunk 3 when chunk 1 dies. Waiting for the failed
+        # group here would deadlock the test before the recovery run.
+        if where.startswith("worker:") and int(where.split(":")[1]) < GROUPS[1][0]:
+            wait_for_close = False
         if where == f"worker:{chunk}":
             tick = die_at(hook, n)
             if hook == "write_stats_sidecar":
@@ -160,7 +167,7 @@ def work(chunk: int, results: Path, state: Path, kill: str | None) -> None:
             elif hook == "update_state:PARTITION":
                 f = main.update_state
                 main.update_state = lambda p, step, d: (tick() if step == Step.PARTITION else None, f(p, step, d))
-    if chunk >= GROUPS[1][0]:  # the second group's chunks wait for the first to close
+    if wait_for_close:
         ledger = state / "groups.jsonl"
         while not (ledger.exists() and '"first": 0, "last": 2, "stage": "closed"' in ledger.read_text()):
             time.sleep(0.05)

@@ -147,3 +147,14 @@ The gate is a cliff near the estimated 39.99 GB main claims. Do not tune to
 40 GB. Even 64 GB could bind on a bigger release. Reuse changes the wire
 clock only, never the outstanding physical bytes. The model charges the
 entire outstanding group queue before any final sends, a simplification.
+
+## Qualification plan
+
+Freeze the two primary arms before qualification. Six fresh paired end-to-end
+rounds at 7 MB/s, alternating AB and BA. Report the paired geometric wall
+ratio and t interval on paired log ratios (5 df), including every round.
+One pair each unpaced and at 30, 60 and 120 is diagnostic. Screen spill
+separately at 7. All use actual sample byte counts. Reproduce the order
+with [campaign.py](../../bench/full/pathlab/campaign.py). Reject on any mismatch
+of dump SHA, counts, Parquet path/hash digest or whole build-branch digest.
+No scaling of the observed durations to release size.

@@ -1,0 +1,6 @@
+[sort] claims/all: 1 files, sorting through buckets
+[sort] claims/all: finding 7 bucket boundaries
+[sort] claims/all: 130,094 of 707,168 rows spilled to fragments
+[sort] claims/all: 1 files, sorting through buckets
+[sort] claims/all: finding 18 bucket boundaries
+[sort] claims/all: 613,956 of 1,124,743 rows spilled to fragments

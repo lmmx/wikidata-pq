@@ -1,0 +1,91 @@
+{
+  "arrow": "25.0.1",
+  "original": "84bed6c7e81d1a7ffbc5f0eef5bf8706c919c56fe73bb4eb4dac433e3ba17c97",
+  "multipart": "c8da5ac83b039b07da657acf4834e892be0fbbf5f51d352d251deb3b9804e2da",
+  "ordered_equal": {
+    "permutans__wikidata-aliases": {
+      "keys": 276,
+      "rows": 8244,
+      "before": 276,
+      "after": 276
+    },
+    "permutans__wikidata-claims": {
+      "keys": 1,
+      "rows": 707168,
+      "before": 1,
+      "after": 4
+    },
+    "permutans__wikidata-claims_labels": {
+      "keys": 136,
+      "rows": 1029,
+      "before": 136,
+      "after": 136
+    },
+    "permutans__wikidata-descriptions": {
+      "keys": 302,
+      "rows": 492651,
+      "before": 302,
+      "after": 302
+    },
+    "permutans__wikidata-entities": {
+      "keys": 1,
+      "rows": 43244,
+      "before": 1,
+      "after": 1
+    },
+    "permutans__wikidata-labels": {
+      "keys": 349,
+      "rows": 105456,
+      "before": 349,
+      "after": 349
+    },
+    "permutans__wikidata-links": {
+      "keys": 160,
+      "rows": 4074,
+      "before": 160,
+      "after": 160
+    },
+    "permutans__wikidata-scholar-aliases": {
+      "keys": 7,
+      "rows": 228,
+      "before": 7,
+      "after": 7
+    },
+    "permutans__wikidata-scholar-claims": {
+      "keys": 1,
+      "rows": 1124743,
+      "before": 1,
+      "after": 6
+    },
+    "permutans__wikidata-scholar-claims_labels": {
+      "keys": 34,
+      "rows": 4185,
+      "before": 34,
+      "after": 34
+    },
+    "permutans__wikidata-scholar-descriptions": {
+      "keys": 75,
+      "rows": 1797008,
+      "before": 75,
+      "after": 75
+    },
+    "permutans__wikidata-scholar-entities": {
+      "keys": 1,
+      "rows": 33446,
+      "before": 1,
+      "after": 1
+    },
+    "permutans__wikidata-scholar-labels": {
+      "keys": 43,
+      "rows": 88087,
+      "before": 43,
+      "after": 43
+    },
+    "permutans__wikidata-scholar-links": {
+      "keys": 2,
+      "rows": 14,
+      "before": 2,
+      "after": 2
+    }
+  }
+}

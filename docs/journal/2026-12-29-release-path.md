@@ -404,3 +404,14 @@ Check the actual ledger transition before continuing. Require the same
 published Parquet inventory and digest as the uninterrupted base and both
 done markers after re-entry. This targets the two transitions where
 private groups replace the build branch. It does not simulate power loss.
+
+[Multipart results](2026-12-29-release-path/buckets/check.json) passed.
+The two bucketed arms have the same complete branch digest and the same
+Parquet digest c8da5ac8… . Main claims sorted through seven buckets with
+130,094 rows spilled and packed four parts. Scholar claims used 18 buckets,
+613,956 rows spilled, six parts. The streamed comparison with p1 base
+covered 1,388 keys, 14 tables and 4,409,577 rows. All equal in order,
+schema metadata included. The layout differs by design only in this
+test. See [base](2026-12-29-release-path/buckets/base.json.gz),
+[both](2026-12-29-release-path/buckets/both.json.gz) and
+[execution paths](2026-12-29-release-path/buckets/paths.txt).

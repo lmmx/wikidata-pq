@@ -57,7 +57,7 @@ class Archive(unittest.TestCase):
         self.assertEqual(data["published_from_groups"]["total"]["matched_bytes"], 0)
 
     def test_reports(self):
-        for script, wanted in [("model", "grid"), ("sensitivity", "stress")]:
+        for script, wanted in [("model", "grid"), ("sensitivity", "stress"), ("retention", "retention")]:
             result = subprocess.check_output([sys.executable, Path(__file__).with_name(script + ".py")])
             self.assertEqual(result, (DATA / f"{wanted}.csv").read_bytes())
         for directory in (DATA, DATA / "replay"):

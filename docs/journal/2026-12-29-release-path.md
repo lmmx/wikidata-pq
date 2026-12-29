@@ -599,3 +599,33 @@ at a4bd9f8 reproduced both stock digests, both sets of 30 group ranges
 and the pilot service vector exactly. The fine campaign runs in this
 same detached checkout. The harness's automatic linear forecast is
 inapplicable to this fixture, as in the other trials.
+
+## Reduce disk at the table handoff
+
+The ordinary compactor already installs a complete local copy. The sort
+checks every size and SHA-256 against the compaction manifest and records
+sourced before removing the compaction input. A restart at sourced
+rechecks the files still needed. Try retiring that table's redundant
+private checkpoint at this boundary. Rerun from the middle of removal.
+No new hash substitute, no deletion of the dump, sort source, staged
+data or publication, no claim about a lost drive.
+
+[Disk scenarios](2026-12-29-release-path/retention.csv) from
+[retention.py](../../bench/full/pathlab/retention.py). Charge the dump,
+groups of all future private tables, active writer and previous backlogs
+as before. A same-filesystem hard link from checkpoint to compaction
+source is required. Count two copies for compaction even if it can link,
+then the existing two (claims three) for the sort, with the verified
+source included. Maxima across six jobs in decimal GB, before overhead.
+Timing assumes the same service as the corresponding retained arm, with
+no credit or debit for file removals.
+
+| Policy at 7 MB/s | Retain to end | Release at sourced | Model wall |
+|---|---:|---:|---:|
+| Main last, scholar first, 64 GB | 383–479 | 371 | 7h06 |
+| Both first, 32 GB | 344–412 | 305 | 7h47 |
+| Spill scholar claims, main last, 32 GB | 344 | 285 | 8h10 |
+
+Test the first two. The third would still depend on the remote
+intermediate branch, its return and a narrower gate. Keep that row as
+a model only. Scratch assumptions are estimates, never space guarantees.

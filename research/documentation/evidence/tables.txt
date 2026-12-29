@@ -1,0 +1,5 @@
+7 group files read by PyArrow, default == all-json for every row and ordering
+two keys in one built file, no per-key file on text path, trial missing built file confirmed
+entity with null datatype kept, missing English label omitted, two aliases preserved
+changing the base between additions loses canonical order
+schema additions commute in example, stored Null and changed id type refused, fresh Null can acquire a type

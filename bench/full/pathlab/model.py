@@ -27,13 +27,23 @@ CLAIMS = sum(n for (_, t), n in GROUP.items() if t == "claims")
 OTHER = sum(GROUP.values()) - CLAIMS
 
 
-def schedule(r, rate, store="remote", main=0, scholar=0, gate=32, reuse=0, trace=None):
+def spill_window(ready, remote, rate):
+    """Only the scholarly claims groups travel. 30 evenly spaced closes as in CI."""
+    finish = 0
+    for i in range(1, 31):
+        finish = max(finish, ready * i / 30) + remote / (30 * rate * 1e6)
+    return finish
+
+
+def schedule(r, rate, store="remote", main=0, scholar=0, gate=32, reuse=0, trace=None, read_mbps=0):
     """One writer and FIFO link like overlap.finalise_link. Times absolute from dump start."""
-    if store == "disk":
+    if store in ("disk", "spill"):
         t = free = max(r["release_compute_end_modelled"], r["release_split_end_modelled"])
     else:
         t = r[f"release_finalise_start_link_{rate}_modelled"]
         free = max(t, r[f"release_uploads_end_link_{rate}_modelled"])
+    if store == "spill":
+        free = spill_window(t, GROUP["scholar", "claims"], rate)
     groups_done = free
     done, pending, ends = {}, [], []
     for i, (s, pos) in enumerate([("main", main), ("scholar", scholar), ("main", None)]):
@@ -59,13 +69,16 @@ def schedule(r, rate, store="remote", main=0, scholar=0, gate=32, reuse=0, trace
                             sum(b for a, _, b in live if a != s) <= gate * 1e9):
                         break
                     t = min(c for _, c, _ in live)
-                if store == "remote":
+                if store == "remote" or (store == "spill" and key == ("scholar", "claims")):
                     t += GROUP[key] / 75e6
+                elif read_mbps:
+                    t += GROUP[key] / (read_mbps * 1e6)
                 share = r["finalise_claims_share"]
                 t += r["finalise_eta"] * GROUP[key] * (
                     share / CLAIMS if table == "claims" else (1 - share) / OTHER)
             start = max(free, t)
-            free = done[key] = start + PUB[key] * (1 - reuse) / (rate * 1e6)
+            hit = reuse.get(key, 0) if isinstance(reuse, dict) else reuse
+            free = done[key] = start + PUB[key] * (1 - hit) / (rate * 1e6)
             if trace is not None:
                 trace.append([s, table, round(t, 2), round(start, 2), round(free, 2)])
             if key == ("main", "claims"):

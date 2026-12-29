@@ -14,6 +14,7 @@ ARMS = {
     "local": ("disk", "first", 32),
     "order": ("remote", "asymmetric", 64),
     "both": ("disk", "asymmetric", 64),
+    "spill": ("spill", "asymmetric", 64),
     "last": ("disk", "last", 64),
 }
 

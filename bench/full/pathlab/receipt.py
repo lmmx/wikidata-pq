@@ -60,10 +60,15 @@ def collect(out, arm, rate):
             assert e["end"] - e["start"] == service
             clock = e["end"]
     restored = rows("hub_restored")
-    if ARMS[arm][0] != "remote":
+    if ARMS[arm][0] in ("disk", "keep"):
         assert not any(c["bytes"] for c in down if c["kind"] == "snapshot")
     if ARMS[arm][0] == "disk":
         assert not any(c["kind"] == "group" for c in up) and len(restored) == 12
+    elif arm == "spill":
+        assert len(restored) == 11
+        sent = [c for c in up if c["kind"] == "group"]
+        assert {(c["set"], c["table"]) for c in sent} == {("scholar", "claims")}
+        assert sum(c["bytes"] for c in sent) == sum(c["bytes"] for c in down if c["kind"] == "snapshot")
     else:
         assert not restored and any(c["kind"] == "group" for c in up)
     checkpoint = hub / ".bench/groups"

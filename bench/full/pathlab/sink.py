@@ -4,7 +4,7 @@ import hashlib
 import os
 import time
 
-from bench_full_standin import LocalHub, _table
+from bench_full_standin import LocalHub, _set, _table
 
 
 def check_inventory(recorded, checked):
@@ -47,7 +47,12 @@ class Sink(LocalHub):
     def __init__(self, root):
         super().__init__(root)
         self.up = float(os.environ["PATHLAB_RATE"])
-        self.checkpoints = Checkpoints(self.logs / "groups") if os.environ["PATHLAB_STORE"] == "disk" else None
+        self.store = os.environ["PATHLAB_STORE"]
+        self.checkpoints = Checkpoints(self.logs / "groups") if self.store in ("disk", "spill") else None
+
+    def private(self, repo_id):
+        spill = self.store == "spill" and (_set(repo_id), _table(repo_id)) == ("scholar", "claims")
+        return self.checkpoints is not None and not spill
 
     def charge(self, direction, repo, kind, size):
         if not size:
@@ -77,19 +82,19 @@ class Sink(LocalHub):
         self.charge("down", repo_id, kind, nbytes)
         super()._download(repo_id, kind, nbytes, files)
 
-    def upload_folder(self, *args, **kwargs):
+    def upload_folder(self, repo_id, *args, **kwargs):
         # Only push.core._push_table uses upload_folder.
-        if self.checkpoints:
-            return self.checkpoints.upload_folder(*args, **kwargs)
-        return super().upload_folder(*args, **kwargs)
+        if self.private(repo_id):
+            return self.checkpoints.upload_folder(repo_id, *args, **kwargs)
+        return super().upload_folder(repo_id, *args, **kwargs)
 
-    def get_paths_info(self, *args, **kwargs):
-        if self.checkpoints:  # push.core.verify_group
-            return self.checkpoints.get_paths_info(*args, **kwargs)
-        return super().get_paths_info(*args, **kwargs)
+    def get_paths_info(self, repo_id, *args, **kwargs):
+        if self.private(repo_id):  # push.core.verify_group
+            return self.checkpoints.get_paths_info(repo_id, *args, **kwargs)
+        return super().get_paths_info(repo_id, *args, **kwargs)
 
     def snapshot_download(self, repo_id, **kw):
-        if self.checkpoints and kw.get("allow_patterns") == "*/chunks-*.parquet":
+        if self.private(repo_id) and kw.get("allow_patterns") == "*/chunks-*.parquet":
             from wikidata.compact import kept_files
             from wikidata.config import STATE_DIR, Table
 
@@ -108,7 +113,7 @@ def configure(main):
     """Use the production switches per set and recheck restored bytes on restart."""
     if os.environ.get("PATHLAB_ORDER") == "asymmetric":
         main.FINALISE_CLAIMS_LAST = not main.SCHOLAR
-    if os.environ["PATHLAB_STORE"] == "disk":
+    if os.environ["PATHLAB_STORE"] in ("disk", "spill"):
         from wikidata import compact
         from wikidata.config import STATE_DIR, Table
 

@@ -121,3 +121,29 @@ hash costs in the normal stand-in summary and an arm identification gap.
 Receipts include the private log totals, actual order from spans, gate and
 store checks. The config snapshot is before the per-set order override.
 No CPU overhead is subtracted. Only fresh runs after the pilots write case.json.
+
+## Spend the idle uplink on a smaller checkpoint
+
+The scholar claims groups alone are 49.89 GB. At 7 MB/s, 30 pushes at
+even intervals from the split finish a few minutes after the split ends.
+Keep the other groups locally (71.64 GB), allow the main writer to begin
+as soon as the split ends and download those scholar claims at their
+turn. The extra download fits under main's commits at 7, at a cost of
+665 seconds at 30 and up. This is the spill arm. Reserve the whole
+scholar claims download when budgeting the peak during finalise. This
+saves checkpoint space before then, not necessarily peak disk.
+
+[Stress runs](2026-12-29-release-path/stress.csv) from
+[sensitivity.py](../../bench/full/pathlab/sensitivity.py) compare against the
+matching baseline, including any credit for reuse. The October profile uses
+[the Xet journal](2026-10-26-xet-dedup.md)'s clustered percentages by table
+(0 where unknown), a sensitivity only. No group hits assumed. 50% uniform
+publication hits is a stronger hypothetical. The disk stress charges an
+extra serialized cold read of every local group for validation. 0 denotes
+no extra elapsed cost. At 75 MB/s it erases essentially all the fast-link
+win, while leaving over 10,000 s at 7. No disk bandwidth assumed guaranteed.
+
+The gate is a cliff near the estimated 39.99 GB main claims. Do not tune to
+40 GB. Even 64 GB could bind on a bigger release. Reuse changes the wire
+clock only, never the outstanding physical bytes. The model charges the
+entire outstanding group queue before any final sends, a simplification.

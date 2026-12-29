@@ -132,3 +132,16 @@ do
 done
 python "$lab/bucket_check.py" "$root/series/p1-base-7" "$root/buckets"
 ```
+
+## Real process recovery
+
+```sh
+python "$lab/restart_case.py" "$root/cache" "$root/restart" "$d/raw/p1-base-7.json.gz"
+```
+
+An independent unpaced test uses a new work directory on the same
+filesystem as the cache. It terminates a main process immediately after
+the pushed ledger write and a finalise process immediately after downloaded,
+then resumes normally and runs the finalisation command again. This test
+uses serial preparation to isolate the two failures. It does not inject
+failures into benchmark timings.

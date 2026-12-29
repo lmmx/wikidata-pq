@@ -394,3 +394,13 @@ through buckets, multiple parts per set, identical Parquet and branch digests
 between arms, then compare Arrow batches including schema metadata in order
 against the ordinary p1 base across differing file boundaries. No changes to
 the actual candidate layout or performance estimates.
+
+## Restart protocol
+
+Exercise the private candidate on the cached sample in an independent
+scratch tree. Interrupt main processing immediately after pushed and
+main finalise immediately after downloaded, each via process exit 91.
+Check the actual ledger transition before continuing. Require the same
+published Parquet inventory and digest as the uninterrupted base and both
+done markers after re-entry. This targets the two transitions where
+private groups replace the build branch. It does not simulate power loss.

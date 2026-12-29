@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import atexit
 import multiprocessing
+import os
 import pickle
 import sys
 import traceback
@@ -93,6 +94,35 @@ def _portable(exc: BaseException) -> BaseException:
         return RuntimeError(f"{type(exc).__name__}: {exc}")
 
 
+_LIBC: Any = False
+
+
+def _reclaim_worker_memory() -> None:
+    """Release Python cycles, PyArrow pool pages, and glibc free heap back to
+    the OS so the parent's post-job RSS check sees true idle footprint."""
+    import ctypes
+    import gc
+
+    global _LIBC
+    gc.collect()
+    pa_mod = sys.modules.get("pyarrow")
+    if pa_mod is not None:
+        try:
+            pa_mod.default_memory_pool().release_unused()
+        except Exception:
+            pass
+    if _LIBC is False:
+        try:
+            _LIBC = ctypes.CDLL("libc.so.6")
+        except Exception:
+            _LIBC = None
+    if _LIBC is not None:
+        try:
+            _LIBC.malloc_trim(0)
+        except Exception:
+            pass
+
+
 def _serve_heavy(conn: Connection, fn: Callable[..., Any]) -> None:
     """A heavy worker: each job received run and its result sent, until None or a failure."""
     while (args := conn.recv()) is not None:
@@ -101,6 +131,7 @@ def _serve_heavy(conn: Connection, fn: Callable[..., Any]) -> None:
         except BaseException as exc:
             conn.send(("err", _portable(exc), traceback.format_exc()))
             return
+        _reclaim_worker_memory()
         conn.send_bytes(result)
         del result
 
@@ -121,6 +152,7 @@ def _run_heavy(
     memory: dict[Any, int] | None,
     desc: str,
     bar,
+    worker_env: dict[str, str] | None = None,
 ) -> Iterator[tuple[Any, Any]]:
     """in_parallel's heavy jobs, each yielded as it finishes. With `memory`, started in
     order while those running and the next fit the budget (memory_budget, read once here),
@@ -138,7 +170,19 @@ def _run_heavy(
     def spawn() -> _HeavyWorker:
         conn, child = ctx.Pipe()
         p = ctx.Process(target=_serve_heavy, args=(child, fn), name="finalise_heavy")
-        p.start()
+        if worker_env:
+            prev = {k: os.environ.get(k) for k in worker_env}
+            try:
+                os.environ.update(worker_env)
+                p.start()
+            finally:
+                for k, v in prev.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+        else:
+            p.start()
         child.close()
         return _HeavyWorker(p, conn)
 
@@ -238,6 +282,7 @@ def in_parallel(
     workers: int | None = None,
     tasks_per_child: int | None = None,
     memory: dict[Any, int] | None = None,
+    worker_env: dict[str, str] | None = None,
 ) -> Iterator[tuple[Any, Any]]:
     """Run `fn(*jobs[i])` for each i, `workers` (default FINALISE_WORKERS) at a time,
     yielding `(i, result)` as each finishes, under a progress bar of `total` (default the
@@ -259,7 +304,7 @@ def in_parallel(
     if tasks_per_child is not None:  # heavy jobs
         n = min(workers or FINALISE_WORKERS, len(jobs))
         with tqdm(total=total, initial=total - len(jobs), desc=desc, unit=unit) as bar:
-            yield from _run_heavy(fn, jobs, n, memory, desc, bar)
+            yield from _run_heavy(fn, jobs, n, memory, desc, bar, worker_env=worker_env)
         return
     assert memory is None, "a memory budget is for heavy jobs"
     ctx = multiprocessing.get_context("spawn")

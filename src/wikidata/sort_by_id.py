@@ -47,6 +47,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 import queue
 import shutil
@@ -118,6 +119,17 @@ SORT_COLUMN = {Table.CLAIMS_LABELS: "ref"}
 
 # A key's file on the Hub, compacted or sorted
 FILE_RE = re.compile(r"^([^/]+)/((?:chunks-\d+-\d+|part-\d+-of-\d+)\.parquet)$")
+
+
+def _heavy_worker_env(extra: dict[str, str] | None = None) -> dict[str, str]:
+    """Environment overrides for spawned heavy sort/bucket workers: default
+    PyArrow to the `system` allocator (avoiding mimalloc's high sys CPU and
+    +450 MB RSS overhead on nested claims tables, while reclaiming idle RSS via
+    malloc_trim) unless the caller explicitly chose a pool."""
+    env = dict(extra) if extra else {}
+    if "ARROW_DEFAULT_MEMORY_POOL" not in os.environ:
+        env.setdefault("ARROW_DEFAULT_MEMORY_POOL", "system")
+    return env
 
 
 def sort_column(table: Table) -> str:
@@ -987,7 +999,9 @@ def bucket_key(table: Table, key: str, sources: list[Path], plan: KeyPlan | None
     }
     desc = f"[sort] {table}/{key}: bucketing"
     # One job at a time in a process: a job holds every bucket's buffer
-    for _, entry in in_parallel(_bucket_source, jobs, desc, "file", len(sources), tasks_per_child=1):
+    for _, entry in in_parallel(
+        _bucket_source, jobs, desc, "file", len(sources), tasks_per_child=1, worker_env=_heavy_worker_env()
+    ):
         _append_jsonl(log, entry)
         done[entry["source"]] = entry
     rows = [sum(r) for r in zip(*(done[n]["rows"] for n in names), strict=True)]
@@ -1156,7 +1170,9 @@ def _spill_again(
     print(f"[sort] {table}/{key}: {len(lost)} buckets to sort again, spilled again from {len(jobs)} files", flush=True)
     out = dict(bucketed)
     desc = f"[sort] {table}/{key}: spilling again"
-    for j, entry in in_parallel(_bucket_source, jobs, desc, "file", tasks_per_child=1):
+    for j, entry in in_parallel(
+        _bucket_source, jobs, desc, "file", tasks_per_child=1, worker_env=_heavy_worker_env()
+    ):
         prior = bucketed[entry["source"]]
         if (
             entry["rows"] != prior["rows"]
@@ -1285,7 +1301,9 @@ def sort_buckets(
     with ThreadPoolExecutor(1) as pool:
         gluing: dict = {}  # future -> part
         ready = [i for i, w in waiting.items() if not w]  # (every bucket sorted before a restart)
-        runs = in_parallel(_sort_bucket, jobs, desc, "bucket", n, tasks_per_child=1, memory=memory)
+        runs = in_parallel(
+            _sort_bucket, jobs, desc, "bucket", n, tasks_per_child=1, memory=memory, worker_env=_heavy_worker_env()
+        )
         for j, entry in runs:
             left -= 1
             i = part_of[j]
@@ -1326,11 +1344,11 @@ def _pack_file(table: Table, key: str, dst: Path, parts: list[Path], listed: lis
     tmp = dst.with_suffix(".tmp")
     rows = pq_glue.concat([str(p) for p in parts], str(tmp))
     tmp.replace(dst)
-    _check_glued(table, key, parts, dst, schema)
+    sha = _check_glued(table, key, parts, dst, schema)
     for part, entry in zip(parts, listed, strict=True):
         if not _unchanged(part, entry):
             raise RuntimeError(f"[sort] {table}/{key}: {part.name} is not as it was sorted: run again to sort it again")
-    return _entry(dst, rows)
+    return {"name": dst.name, "rows": rows, "bytes": dst.stat().st_size, "sha256": sha}
 
 
 def _check_whole(what: str, sources: list[Path], buckets: dict, rows: list[int]) -> None:

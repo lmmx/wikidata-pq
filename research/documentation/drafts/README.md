@@ -31,7 +31,7 @@ labels = pl.scan_parquet("hf://datasets/permutans/wikidata-labels@20260928/en/*.
 print(labels.filter(pl.col("id") == "Q42").collect())
 ```
 
-The files in one folder are sorted across parts in string order of `id`, or `ref` for claims_labels. Q10 comes before Q2. In a table with repeated ids, such as claims, the rows for one id can span row groups and even files. A reader using Parquet statistics can skip a group if the id lies outside its range.
+The files in one folder are sorted across parts in string order of `id`, or `ref` for claims_labels. Q10 comes before Q2. A reader using Parquet statistics can skip a row group if the id lies outside its range. Several groups can contain the same id. The current builder’s defaults keep each subject’s claims in one part per set. That takes [more than sorting](docs/reference/sort.md#checks). Check the [boundaries](demos/README.md#start-with-a-property) before relying on it for a different edition or layout.
 
 If you want the French labels as a stream instead, the dataset card declares a configuration called `fr`. This example uses the optional `datasets` package.
 

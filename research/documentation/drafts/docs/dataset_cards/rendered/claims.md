@@ -20,7 +20,7 @@ Statements about entities from the earlier Parquet copy. One statement occupies 
 
 ## Files
 
-The files are `all/part-{i}-of-{n}.parquet`, sorted across parts by `id` in string order. Q10 comes before Q2. A reader using Parquet statistics can skip row groups whose range excludes the id you want. Equal ids keep their input order, even when they span parts.
+The files are `all/part-{i}-of-{n}.parquet`, sorted across parts by `id` in string order. Q10 comes before Q2. A reader using Parquet statistics can skip row groups whose range excludes the id you want. Statements for one id keep their input order. They can span row groups. Check the id ranges before assuming an id stays in one part of an earlier build.
 
 ## Schema
 

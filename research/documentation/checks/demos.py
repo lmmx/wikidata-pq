@@ -125,12 +125,17 @@ split_topics=pl.read_parquet(base/'test.parquet')
 assert split_topics.height==1 and split_topics['kind'][0] is None and topics['kind'][0] is not None
 n=len(set(r['id'] for r in rows if r['rank']!='deprecated'))
 demo=(ROOT/'research/documentation/drafts/demos/README.md').read_text()
-code=re.search(r'`{3}python\n(.*?)\n`{3}',demo,re.S)[1]
+edges,code=re.findall(r'`{3}python\n(.*?)\n`{3}',demo,re.S)
 (base/'wikidata').mkdir()
 (base/'wikidata'/'20260928').symlink_to(data)
 import contextlib,io
 with contextlib.chdir(base):
     g={}
+    report=io.StringIO()
+    with contextlib.redirect_stdout(report):
+        exec(edges,{})
+    assert report.getvalue().strip()=="Q81 continues into part-1-of-2.parquet"
+    print("Draft footer comparison finds Q81 at the boundary.")
     with contextlib.redirect_stdout(io.StringIO()):
         exec(code,g)
     assert g['kept'].collect().height==0

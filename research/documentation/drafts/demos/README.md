@@ -33,7 +33,9 @@ The claim rows are sorted by subject. If you know that id, a reader can often ru
 
 [properties](properties.py) compares property use among entities with non-deprecated statements and a group of Q ids with many local Wikipedia links. [bearers](bearers.py) starts with subjects using one or more requested properties. “Lift” divides the share with a property in the selected group by its share overall. Its sample is drawn from all the bearers. The median site count uses only those with a matching site. An identifier statement alone doesn’t say that a topic still has a live page.
 
-A file boundary matters here. Suppose two statements about Q81 fall on opposite sides, in this order.
+Both demos count some things a file at a time. When is that safe? With the current default settings the [claims writer](../docs/reference/sort.md#checks) keeps a subject in one file per set. The in-memory case makes just one file. The bucketed case keeps equal ids together when it packs the buckets.
+
+Earlier files, a smaller target or a local rewrite deserve a check. Suppose we ask for two equal parts from the in-memory sort of just these four rows.
 
 ```text
           0                    1
@@ -43,7 +45,42 @@ A file boundary matters here. Suppose two statements about Q81 fall on opposite 
     └─────────────┘      └─────────────┘
 ```
 
-Both files are in order. Adding their distinct id counts gives four, although there are three subjects. The first file tells you Q81 has P3106. Looking only there for its kind (P31) misses the answer in the second. [export_bearers](export_bearers.py) can even keep Q81 with `--without P31`. The demos’ per-file counts, joins and exclusions are useful for exploration. For an exact check on this condition, select and exclude ids across the whole set.
+Both files are in order. Adding their distinct id counts gives four, although there are three subjects. The first file tells you Q81 has P3106. Looking only there for its kind (P31) misses the answer in the second. [export_bearers](export_bearers.py) can even keep Q81 with `--without P31`. If these were two **row groups in one file** instead, both would still be needed to read Q81. The per-file calculation would now see all its statements.
+
+For complete parts already known to be in order, it’s enough to compare the last id of each file with the first of the next. An id on both sides must occur at the ends too. Here we use the filenames’ numeric order and the writer’s string statistics. Stop if those are missing or indicate a decrease. This doesn’t verify the premise that the files are complete and sorted.
+
+```python
+from pathlib import Path
+import pyarrow.parquet as pq
+
+folder = Path("wikidata/20260928/claims/all")
+parts = sorted(folder.glob("part-*-of-*.parquet"), key=lambda p: int(p.name.split("-")[1]))
+if not parts:
+    raise ValueError("No parts found")
+previous = None
+for part in parts:
+    meta = pq.read_metadata(part)
+    if not meta.num_rows:
+        continue
+    if meta.schema.column(0).path != "id":
+        raise ValueError(f"Check the id column in {part}")
+
+    def edge(group):
+        stat = meta.row_group(group).column(0).statistics
+        if stat is None or not stat.has_min_max:
+            raise ValueError(f"No id range for {part}")
+        return stat
+
+    first = edge(0).min
+    if previous is not None:
+        if first < previous:
+            raise ValueError(f"Parts out of order at {part}")
+        if first == previous:
+            print(first, "continues into", part.name)
+    previous = edge(meta.num_row_groups - 1).max
+```
+
+For an exact check on the exclusion even if ids span files, select and exclude ids across the whole set.
 
 ```python
 from pathlib import Path

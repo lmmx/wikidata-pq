@@ -20,7 +20,7 @@ Q3    0  1  1  ─────────────  0  1  1   × 1
 
 [id_sets.py](id_sets.py) takes non-deprecated statements with datatype `external-id`. It counts presence of a property, without testing the snak’s value. A property can itself be a subject. With the defaults, keep properties on at least 50 subjects, then sets of at least two remaining properties. The drawing assumes the three properties passed the first cut.
 
-The first pass counts distinct subject/property pairs in each claims file. The second makes and counts sets in each file, then adds the counts for identical sets. A [subject across a file boundary](../demos/README.md#start-with-a-property) can count twice or lose its set. If the cut came between Q1’s two statements, neither half would reach two.
+The first pass counts distinct subject/property pairs in each claims file. The second makes and counts sets in each file, then adds the counts for identical sets. The current claims writer’s defaults keep a subject in one file per set. If using other inputs, [check the boundaries](../demos/README.md#start-with-a-property). A subject split across files can count twice or lose its set. A cut between Q1’s two statements would leave neither half with two properties. A row group cut inside a file is harmless here.
 
 Now suppose one set occurs 100 times and another just once. Do we want to train on the first one 100 times as often? [train.py](train.py) draws sets with replacement, in proportion to `count ** alpha`. With `alpha = 0.5`, the ratio becomes 10 to 1. With `0.75`, it’s about 32 to 1. A frequent combination can still matter without crowding out quite so many different ones.
 

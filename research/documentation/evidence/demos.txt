@@ -3,6 +3,7 @@ item Q42 (fixture, en then mul) displays 7 of 9. Loses null datatype and French 
 Ancestors of synthetic Q517 with cycles and deprecated parent (3, 7) ['generation', 'id', 'name', 'born', 'died', 'father', 'mother']
 timeline omits unit despite URI match available. Preferred 2020 beats normal 2026. 1500 ha → 15 km².
 export counts two properties, one outlet label. Formula column named from P2579 label.
+Draft footer comparison finds Q81 at the boundary.
 Draft whole-table anti join excludes Q81 across file boundary.
 Four documented demo commands run from the short-directory layout.
 P3106 and P31 split across files. --without P31 retains Q81, loses kind. properties counts 24 for 23 subjects.

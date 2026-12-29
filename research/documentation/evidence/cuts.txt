@@ -1,0 +1,10 @@
+main at threshold 393.216 MiB vs 500 MiB. Aliases would get 6 parts
+scholar at threshold 221.184 MiB vs 500 MiB. Aliases would get 6 parts
+whole buckets, once each in order 27882 cases
+footer example 8 controls including missing stats and disordered parts
+unmodified plan KeyPlan(rows=4, decoded=4848, in_memory=True, larger=False, buckets=1, parts=1)
+memory [[('Q80', 'P31'), ('Q81', 'P3106')], [('Q81', 'P31'), ('Q82', 'P31')]] sum distinct per part 4
+--without P31 retained Q81
+buckets [[('Q80', 'P31'), ('Q81', 'P3106'), ('Q81', 'P31')], [('Q82', 'P31')]] sum distinct per part 3
+--without P31 retained nothing
+one part, row_group_rows=2, footer ranges [('Q80', 'Q81'), ('Q81', 'Q82')] query returned ['P3106', 'P31']

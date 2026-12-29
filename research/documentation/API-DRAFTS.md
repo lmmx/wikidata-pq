@@ -127,7 +127,7 @@ The extension’s other functions accept internal plans, arrays and job descript
 
 ## Demo help
 
-Replace the opening assertions in the indicated scripts. Keep the existing argument synopses. The [new demo page](drafts/demos/README.md) gives the worked counterexamples.
+Replace the opening assertions in the indicated scripts. Keep the existing argument synopses. The current default claims plan keeps a subject together within each set. Warnings about file cuts apply when using other layouts. The [new demo page](drafts/demos/README.md) gives the worked counterexamples.
 
 | Under demos/ | Proposed text |
 |---|---|

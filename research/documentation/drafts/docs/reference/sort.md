@@ -13,7 +13,7 @@ Use string order of `id`, or `ref` for claims_labels. For three statements, with
  Q2   c   ───────────   Q2   c
 ```
 
-Q10 precedes Q2 because “1” precedes “2”. Equal ids keep their input order. Reversing a and c would still leave the ids sorted. This is why we check stability as well. Parquet statistics and the row groups’ `sorting_columns` describe that string order. A reader can rule out ranges, but matching a range doesn’t prove the id occurs. An equal id can straddle an in-memory sort’s file cut.
+Q10 precedes Q2 because “1” precedes “2”. Equal ids keep their input order. Reversing a and c would still leave the ids sorted. This is why we check stability as well. Parquet statistics and the row groups’ `sorting_columns` describe that string order. A reader can rule out ranges, but matching a range doesn’t prove the id occurs. Sorting by itself doesn’t say where the file cuts fall.
 
 ## Stages
 
@@ -51,6 +51,8 @@ The equal-size cut assumes there are rows left for the last part. With deliberat
 4. Plan consecutive buckets per part near equal cumulative row counts. Two targets can select the same boundary. Asking for four parts from buckets of 1, 1, 100 and 1 rows yields three parts. A single bucket can write the part itself. Otherwise each writes with the final settings and `_pack_file` glues the encoded row groups as soon as all the part’s buckets are ready. A short last row group from one bucket stays short.
 
 ## Checks
+
+**Are all the statements of a subject in one file?** For claims in one set, with this writer’s defaults, yes. In memory even 8 GiB × 0.048 is only 393.216 MiB in the estimate (221.184 MiB with scholar’s 0.027). In either case `plan_rows` asks for one part at a 500 MiB target. Above 8 GiB, equal ids share a cell and the packer keeps whole buckets together. This doesn’t limit a subject to one row group. Nor does it apply to an arbitrary file target or table. For example the same 8 GiB estimate with the aliases factor 0.32 would ask for six parts, cut by rows.
 
 `_check_sort` checks a permutation, the selected sort column, ascending order and increasing original positions within ties. It relies on using the same take indices for the other columns. `_check_written` reads the writer’s files with PyArrow and compares schemas, row groups against slices of the sorted table, and total length. Changing just the payload can pass an id-only check and fail readback.
 

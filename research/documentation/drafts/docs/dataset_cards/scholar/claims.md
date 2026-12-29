@@ -15,7 +15,7 @@ Statements about entities in the scholarly set. One statement occupies one row, 
 
 ## Files
 
-The files are `all/part-{i}-of-{n}.parquet`, sorted across parts by `id` in string order. Q10 comes before Q2. A reader using Parquet statistics can skip row groups whose range excludes the id you want. Equal ids keep their input order, even when they span parts.
+The files are `all/part-{i}-of-{n}.parquet`, sorted across parts by `id` in string order. Q10 comes before Q2. A reader using Parquet statistics can skip row groups whose range excludes the id you want. Statements for one id keep their input order. They can span row groups. With the current builder’s default file target the statements for one id stay in a single part of this set.
 
 ## Schema
 

@@ -1,0 +1,33 @@
+Polars 1.34.0
+four nested tables, five debug scripts and views 0–4 pass with scripts on path
+4 alone import missing; 1 and 3 9 2 4 [('en', 'instance of', 'human'), ('fr', 'nature de l’élément', 'être humain'), ('en', 'instance of', 'second')]
+n=500 comparison actually sees 8 rows; 2 eligible
+debug_claims4 [2, 1, 0, 3, 1, 1, 0, 3]
+January [2, 1, 0, 3, 1, 1, 0, 3]
+repair [2, 1, 3, 3, 1, 1, 0, 3]
+sequences 0..3 or absent 1681 cartesian, join, January 3468 Python 2550 disagreements 600
+changed row 11 escapes ten-row sample; bag equality survives permutations
+duplicate value key: both, vs first only
+Polars 1.44.2
+four nested tables, five debug scripts and views 0–4 pass with scripts on path
+4 alone import missing; 1 and 3 9 2 4 [('en', 'instance of', 'human'), ('fr', 'nature de l’élément', 'être humain'), ('en', 'instance of', 'second')]
+n=500 comparison actually sees 8 rows; 2 eligible
+debug_claims4 [2, 1, 0, 3, 1, 1, 0, 3]
+January [2, 1, 0, 3, 1, 1, 0, 3]
+repair [2, 1, 3, 3, 1, 1, 0, 3]
+sequences 0..3 or absent 1681 cartesian, join, January 3468 Python 2550 disagreements 600
+changed row 11 escapes ten-row sample; bag equality survives permutations
+duplicate value key: both, vs first only
+rule E by source row [(0, 'de'), (0, 'en'), (0, 'fr'), (0, 'it'), (2, 'ja')] unsplit [('Q1', 'P31'), ('Q2', 'P2'), ('Q2', 'P3')]
+Polars 2.0.0
+four nested tables, five debug scripts and views 0–4 pass with scripts on path
+4 alone import missing; 1 and 3 9 2 4 [('en', 'instance of', 'human'), ('fr', 'nature de l’élément', 'être humain'), ('en', 'instance of', 'second')]
+n=500 comparison actually sees 8 rows; 2 eligible
+debug_claims4 [2, 1, 0, 3, 1, 1, 0, 3]
+January [2, 1, 0, 3, 1, 1, 0, 3]
+repair [2, 1, 3, 3, 1, 1, 0, 3]
+sequences 0..3 or absent 1681 cartesian, join, January 3468 Python 2550 disagreements 600
+changed row 11 escapes ten-row sample; bag equality survives permutations
+duplicate value key: both, vs first only
+rule E by source row [(0, 'de'), (0, 'en'), (0, 'fr'), (0, 'it'), (2, 'ja')] unsplit [('Q1', 'P31'), ('Q2', 'P2'), ('Q2', 'P3')]
+shipped statement layout agrees on all 3 rows of this synthetic shared schema

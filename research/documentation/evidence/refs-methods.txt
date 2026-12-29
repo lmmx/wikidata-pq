@@ -1,0 +1,29 @@
+part-0-of-1.parquet: 0 MB; the needed leaves:
+  property
+  datavalue.id
+  datavalue.unit
+  references.list.element.snaks.list.element.value.list.element.property
+  references.list.element.snaks.list.element.value.list.element.datavalue.id
+  references.list.element.snaks.list.element.value.list.element.datavalue.unit
+  qualifiers.list.element.value.list.element.property
+  qualifiers.list.element.value.list.element.datavalue.id
+  qualifiers.list.element.value.list.element.datavalue.unit
+1. every column, Polars: 0 s, peak 0.1 GiB, 16 refs
+2. needed leaves, pyarrow, Polars explode: 0 s (read 0 s, explode and unique 0 s), peak 0.1 GiB, 16 refs; same refs
+3. needed leaves, pyarrow memory-mapped, Polars explode: 0 s (read 0 s, explode and unique 0 s), peak 0.1 GiB, 16 refs; same refs
+4. needed leaves, pyarrow, pyarrow flatten (file_refs): 0 s (read 0 s, flatten 0 s, refs and unique 0 s), peak 0.1 GiB, 16 refs; same refs
+2.0.0 25.0.1
+dump
+scanned {'statement': 16, 'qualifier': 2, 'reference': 1} distinct 16 by field {'labels': 5, 'property-labels': 10, 'unit-labels': 1}
+1 every column, Polars 16
+2 needed leaves, pyarrow, Polars explode 16
+3 needed leaves, pyarrow memory-mapped, Polars explode 16
+4 needed leaves, pyarrow, pyarrow flatten (file_refs) 16
+file_refs agrees; ParquetFile selects 9 leaves, read_table and Polars with use_pyarrow fail
+scholar
+scanned {'statement': 10, 'qualifier': 2, 'reference': 1} distinct 16 by field {'labels': 5, 'property-labels': 10, 'unit-labels': 1}
+1 every column, Polars 16
+2 needed leaves, pyarrow, Polars explode 16
+3 needed leaves, pyarrow memory-mapped, Polars explode 16
+4 needed leaves, pyarrow, pyarrow flatten (file_refs) 16
+file_refs agrees; ParquetFile selects 9 leaves, read_table and Polars with use_pyarrow fail

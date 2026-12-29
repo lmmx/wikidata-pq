@@ -30,13 +30,14 @@ Two qualifications to those tests matter when you change the checkout or the inp
 
 ## Earlier investigations
 
-* `p31_survey.py --data DIR --missing FILE` needs a Parquet list of missing ids and source chunks with claims JSON. It matches a particular key order, can reuse its output and can query Wikidata for class names. The release uses a [stored list](dump.md#scholarly-works).
+* `p31_survey.py --data DIR --missing FILE` needs a Parquet list of missing ids and source chunks with claims JSON. It matches a particular key order, counts repeated statements, can reuse its output and can query Wikidata for class names. The release uses a [stored list](dump.md#scholarly-works). See the [worked examples](https://github.com/lmmx/wikidata-pq/blob/master/scripts/README.md#which-classes-were-missing).
 * `bench_workers.py` assumes an earlier split and run loop. Don’t use it for a current trial. See [Tuning](../guide/tuning.md).
 * `refs_bench.py FILE [METHOD ...]` compares ways of reading claim references.
 
 ## For the philippesaade build
 
 * `eta.py` uses the older build’s audit times and archived sizes. `profile_chunk.py [N]` copies a downloaded source chunk into scratch and profiles processing. Check configured paths such as quarantine too.
+* [The old language examples](https://github.com/lmmx/wikidata-pq/blob/master/scripts/blog/avoiding-cartesian-blog/README.md) start with label lists inside claims. A dump release stores statements once and builds the [label lookup](claims-labels.md) separately.
 * `scripts/source_size/` holds two different listings. The old plots, `calculate_chunk_sizes.py`, `plot_file_sizes*.py`, `plot_language_hist*.py`, `check_transforms.py`, `debug_claims*.py` and `test_partitioning.py` belong to particular layouts and local files. The last looks for `chunk_0-00400-of-00546.parquet` under each `results/{table}`. Missing files are skipped even when it prints “All tables processed successfully!”. With files it exercises the [standalone partition helpers](partitioning.md#writing-partitions) on every table. For a claims file with a null column in every row this can leave no output directory to inspect.
 
 !!! warning "Two scripts that change published data"

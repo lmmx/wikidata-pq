@@ -72,3 +72,127 @@ def populate(pr):
         The split at '-' below assumes names such as chunk_0-00000-of-00546.parquet.
         size_gb is GiB rounded per file. Use size for exact totals.
     """)
+    pr.doc("scripts/eta.py","", """
+        Estimate progress through the older one-file-per-chunk source.
+
+        python scripts/eta.py
+        Needs chunk_0.parquet in at least one audit subdirectory. Count the
+        listed sizes through the highest chunk number seen, even across gaps,
+        and time from the earliest file for 0 to the latest for that number.
+        The listing and the printed GB and GB/h are in GiB and GiB/h.
+    """)
+    pr.comments("scripts/eta.py",22,22,
+                "Use the first audit timestamp for chunk 0 as a proxy for the start.",prefix="    # ")
+    pr.doc("scripts/profile_chunk.py","", """
+        Profile process() on a local chunk of the older source.
+
+        python scripts/profile_chunk.py [N]
+        Look under the checkout's data/ for chunk_N.parquet, default 188.
+        Copy it and pass temporary data, output and state directories. Other
+        paths, including quarantine, still follow the process configuration.
+        Use a separate working directory with WIKIDATA_RELEASE unset.
+    """)
+    pr.doc("scripts/debugging/profile_chunk.py","", """
+        Earlier timing experiment on chunk 3 of the Parquet source.
+
+        This can request a real download and write to misc/profile_chunk/.
+        It expects the old processor API. For example normalise_map_direct
+        now writes the file and returns None, so the next .lazy() fails.
+        See scripts/README.md for the two different profiles.
+    """)
+    pr.comments("scripts/debugging/debug_aliases.py",1,1, """
+        Earlier aliases probe. Targets a fixed /tmp path. The current
+        normalise_map_direct accepts lists=, rejects lor= and returns None.
+    """)
+    pr.comments("scripts/debugging/debug_descs.py",1,1, """
+        Earlier descriptions probe. Can write /tmp/debug_descs.parquet.
+        The current normalise_map_direct returns None, so .head() fails.
+    """)
+    pr.doc("scripts/debugging/bisect_lookup.py","", """
+        Search for individual label rows that fail a historical lookup decode.
+
+        Use the older chunk_2.parquet path below and overwrite lookup_chunk_2.parquet.
+        Try normalise_json without the current lookup_to_long options. Recursively
+        split a failing group in two, reporting only isolated failing rows.
+        A failure that needs both halves can leave no such row.
+    """)
+    pr.doc("scripts/p31_survey.py","", """
+        Which P31 values were common among ids missing from the earlier copy?
+
+        Supply --data with chunk_*.parquet (id, claims JSON) and --missing
+        with the anti-join's id column. A built part can lack this JSON.
+        Use a fresh --out for each survey. An existing output skips both
+        input reads. The class label cache beside it can be filled from the
+        Wikidata API.
+
+        Take the largest Q number among retained ids as the cutoff. The
+        numeric suffix comparison is a proxy for age. The regex matches a
+        particular spelling of an item-valued P31 mainsnak at any rank.
+        A repeated match counts again in its class's total. Select classes
+        with at least 100 missing matches among the old rows and at least
+        --threshold of old matches missing (default 0.99). Report how many
+        old missing rows have any of those classes.
+    """)
+    pr.doc("scripts/refs_bench.py","", """
+        Compare methods of collecting references from one statement file.
+
+        python scripts/refs_bench.py CLAIMS_FILE [METHOD ...]
+        Run the requested methods in order, each in a new process. Compare
+        the sorted references with the first result and print differences.
+        The method timer stops before the comparison sort. Peak RSS assumes
+        Linux units. The default is all four methods.
+
+        1. Read through Polars and explode the nested lists.
+        2. Select just the needed leaves with ParquetFile.read, then use
+           Polars for the explode. The same leaf paths through lists can
+           fail with pyarrow.parquet.read_table.
+        3. As 2 with memory mapping.
+        4. Select the leaves, flatten in Arrow, then take refs in Polars.
+
+        See docs/journal/2026-10-05-sort-speed.md for a single-file comparison.
+        Current file_refs delegates to table_refs. With sidecars finalise
+        can avoid this read altogether.
+    """)
+    pr.doc("scripts/check_transforms.py","",
+           "Check column names on four older nested tables. Skip absent inputs.")
+    pr.doc("scripts/debug_claims2.py","",
+           "Try expanding the property labels in two rows of an older claims layout.")
+    pr.doc("scripts/debug_claims3.py","", """
+        Inspect an older nested sample. The label counts in the printed
+        illustration are examples. The script assumes at least one
+        wikibase-item statement among the first hundred.
+    """)
+    pr.doc("scripts/debug_claims4.py","",
+           "Try language matches by datatype on the January 2026 claims layout.")
+    pr.doc("scripts/debug_claims4.py","transform_quantity","""
+        Match languages for a nonempty unit-label list and take the property
+        languages for an empty list. A null list passes neither filter.
+    """)
+    pr.doc("scripts/debug_claims4.py","transform_monolingualtext",
+           "Keep a row only where a property label has the text's language.")
+    pr.comments("scripts/debug_claims4.py",135,139,
+                "Look for a property label in that language. Without a match the row disappears.",
+                prefix="        # ")
+    base="scripts/blog/avoiding-cartesian-blog/"
+    for path in ("scripts/debug_claims5.py",base+"compare_perf.py"):
+        pr.doc(path,"","""
+            Time two ways of matching labels in the old nested layout.
+            Limit the base before selecting Wikibase items and properties.
+            See scripts/blog/avoiding-cartesian-blog/README.md for the cases.
+        """)
+        pr.doc(path,"transform_efficient",
+               "Keep shared languages and take the first matching value label for each.")
+        pr.comments(path,115,115,"Compare counts only. A changed label can pass.",prefix="    # ")
+    p=base+"debug_claims_map_elems.py"
+    pr.doc(p,"","""
+        Compare a Python lookup and a join in the January claims experiment.
+        Time each lazy query through collection after counting eligible
+        statements separately. Repeated keys can produce different answers.
+    """)
+    pr.doc(p,"transform_map_elements",
+           "Search the value labels in Python and take the first hit per property label.")
+    pr.doc(p,"transform_join_lookup",
+           "Match all pairs sharing both the input row number and the language.")
+    pr.comments(p,130,130,
+                "Check counts, then sample the first ten in four columns. Ties can reorder.",
+                prefix="    # ")

@@ -1,0 +1,6 @@
+Current chunk:     2 / Elapsed:            1.00 h / Processed:          2.6 GB / 893.3 GB (0.29%) / Rate:               2.6 GB/h / ETA:                339.4 h remaining
+legacy eta counts the missing middle chunk. No 0 => ValueError; hyphen suffix => AttributeError
+top-level profile default 188; copied input, scratch state/output; process takes quarantine root from config
+debugging profile asks for 3, then .lazy() on None after writing labels
+map writer returns None; debug_aliases lor=True rejected
+bisect_lookup synthetic 4 rows ok; injected pair fault missed; singleton 3 found

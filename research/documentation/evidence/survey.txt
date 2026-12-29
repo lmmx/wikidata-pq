@@ -1,0 +1,6 @@
+matches (repeated, once, absent, reordered, deprecated + qualifier, once, non-Q) [100, 1, 0, 0, 1, 1, 0] ['Q5']
+cut Q5, new P7 and Q6; selected class [('Q13442814', 101, 100, 0.9900990099009901)] from two old subjects, one missing
+covered missing rows 1/3; missing with empty match list 2
+after change: stale output still counts 100 missing; fresh 99/100 meets 99% but fails count
+missing label cached as null; list view uses id fallback
+file without raw claims is rejected

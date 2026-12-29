@@ -1,0 +1,3 @@
+Observed null numeric P-subject materialised as Qnull by data.members. Prefix, alias, description, classes and nullable code cases passed.
+Fixture seed 3 selected, candidates 745 best Q1766 stored 0.967459 full 0.967459
+Full and truncated equal vectors 1 / 0.64 helper limit 12, page override 16. Six files read through 6 local ranges.

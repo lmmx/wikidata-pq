@@ -1,0 +1,8 @@
+DuckDB 1.5.5 PyArrow 25.0.1
+Six front-matter configs and seven writer field lists checked
+original postings query rejected: BYTE_STREAM_SPLIT encoding is only supported for FLOAT or DOUBLE data
+Q846780 3 features, postings terms 3 eligible 745 max absolute change from full 8e-06
+Q846780 3 features, postings terms 3 eligible 745 max absolute change from full 8e-06
+Q782 10 features, postings terms 8 eligible 1038 max absolute change from full 0.137358
+Q782 10 features, postings terms 10 eligible 1381 max absolute change from full 4e-06
+Full SQL and registered Arrow postings agree with independent joins on all printed neighbours

@@ -1,0 +1,13 @@
+sum over printed set-size rows 351 bins, 4007832 sets, 56320531 entries, 31907221 kept subjects counted by file
+SIMBAD + Gaia fraction 0.143161 subject share retained 0.59544
+v0 alpha 0.5 approximate steps from 4096 batches 24415 last training point (24000, 8.0, 0.9067611694335938)
+Held out: recall at set size 0.958, 8.0 features active per set, 1,607 of 4,096 features never active
+live 3578 zero sets 5803 codes 31682565 gap to kept 224656 postings 98172844 names with aliases 66013180 labelled codes 31678084 sum of rounded MB 3080.0
+Kalman filter: 13 features, 279,043 candidates, max score 0.79
+8 seed logs with matching feature counts, distinct non-seed candidates and bounded printed similarities
+v1 alpha 0.75 approximate steps from 4096 batches 48829 last training point (48000, 8.0, 0.9534848928451538)
+Held out: recall at set size 0.976, 8.3 features active per set, 1,270 of 4,096 features never active
+live 3278 zero sets 2422 codes 31887664 gap to kept 19557 postings 121604674 names with aliases 66013180 labelled codes 31883176 sum of rounded MB 3270.5
+Kalman filter: 18 features, 223,782 candidates, max score 0.717
+8 seed logs with matching feature counts, distinct non-seed candidates and bounded printed similarities
+A 2-ID and an 8-ID set with 0 and 8 hits give recall 0.8 vs the unweighted per-draw average 0.5

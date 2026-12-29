@@ -1,0 +1,1122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wikidata ID Features</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --fg: #1f1d1a; --muted: #6e6a62; --faint: #9a958b; --line: #e3dfd6;
+    --card: #ffffff; --panel: #fbfaf7; --accent: #4c3fc9; --accent-2: #8a7ff0;
+    --chip: #efedf9; --chip-fg: #352c94; --pill: #f1efe9; --pill-hover: #e4e0f8;
+    /* level tints, broad (light) to specific (deep) */
+    --lv0: #c9c3f3; --lv1: #9f94ec; --lv2: #6f60dc; --lv3: #3f2fb8;
+    --lvt0: #2a2266; --lvt1: #1d1650; --lvt2: #ffffff; --lvt3: #ffffff;
+    --shadow: 0 1px 2px rgba(30, 25, 10, .05), 0 4px 16px rgba(30, 25, 10, .05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121214; --fg: #ecebf2; --muted: #a4a2ad; --faint: #77757f; --line: #2a2a30;
+      --card: #1b1b20; --panel: #17171b; --accent: #a99eff; --accent-2: #7c6ff0;
+      --chip: #262342; --chip-fg: #cfc9ff; --pill: #24242a; --pill-hover: #312d55;
+      --lv0: #3b3566; --lv1: #5a4fa6; --lv2: #7f72e0; --lv3: #b3a9ff;
+      --lvt0: #e6e2ff; --lvt1: #ffffff; --lvt2: #ffffff; --lvt3: #1b1640;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 16px 64px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1 { font-size: 1.5rem; margin: 0; letter-spacing: -.01em; }
+  .top-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+  .runs { font-size: .86rem; color: var(--muted); }
+  .runs select {
+    margin: 0 6px; font: inherit; padding: 2px 6px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--card); color: var(--fg);
+  }
+  .lede { color: var(--muted); margin: 6px 0 18px; max-width: 760px; }
+
+  /* search */
+  .search { position: relative; max-width: 760px; }
+  .search input {
+    width: 100%; padding: 13px 16px; font-size: 1.05rem; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--card); color: var(--fg); box-shadow: var(--shadow);
+  }
+  .search input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .suggest {
+    position: absolute; left: 0; right: 0; top: 100%; margin-top: 6px; z-index: 5;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.14); max-height: min(60vh, 520px); overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .suggest button {
+    display: block; width: 100%; text-align: left; padding: 9px 16px; border: 0;
+    background: none; color: var(--fg); font: inherit; cursor: pointer;
+  }
+  .suggest button:hover, .suggest button.on { background: var(--chip); }
+  .suggest .d { color: var(--muted); font-size: .87rem; }
+  .suggest button.nofeat, .suggest button.nofeat .d { color: var(--faint); }
+  .suggest button.type { border-bottom: 1px solid var(--line); }
+  .search-row { display: flex; gap: 10px; align-items: center; max-width: 840px; }
+  .search-row .search { flex: 1; min-width: 0; max-width: none; }
+  .aliases { display: inline-flex; gap: 4px; align-items: center; font-size: .78rem; color: var(--faint); cursor: pointer; white-space: nowrap; }
+  .aliases input { margin: 0; }
+  .suggest button.nofeat b { font-weight: 500; }
+  .status { color: var(--muted); font-size: .85rem; min-height: 1.4em; margin: 8px 0 18px; }
+  .busy::after { content: " …"; }
+  .loading { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .86rem; padding: 6px 0; }
+  .loading::before {
+    content: ""; flex: none; width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite;
+  }
+  .loading .count { font-variant-numeric: tabular-nums; }
+  .loading .track { flex: 0 0 120px; height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .loading .track b { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .loading::before { animation: none; border-top-color: var(--line); border-right-color: var(--accent); } }
+  .muted { color: var(--muted); }
+  .small { font-size: .86rem; }
+
+  /* item header */
+  .head { margin: 6px 0 20px; }
+  .head h2 { font-size: 2rem; line-height: 1.15; margin: 0; letter-spacing: -.02em; }
+  .head .desc { color: var(--muted); font-size: 1.05rem; margin-top: 4px; }
+  .qid {
+    display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px;
+    border: 1px solid var(--line); font-size: .8rem; color: var(--muted); vertical-align: middle;
+  }
+
+  /* two columns: what it is, what it is like */
+  .cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px 18px 8px; box-shadow: var(--shadow);
+  }
+  .panel > h3 { margin: 0; font-size: 1.1rem; }
+  .panel > .sub { color: var(--muted); font-size: .88rem; margin: 2px 0 14px; }
+
+  /* the level ladder */
+  .band { margin: 0 0 14px; }
+  .band-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .band-head b { font-size: .92rem; }
+  .band-head span { color: var(--faint); font-size: .8rem; }
+  .doll { display: inline-flex; gap: 2px; vertical-align: middle; }
+  .doll i { width: 7px; height: 12px; border-radius: 2px; background: var(--line); }
+  .doll i.on { background: var(--lvc); }
+
+  .feat {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; align-items: baseline;
+    padding: 6px 4px; border-bottom: 1px solid var(--line); color: var(--fg);
+  }
+  .feat:hover { background: var(--chip); text-decoration: none; }
+  .feat .name { font-weight: 600; }
+  .feat .count { color: var(--faint); font-size: .78rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .feat .cats { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
+  .feat .cats:empty { display: none; }
+  .feat .meter { grid-column: 1 / -1; margin-top: 3px; }
+  .grid .feat { border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+  /* on an item's page, one line per family: name, catalogues, count, weight */
+  .band .feat {
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto 44px; gap: 8px;
+    align-items: center; padding: 3px 2px; font-size: .86rem;
+  }
+  .band .feat .name { white-space: nowrap; }
+  .band .feat .cats { grid-column: auto; font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .band .feat .meter { grid-column: auto; margin-top: 0; order: 3; }
+  .band .feat .cats { order: 1; }
+  .band .feat .count { order: 2; }
+  .band .feat .doll { display: none; }  /* the band head shows the level */
+  .band { margin: 0 0 8px; }
+  .band-head { margin-bottom: 2px; }
+  .meter { height: 3px; border-radius: 2px; background: var(--line); margin-top: 8px; overflow: hidden; }
+  .meter > div { height: 100%; background: var(--lvc); }
+  .chip {
+    display: inline-block; margin: 2px 4px 2px 0; padding: 1px 8px; border-radius: 6px;
+    background: var(--chip); color: var(--chip-fg); font-size: .8rem;
+  }
+  .faded { opacity: .62; }
+  details.more summary { cursor: pointer; color: var(--muted); font-size: .86rem; margin: 2px 0 10px; }
+
+  /* neighbours */
+  .pill {
+    display: inline-block; margin: 0 6px 6px 0; padding: 4px 11px; border-radius: 999px;
+    background: var(--pill); color: var(--fg); font-size: .9rem; border: 1px solid transparent;
+  }
+  a.pill:hover { background: var(--pill-hover); text-decoration: none; border-color: var(--accent-2); }
+  .pill small { color: var(--faint); margin-left: 4px; font-size: .75rem; }
+
+  .links { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 3px 12px; margin: 0 0 12px; font-size: .86rem; }
+  .links dt { color: var(--muted); max-width: 14em; overflow-wrap: anywhere; }
+  .links dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .stack { display: grid; gap: 20px; align-content: start; }
+  .linked { margin-top: 14px; }
+  .linked:empty { display: none; }
+  .thin { margin: 0 0 10px; padding: 8px 10px; font-size: .86rem; background: var(--chip); border-radius: 6px; }
+  .nb { --cols: 16; }
+  .nb .row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto 58px; gap: 10px; align-items: center;
+    padding: 4px 0; border-bottom: 1px solid var(--line);
+  }
+  .nb .dots { display: grid; grid-template-columns: repeat(var(--cols), 9px); gap: 2px; }
+  .nb .dots i { width: 9px; height: 9px; }
+  .nb .head-row { border-bottom: 1px solid var(--fg); padding-bottom: 3px; align-items: end; }
+  .nb .head-row .dots { align-items: end; }
+  .nb .colname {
+    writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden;
+    max-height: 104px; text-overflow: ellipsis; font-size: .68rem; line-height: 9px; color: var(--muted);
+  }
+  .nb .colname:hover { color: var(--accent); text-decoration: none; }
+  .nb .wbar { width: 9px; background: var(--accent); margin-top: 3px; }
+  .nb .brackets { display: grid; grid-template-columns: repeat(var(--cols), 9px); gap: 2px; margin-bottom: 3px; }
+  .nb .brackets span {
+    border-top: 2px solid var(--lvc); font-size: .6rem; color: var(--faint); line-height: 1.6;
+    white-space: nowrap; overflow: hidden;
+  }
+  .nb .hlabel { font-size: .74rem; color: var(--faint); align-self: end; }
+  .nb .row.other .who a { color: var(--muted); }
+  .nb .row.other .dots i.on { background: var(--faint); border-color: var(--faint); }
+  .nb .divide { padding: 10px 0 2px; font-size: .78rem; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .sim { font-size: .78rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .sim .meter { margin-top: 2px; }
+  .sim .meter > div { background: var(--accent-2); }
+  .nb .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dots { display: inline-flex; gap: 2px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--line); box-sizing: border-box; }
+  .dots i.on { background: var(--accent); border-color: var(--accent); }
+
+  .isa { margin-top: 6px; font-size: .9rem; color: var(--muted); }
+  .isa a { margin-right: 6px; }
+  .only { margin: 0 0 10px; font-size: .84rem; color: var(--muted); }
+  .only button {
+    margin: 0 4px 5px 0; padding: 2px 9px; border-radius: 999px; font: inherit; cursor: pointer;
+    border: 1px solid var(--line); background: var(--card); color: var(--fg);
+  }
+  .only .same { display: block; margin-bottom: 6px; cursor: pointer; }
+  .only .same input { vertical-align: -2px; margin: 0 4px 0 0; }
+  .only button.under { border-style: dashed; }
+  .links a.v { cursor: pointer; }
+  .vmenu {
+    position: absolute; z-index: 20; min-width: 200px; max-width: min(360px, calc(100vw - 16px));
+    display: grid; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .16); font-size: .86rem;
+  }
+  .vmenu a, .vmenu button {
+    display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 0; border-radius: 5px;
+    background: none; font: inherit; color: var(--fg); text-align: left; cursor: pointer;
+  }
+  .vmenu a:hover, .vmenu button:hover, .vmenu a:focus-visible, .vmenu button:focus-visible { background: var(--chip); text-decoration: none; }
+  .vmenu svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; color: var(--muted); }
+  .withlist .row { grid-template-columns: minmax(0, 1fr); }
+  .withlist .desc { color: var(--muted); font-size: .82rem; margin-left: 8px; }
+  .only.pinned #pin-note { margin-left: 4px; }
+  .only button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .nb .kind { color: var(--faint); font-size: .8rem; margin-left: 6px; }
+  .nb .kind.odd { color: #c2410c; }
+  @media (prefers-color-scheme: dark) { .nb .kind.odd { color: #fb923c; } }
+
+  /* feature page */
+  .crumbs { font-size: .86rem; color: var(--muted); margin-bottom: 6px; }
+  .crumbs a { color: var(--muted); }
+  .props { list-style: none; padding: 0; margin: 0 0 12px; }
+  .props li { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 10px; align-items: center; padding: 4px 0; }
+  .props .bar { height: 6px; border-radius: 3px; background: var(--lvc); }
+
+  /* home */
+  .examples { margin: 4px 0 26px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  details.how { max-width: 760px; margin: 0 0 22px; color: var(--muted); font-size: .92rem; }
+  details.how summary { cursor: pointer; color: var(--fg); }
+  details.how p { margin: 8px 0; }
+  footer { margin-top: 44px; color: var(--muted); font-size: .84rem; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top-row">
+    <h1>Wikidata ID Features</h1>
+    <label id="runs" class="runs" hidden>Model run <select id="run"></select>
+      <span id="run-note" class="muted small"></span></label>
+  </div>
+  <p class="lede">
+    Which items would you find from the Kalman filter’s external identifiers alone?
+    Try a name or a Q id. Compare the patterns of identifiers the items share.
+  </p>
+  <div class="search-row">
+    <div class="search">
+      <input id="q" type="search" placeholder="Loading…" autocomplete="off" disabled>
+      <div id="suggest" class="suggest" hidden></div>
+    </div>
+    <label class="aliases" for="use-aliases" title="Also search English and multilingual aliases"><input
+      type="checkbox" id="use-aliases"> aliases</label>
+  </div>
+  <div id="status" class="status loading">Loading the page’s code</div>
+  <div id="view"></div>
+  <footer>
+    Data from <a href="https://huggingface.co/datasets/permutans/wikidata-id-matryoshka-sae-features">permutans/wikidata-id-matryoshka-sae-features</a>
+    (CC0, from Wikidata), read in your browser with
+    <a href="https://github.com/hyparam/hyparquet">hyparquet</a>.
+    Links and statement searches send ids to Wikidata for live results.
+    <a href="https://github.com/lmmx/wikidata-pq/tree/master/sae">How the model was trained</a>.
+  </footer>
+</main>
+
+<script>
+  // Array#at, used by hyparquet, for Safari before iOS 15.4
+  if (!Array.prototype.at) {
+    const at = function (i) { i = Math.trunc(i) || 0; if (i < 0) i += this.length; return this[i]; };
+    for (const C of [Array, Int8Array, Uint8Array, Int16Array, Uint16Array, Int32Array, Uint32Array,
+      Float32Array, Float64Array]) Object.defineProperty(C.prototype, "at", { value: at, configurable: true, writable: true });
+  }
+  // Before the page's module runs, and whatever stops it: say what went wrong
+  (function () {
+    const say = (msg) => {
+      const el = document.getElementById("status");
+      if (!el) return;
+      el.classList.remove("loading");
+      el.textContent = `Couldn’t load the page: ${msg}. Reloading may help; the browser’s console has details.`;
+    };
+    window.pageFailed = say;
+    addEventListener("error", (e) => {
+      const src = e.target && e.target.src;
+      say(src ? `couldn’t fetch ${src}` : e.message || "a script error");
+    }, true);
+    addEventListener("unhandledrejection", (e) => say((e.reason && e.reason.message) || String(e.reason)));
+    setTimeout(() => {
+      const el = document.getElementById("status");
+      if (el && el.classList.contains("loading")) el.textContent += " (still waiting after 30 s)";
+    }, 30000);
+  })();
+</script>
+<script type="module" onerror="window.pageFailed && window.pageFailed('the page’s code did not load')">
+import * as hyparquet from "https://cdn.jsdelivr.net/npm/hyparquet@1.31.2/+esm";
+import { compressors } from "https://cdn.jsdelivr.net/npm/hyparquet-compressors@1.1.2/+esm";
+import { makeData, neighbours } from "./data.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fmt = (n) => Number(n).toLocaleString("en");
+const compact = (n) => Intl.NumberFormat("en", { notation: "compact" }).format(n);
+const status = (msg, busy = false) => {
+  $("status").textContent = msg;
+  $("status").classList.remove("loading");  // the spinner is for the first load only
+};
+
+const REPO = "https://huggingface.co/datasets/permutans/wikidata-id-matryoshka-sae-features/resolve/main/";
+
+// The runs (trained models) published, each in its own folder; ?run= picks one, else the last
+$("status").textContent = "Finding the model runs";
+const runs = await fetch(REPO + "runs.json").then((r) => (r.ok ? r.json() : []), () => []);
+const asked = new URLSearchParams(location.search).get("run");
+const run = runs.find((r) => r.run === asked) ?? runs[runs.length - 1];
+const data = makeData({ hyparquet, compressors, base: run ? `${REPO}${run.run}/` : REPO });
+if (runs.length) {
+  $("run").innerHTML = runs.map((r) => `<option value="${esc(r.run)}"${r === run ? " selected" : ""}>${
+    esc(r.run)}</option>`).join("");
+  // The Wikidata it was trained on: a release (a dump date), or the 2026-05-07 copy before them
+  const dumped = (run.release ?? "20260507").replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
+  $("run-note").textContent = `Wikidata ${dumped}, items^${run.alpha}, ${compact(run.samples)} target draws, k=${run.k}`;
+  $("run-note").title = run.note ?? "";
+  $("runs").hidden = false;
+  $("run").addEventListener("change", () => {
+    const params = new URLSearchParams(location.search);
+    params.set("run", $("run").value);
+    location.search = params.toString();  // keeps the #item= or #feature= hash
+  });
+}
+
+// The four nested levels of the dictionary, by the run's group sizes
+const [g0, g1, g2, g3] = run?.groups ?? [64, 192, 768, 3072];
+const LEVELS = [
+  { name: "Broad", blurb: `one of the first ${fmt(g0)} features` },
+  { name: "General", blurb: `one of the next ${fmt(g1)}` },
+  { name: "Specific", blurb: `one of the next ${fmt(g2)}` },
+  { name: "Niche", blurb: `one of the last ${fmt(g3)}` },
+];
+const EXAMPLES = [
+  ["Kalman filter", "Q846780"], ["GFC", "Q896666"], ["red fox", "Q8332"], ["Tetris", "Q71910"],
+  ["Emmy Noether", "Q7099"], ["caffeine", "Q60235"], ["Casablanca", "Q132689"],
+  ["Hilbert space", "Q190056"],
+];
+
+
+
+// The other files' footers, fetched while the features load
+for (const name of ["names.parquet", "items.parquet", "postings.parquet"]) data.warm(name);
+const loading = (msg) => { $("status").textContent = msg; };
+loading("Loading this run’s features");
+const features = new Map();
+for (const f of await data.features()) features.set(f.feature, f);
+const children = new Map();
+for (const f of features.values())
+  if (f.parent != null && f.items > 0) {
+    if (!children.has(f.parent)) children.set(f.parent, []);
+    children.get(f.parent).push(f);
+  }
+for (const list of children.values()) list.sort((a, b) => b.items - a.items);
+status("");
+$("q").disabled = false;
+$("q").placeholder = "Search an item by name: Kalman filter, red fox, Casablanca…";
+
+
+// Whether neighbours start narrowed to the item's own kind (on unless turned off)
+function sameKind(set) {
+  try {
+    if (set !== undefined) localStorage.setItem("same-kind", set ? "1" : "0");
+    return localStorage.getItem("same-kind") !== "0";
+  } catch {
+    return set ?? true;
+  }
+}
+
+// The class hierarchy ("instance of" / "subclass of"), loaded on the first item view
+let classesP;
+const classMap = () => (classesP ??= data.classes().then((rows) =>
+  new Map(rows.map((c) => [c.class, { ...c, parents: c.parents ?? [] }]))));
+classMap();  // fetch it ahead of the first item view
+const className = (classes, c) => classes.get(c)?.label || `Q${c}`;
+// A class and every class above it
+function ancestors(classes, c, memo = ancestors.memo) {
+  if (memo.has(c)) return memo.get(c);
+  const out = new Set([c]);
+  memo.set(c, out);  // a cycle stops here
+  for (const p of classes.get(c)?.parents ?? []) for (const a of ancestors(classes, p, memo)) out.add(a);
+  return out;
+}
+ancestors.memo = new Map();
+// Top-level classes that nearly everything is under: no use to narrow by
+const TOO_GENERAL = new Set([
+  35120, 488383, 151885, 7184903, 223557, 16889133, 1190554,  // entity, object, concept, ...
+]);
+// The classes above an item's kinds, nearest first, up to `depth` steps, short of the top
+function lineup(classes, kinds, depth) {
+  const out = [], seen = new Set();
+  let level = [...kinds];
+  for (let d = 0; d <= depth && level.length; d++) {
+    const next = [];
+    for (const c of level) {
+      if (seen.has(c) || TOO_GENERAL.has(c)) continue;
+      seen.add(c);
+      out.push(c);
+      next.push(...(classes.get(c)?.parents ?? []));
+    }
+    level = next;
+  }
+  return out;
+}
+
+// The statement controls' icons: a funnel (filter the similar items) and a list (every item)
+const ICON = {
+  filter: `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 2h9L7 6.5V10L5 9V6.5z"/></svg>`,
+  list: `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3h8M2 6h8M2 9h8"/></svg>`,
+};
+
+// An item's own links on Wikidata (its statements whose values are items), fetched live for
+// context: the model does not use them. [[property label, [[Q id, label], ...]], ...]
+const WIKIDATA = "https://www.wikidata.org/w/api.php?format=json&origin=*&action=wbgetentities";
+const linksCache = new Map();
+function wikidataLinks(id, { props = 14, values = 6 } = {}) {
+  if (linksCache.has(id)) return linksCache.get(id);
+  const got = (async () => {
+    const claims = (await (await fetch(`${WIKIDATA}&props=claims&ids=${id}`)).json())
+      .entities?.[id]?.claims ?? {};
+    const links = [];
+    for (const [p, list] of Object.entries(claims)) {
+      const qs = [...new Set(list.filter((c) => c.rank !== "deprecated")
+        .map((c) => c.mainsnak?.datavalue?.value?.id).filter((v) => /^Q\d+$/.test(v ?? "")))];
+      if (qs.length) links.push([p, qs.slice(0, values)]);
+    }
+    links.splice(props);
+    const ids = [...new Set(links.flatMap(([p, qs]) => [p, ...qs]))];
+    const label = new Map();
+    await Promise.all(chunks(ids, 50).map(async (part) => {
+      const ents = (await (await fetch(`${WIKIDATA}&props=labels&languages=en|mul&ids=${
+        part.join("|")}`)).json()).entities ?? {};
+      for (const [k, e] of Object.entries(ents)) label.set(k, e.labels?.en?.value ?? e.labels?.mul?.value);
+    }));
+    return links.map(([p, qs]) => [p, label.get(p) ?? p, qs.map((q) => [q, label.get(q) ?? q])]);
+  })().catch(() => []);
+  linksCache.set(id, got);
+  return got;
+}
+function showLinks(id, el) {
+  wikidataLinks(id).then((links) => {
+    if (!el.isConnected) return;
+    el.hidden = !links.length;
+    el.innerHTML = links.length ? `<h3>Linked on Wikidata</h3>
+      <div class="sub">Live links to other items, up to 14 properties with six values each.
+        Open a value, filter the neighbours or search Wikidata for that statement.</div>
+      <dl class="links">${links.map(([p, pl, qs]) => `<dt>${esc(pl)}</dt><dd>${qs.map(([q, l]) =>
+        `<a class="v" href="#item=${q}" title="${q}" data-p="${p}" data-q="${q}" data-pl="${esc(pl)}"
+          data-ql="${esc(l)}">${esc(l)}</a>`).join(", ")}</dd>`).join("")}</dl>` : "";
+    el.querySelectorAll("a.v").forEach((a) => a.addEventListener("click", (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;  // a new tab
+      e.preventDefault();
+      valueMenu(a);
+    }));
+  });
+}
+
+// A small menu floating under a linked value: open it, filter the similar items by it, or
+// list every item with it. Laid over the page, so nothing around it moves
+function valueMenu(a) {
+  closeMenu();
+  const d = a.dataset;
+  const menu = document.createElement("div");
+  menu.className = "vmenu";
+  menu.setAttribute("role", "menu");
+  menu.innerHTML = `
+    <a role="menuitem" href="#item=${d.q}">Open ${esc(d.ql)}</a>
+    ${$("neighbours") ? `<button role="menuitem" data-act="pin">${ICON.filter} Only similar items with ${esc(d.pl)}: ${esc(d.ql)}</button>` : ""}
+    <a role="menuitem" href="#with=${d.p}=${d.q}">${ICON.list} Search Wikidata for ${esc(d.pl)} = ${esc(d.ql)}</a>`;
+  document.body.append(menu);
+  const r = a.getBoundingClientRect();
+  const { scrollX: x, scrollY: y } = window;
+  const left = Math.min(r.left + x, x + document.documentElement.clientWidth - menu.offsetWidth - 8);
+  menu.style.left = `${Math.max(8, left)}px`;
+  menu.style.top = `${r.bottom + y + 4}px`;
+  menu.querySelector("[data-act=pin]")?.addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("pin", { detail: { ...d } }));
+    closeMenu();
+  });
+  menu.querySelectorAll("a").forEach((x) => x.addEventListener("click", closeMenu));
+  menu.querySelector("a, button")?.focus();
+}
+function closeMenu() { document.querySelector(".vmenu")?.remove(); }
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".vmenu, a.v")) closeMenu();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+window.addEventListener("hashchange", closeMenu);
+
+// A catalogue's name from its property's: "MathWorld ID" → "MathWorld"
+const catalogue = (p) => p.replace(/\s+(ID|identifier|iD)\b/, "").replace(/\s+/g, " ").trim();
+function catalogues(f, n = 3) {
+  const out = [];
+  for (const p of f.properties) {
+    const c = catalogue(p);
+    if (!out.includes(c)) out.push(c);
+    if (out.length === n) break;
+  }
+  return out;
+}
+const fname = (f) => catalogues(f, 1)[0];
+const lvc = (g) => `--lvc: var(--lv${g}); --lvt: var(--lvt${g})`;
+const doll = (g) => `<span class="doll" style="${lvc(g)}" title="${LEVELS[g].name}: ${LEVELS[g].blurb}">${
+  [0, 1, 2, 3].map((i) => `<i class="${i <= g ? "on" : ""}"></i>`).join("")}</span>`;
+
+function featureCard(f, weight, max, { faded = false } = {}) {
+  const [, ...rest] = catalogues(f, 4);
+  return `<a class="feat${faded ? " faded" : ""}" href="#feature=${f.feature}" style="${lvc(f.group)}">
+    <span class="name">${doll(f.group)} ${esc(fname(f))}</span>
+    <span class="count">${compact(f.items)} items</span>
+    <span class="cats">${rest.map(esc).join(" · ")}</span>
+    ${weight != null ? `<div class="meter"><div style="width:${(100 * weight / max).toFixed(0)}%"></div></div>` : ""}
+  </a>`;
+}
+const itemPill = (id, label, title = "") =>
+  `<a class="pill" href="#item=${id}" title="${esc(title || id)}">${esc(label || id)}</a>`;
+const kindsOf = new Map();  // items' kinds, from the label lookups
+async function labels(ids) {
+  const rows = await data.items(ids, ["id", "label", "kinds"]);
+  for (const r of rows) kindsOf.set(r.id, r.kinds);
+  const named = new Map(rows.map((r) => [r.id, r.label]));
+  // No English or multilingual label: ask Wikidata for one in any language
+  const bare = ids.filter((x) => !named.get(x));
+  await Promise.all(chunks(bare, 50).map(async (part) => {
+    try {
+      const ents = (await (await fetch(`${WIKIDATA}&props=labels&ids=${part.join("|")}`)).json()).entities ?? {};
+      for (const x of part) {
+        const ls = ents[x]?.labels ?? {};
+        const l = ls.en ?? ls.mul ?? Object.values(ls)[0];
+        if (l) named.set(x, l.value);
+      }
+    } catch {}
+  }));
+  return named;
+}
+const chunks = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));
+// Items' statements with item values, from Wikidata (live), cached: id → Map(P → Set(Q))
+const statementsOf = new Map();
+async function fetchStatements(ids, onChunk = () => {}) {
+  const need = ids.filter((x) => !statementsOf.has(x));
+  const parts = chunks(need, 50);
+  let done = 0;
+  onChunk(0, parts.length);
+  await Promise.all(parts.map(async (part) => {
+    try {
+      const ents = (await (await fetch(`${WIKIDATA}&props=claims&ids=${part.join("|")}`)).json()).entities ?? {};
+      for (const x of part) {
+        const m = new Map();
+        for (const [p, list] of Object.entries(ents[x]?.claims ?? {}))
+          m.set(p, new Set(list.filter((c) => c.rank !== "deprecated")
+            .map((c) => c.mainsnak?.datavalue?.value?.id).filter(Boolean)));
+        statementsOf.set(x, m);
+      }
+    } catch {}
+    onChunk(++done, parts.length);
+  }));
+}
+// The items under a type: its instances and subclasses, and theirs, `depth` levels down, at
+// most `cap`: Map of id → { subclass, depth }
+async function typeTree(id, { depth = 3, cap = 500 } = {}) {
+  const found = new Map();
+  let level = [+id.slice(1)];
+  for (let d = 1; d <= depth && level.length && found.size < cap; d++) {
+    const next = [];
+    for (const list of await Promise.all(level.map((c) => data.members(c))))
+      for (const m of list) {
+        if (found.has(m.id) || m.id === id || found.size >= cap) continue;
+        found.set(m.id, { subclass: m.subclass, depth: d });
+        if (m.subclass) next.push(+m.id.slice(1));
+      }
+    level = next;
+  }
+  return found;
+}
+
+// Search: names is sorted by lowercased label, so a prefix reads a row group or two
+let timer, current = [], active = -1, searching = "";
+const described = new Map();
+const uncoded = new Map();  // items found by search that the model has no code for
+$("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 250); });
+try { $("use-aliases").checked = localStorage.getItem("use-aliases") === "1"; } catch {}
+$("use-aliases").addEventListener("change", (e) => {
+  try { localStorage.setItem("use-aliases", e.target.checked ? "1" : "0"); } catch {}
+  if ($("q").value.trim()) search();
+});
+$("q").addEventListener("keydown", (e) => {
+  const buttons = [...$("suggest").querySelectorAll("button")];
+  if ((e.key === "ArrowDown" || e.key === "ArrowUp") && buttons.length) {
+    e.preventDefault();
+    active = (active + (e.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
+    buttons.forEach((b, i) => b.classList.toggle("on", i === active));
+  } else if (e.key === "Enter" && buttons.length) {
+    buttons[Math.max(active, 0)].click();
+  } else if (e.key === "Escape") {
+    $("suggest").hidden = true;
+  }
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".search")) $("suggest").hidden = true;
+});
+async function search() {
+  const raw = $("q").value.trim(), q = raw.toLowerCase();
+  if (q.length < 3 && !/^q\d+$/.test(q)) { $("suggest").hidden = true; return; }
+  searching = q;
+  status("Searching");
+  // A Q id goes straight to its item; types (classes) whose name has a word starting with
+  // each word of the query follow the exact name matches
+  const byId = /^q\d+$/.test(q) ? [{ go: `Q${q.slice(1)}`, label: `Open ${raw.toUpperCase()}` }] : [];
+  const words = q.split(/\s+/).filter(Boolean);
+  const classes = classesP ? await classMap() : new Map();
+  const types = byId.length ? [] : [...classes.values()]
+    .filter((c) => {
+      if (!c.label) return false;
+      const lw = c.label.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+      return words.every((w) => lw.some((x) => x.startsWith(w)));
+    })
+    .sort((a, b) => (b.label.toLowerCase() === q) - (a.label.toLowerCase() === q) || b.items - a.items)
+    .slice(0, 6)
+    .map((c) => ({ go: `Q${c.class}`, label: c.label, type: c }));
+  const found = byId.length ? [] : await data.search(q, { aliases: $("use-aliases").checked });
+  if (searching !== q) return;
+  const exact = found.filter((r) => r.key === q);
+  current = [...byId, ...exact, ...types, ...found.filter((r) => r.key !== q)]; active = -1;
+  status(current.length ? "" : `No matches found for “${raw}”`);
+  $("suggest").innerHTML = current.map((r, i) => r.go ? `
+    <button data-i="${i}" class="type"><b>${esc(r.label)}</b>${r.type ? ` <span class="d">type · ${
+      fmt(r.type.items)} direct kind assignment${r.type.items === 1 ? "" : "s"} · Q${r.type.class}</span>` : ""}</button>` : `
+    <button data-i="${i}"${r.coded === false ? ` class="nofeat" title="The model has no features for it"` : ""}><b>${
+      esc(r.alias ?? r.label)}</b>${r.alias ? ` <span class="d">→ ${esc(r.label)}</span>` : ""}${
+      r.description ? ` <span class="d">${esc(r.description)}</span>` : ` <span class="d">${r.id}</span>`}</button>`).join("");
+  $("suggest").hidden = !current.length;
+  $("suggest").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    const r = current[+b.dataset.i];
+    $("suggest").hidden = true;
+    $("q").value = "";
+    if (r.go) {
+      if (r.type) uncoded.set(r.go, { id: r.go, label: r.label });
+      location.hash = `item=${r.go}`;
+      return;
+    }
+    described.set(r.id, r.description);
+    if (r.coded === false) uncoded.set(r.id, r);
+    location.hash = `item=${r.id}`;
+  }));
+}
+
+// An item: what it is (its features, broad to specific) beside what it is like
+async function showItem(id) {
+  status("Looking it up", true);
+  const [item] = await data.items([id]);
+  status("");
+  if (!item) {
+    const r = uncoded.get(id) ?? {};
+    $("view").innerHTML = `
+      <div class="head">
+        <h2 id="u-name">${esc(r.label || id)}<a class="qid" href="https://www.wikidata.org/wiki/${id}"
+          target="_blank" rel="noopener">${id} ↗</a></h2>
+        <div class="desc" id="u-desc">${esc(r.description ?? "")}</div>
+      </div>
+      <div class="cols">
+        <section class="panel">
+          <p>No code found in this run. The item may be outside the input, have too few
+            qualifying identifiers or have no feature above the threshold.</p>
+          <div id="u-under"></div>
+        </section>
+        <div class="stack"><section class="panel" id="linked" hidden></section></div>
+      </div>`;
+    showLinks(id, $("linked"));
+    if (!r.label || r.description == null)
+      fetch(`${WIKIDATA}&props=labels|descriptions&languages=en|mul&ids=${id}`).then((x) => x.json())
+        .then((j) => {
+          const e = j.entities?.[id];
+          if (!e || location.hash !== `#item=${id}`) return;
+          const l = e.labels?.en?.value ?? e.labels?.mul?.value;
+          if (l && !r.label) $("u-name").firstChild.textContent = l;
+          const d = e.descriptions?.en?.value;
+          if (d && !r.description) $("u-desc").textContent = d;
+        }).catch(() => {});
+    // A type: the items under it, which may have features of their own
+    const tree = await typeTree(id).catch(() => new Map());
+    if (!tree.size || location.hash !== `#item=${id}`) return;
+    const ids = [...tree.keys()];
+    const named = await labels(ids.slice(0, 200));
+    if (location.hash !== `#item=${id}`) return;
+    const classes = await classMap();
+    $("u-under").innerHTML = `<h3>Under this type</h3>
+      <div class="sub">Up to 200 recorded members. We follow subclass links for up to three levels
+        and stop collecting after 500.</div>
+      <div class="nb">${ids.slice(0, 200).map((x) => {
+        const t = tree.get(x), kind = (kindsOf.get(x) ?? []).map((k) => className(classes, k)).join(", ");
+        return `<div class="row" style="grid-template-columns: minmax(0, 1fr) auto"><span class="who"><a href="#item=${x}"
+          title="${x}">${esc(named.get(x) || x)}</a>${kind ? `<span class="kind">${esc(kind)}</span>` : ""}</span>
+          <span class="small muted">${t.subclass ? "subclass" : "instance"}${t.depth > 1 ? `, ${t.depth} down` : ""}</span></div>`;
+      }).join("")}</div>`;
+    return;
+  }
+  // The description, the class hierarchy and the neighbours, all at once
+  const classesLoading = classMap();
+  const descLoading = described.has(id) ? Promise.resolve(described.get(id))
+    : data.description(id, item.label).catch(() => null);
+  // Families on more than 250k items weigh little and cost megabytes to read
+  const use = (fi) => features.get(fi).items <= 250_000;
+  // Every candidate, ranked once; the kind filter picks from all of them (a cap here drops
+  // an item's own kind when its families are broad and its kind ranks far down)
+  const progress = (done, total) => {
+    if ($("nb-count")) $("nb-count").textContent = done < total ? `${done} of ${total}` : "";
+    if (done === total && $("nb-label")) $("nb-label").textContent = "Ranking the members and fetching their names";
+    if ($("nb-bar")) $("nb-bar").style.width = `${total ? (100 * done / total).toFixed(0) : 0}%`;
+  };
+  const firstNear = neighbours(data, item, { use, top: 16, limit: Infinity, onRead: progress })
+    .then(async (found) => ({ ...found, named: await labels(found.near.slice(0, 40).map((r) => r.id)) }));
+  // Start reading the postings now; the first ranking waits for the classes, to filter by kind
+  item.features.map((fi, i) => [fi, item.weights[i]]).filter(([fi]) => use(fi))
+    .sort((a, b) => b[1] - a[1]).slice(0, 16).forEach(([fi]) => data.postings(fi));
+  const max = Math.max(...item.weights);
+  const byLevel = [[], [], [], []];
+  item.features.forEach((fi, i) => {
+    const f = features.get(fi);
+    byLevel[f.group].push([f, item.weights[i]]);
+  });
+  const strong = max * 0.4;  // lighter features fold away
+  $("view").innerHTML = `
+    <div class="head">
+      <h2>${esc(item.label || id)}<a class="qid" href="https://www.wikidata.org/wiki/${id}"
+        target="_blank" rel="noopener">${id} ↗</a></h2>
+      <div class="desc" id="desc"></div>
+      <div class="isa" id="isa"></div>
+    </div>
+    <div class="cols">
+      <section class="panel">
+        <h3>Similar items</h3>
+        <div class="sub">A dot marks a feature the two items share. The score uses up to 16 of this
+          item’s heaviest features with at most 250,000 subjects each. It adds products of
+          normalised weights from those columns. Other features still count in the norms.
+          Orange means no kind matched the nearby classes used here.</div>
+        <div id="neighbours"><div class="loading" id="nb-loading"><span id="nb-label">Reading the
+          families’ members</span><span class="count" id="nb-count"></span><span class="track"><b id="nb-bar"></b></span></div></div>
+      </section>
+      <div class="stack">
+      <section class="panel" id="linked" hidden></section>
+      <section class="panel" id="what">
+        <h3>Catalogue families</h3>
+        <div class="sub">Each family is a learned feature. The names come from its largest
+          decoder weights. The bar compares this item’s weight on the feature with its
+          largest weight. Features common across subjects get a discount.</div>
+        ${byLevel.map((list, g) => {
+          if (!list.length) return "";
+          list.sort((a, b) => b[1] - a[1]);
+          const main = list.filter(([, w]) => w >= strong), rest = list.filter(([, w]) => w < strong);
+          return `<div class="band">
+            <div class="band-head">${doll(g)} <b>${LEVELS[g].name}</b><span>${LEVELS[g].blurb}</span></div>
+            ${main.map(([f, w]) => featureCard(f, w, max)).join("")}
+            ${rest.length ? `<details class="more"><summary>${rest.length} lighter ${
+              rest.length === 1 ? "one" : "ones"}</summary>${
+              rest.map(([f, w]) => featureCard(f, w, max, { faded: true })).join("")}</details>` : ""}
+          </div>`;
+        }).join("")}
+      </section>
+      </div>
+    </div>`;
+
+  showLinks(id, $("linked"));
+  descLoading.then((desc) => {
+    described.set(id, desc);
+    if (desc && $("desc") && location.hash === `#item=${id}`) $("desc").textContent = desc;
+  });
+  const classes = await classesLoading;
+  const kinds = item.kinds ?? [];
+  if ($("isa") && kinds.length)
+    $("isa").innerHTML = `${item.is_class ? "is a kind of" : "is a"} ${kinds.map((k) => `<a href="https://www.wikidata.org/wiki/Q${k}"
+      target="_blank" rel="noopener">${esc(className(classes, k))}</a>`).join("")}`;
+  // The classes it is an instance of, and those up to 3 steps above, to narrow the neighbours
+  // to; neighbours under none of the nearest (2 steps) are marked as odd ones out
+  const options = lineup(classes, kinds, 3);
+  const near = new Set(lineup(classes, kinds, 2));
+  const isUnder = (cand, c) => (cand.kinds ?? []).some((k) => ancestors(classes, k).has(c));
+  const odd = (cand) => near.size && !(cand.kinds ?? []).some((k) =>
+    [...ancestors(classes, k)].some((a) => near.has(a)));
+  // By default only items of its own (first) kind, unless turned off; remembered per browser.
+  // Several kinds can be chosen at once (all must hold), and statements pinned from the
+  // Wikidata links (checked on Wikidata for the most similar candidates)
+  const only = new Set(sameKind() && options.length ? [options[0]] : []);
+  const pins = [];  // [{ p, q, pl, ql }]
+  const STATEMENT_POOL = 200, STATEMENT_MAX = 1000;
+  let checked = 0;
+  // Listening only while this item is shown: a listener left behind would keep its view's
+  // hundreds of thousands of candidates in memory
+  const onPin = (e) => {
+    if (location.hash !== `#item=${id}`) return leave();
+    const d = e.detail;
+    if (!pins.some((x) => x.p === d.p && x.q === d.q)) pins.push(d);
+    checking(`Checking similar items for ${d.pl}: ${d.ql} on Wikidata`);
+    render();
+  };
+  const leave = () => {
+    window.removeEventListener("pin", onPin);
+    window.removeEventListener("hashchange", leave);
+  };
+  window.addEventListener("pin", onPin);
+  window.addEventListener("hashchange", leave);
+  // While pinned statements are checked: a spinner and a count above the list
+  const checking = (msg, done, total) => {
+    let el = $("checking");
+    if (!el && $("neighbours")) {
+      el = document.createElement("div");
+      el.id = "checking";
+      el.className = "loading";
+      el.innerHTML = `<span class="label"></span><span class="count"></span><span class="track"><b></b></span>`;
+      $("neighbours").prepend(el);
+    }
+    if (!el) return;
+    if (msg) el.querySelector(".label").textContent = msg;
+    if (total != null) el.querySelector(".track b").style.width = `${total ? (100 * done / total).toFixed(0) : 100}%`;
+  };
+  // For a type: the items under it, offered as one more choice once found (the list draws
+  // without waiting for it)
+  let underType = new Map(), under = false;
+  typeTree(id).catch(() => new Map()).then((tree) => {
+    if (!tree.size || location.hash !== `#item=${id}`) return;
+    underType = tree;
+    render();
+  });
+
+  // Only the latest update writes to the page: a slower earlier one (a statement check still
+  // running when a filter changes) stops at its next step
+  let generation = 0;
+  async function render() {
+    const mine = ++generation;
+    const stale = () => mine !== generation || !$("neighbours") || location.hash !== `#item=${id}`;
+    const { seed, near: all, named } = await firstNear;
+    if (!$("neighbours") || location.hash !== `#item=${id}`) return;  // the view changed
+    let rows, others;
+    if (under) {
+      // Its instances and subclasses: those among the candidates by similarity, then the rest
+      const ranked = all.filter((r) => underType.has(r.id));
+      const seen = new Set(ranked.map((r) => r.id));
+      const rest = [...underType.keys()].filter((x) => !seen.has(x))
+        .map((x) => ({ id: x, similarity: 0, shared: [], kinds: kindsOf.get(x) }));
+      rows = [...ranked, ...rest].slice(0, 60);
+      others = [];
+    } else {
+      const fits = (r) => [...only].every((c) => isUnder(r, c));
+      const kept = only.size ? all.filter(fits) : all;
+      if (pins.length) {
+        // Check the most similar on Wikidata, further down while fewer than 40 have the
+        // statements (to STATEMENT_MAX); any item checked before counts wherever it ranks, so
+        // broadening the kinds never loses a match
+        const has = (r) => pins.every((x) => statementsOf.get(r.id)?.get(x.p)?.has(x.q));
+        // First the 200 most similar; if fewer than 40 match, the rest up to 1,000 at once.
+        // The count runs over all of them, so it only goes up
+        const limit = Math.min(STATEMENT_MAX, kept.length);
+        let depth = Math.min(STATEMENT_POOL, limit);
+        for (;;) {
+          const ids = kept.slice(0, depth).map((r) => r.id);
+          const fresh = ids.filter((x) => !statementsOf.has(x)).length;
+          const already = ids.length - fresh;
+          await fetchStatements(ids, (done, total) => {
+            if (stale()) return;
+            const n = Math.min(depth, already + Math.round(fresh * (total ? done / total : 1)));
+            const matches = kept.filter((r, i) => (i < n || statementsOf.has(r.id)) && has(r)).length;
+            checking(`Checked ${fmt(n)} of ${depth < limit ? "the first" : "up to"} ${fmt(depth)} most similar on Wikidata · ${
+              matches} ${matches === 1 ? "match" : "matches"} so far`, n, limit);
+          });
+          if (stale()) return;
+          rows = kept.filter((r, i) => (i < depth || statementsOf.has(r.id)) && has(r));
+          if (rows.length >= 40 || depth >= limit) break;
+          depth = limit;
+        }
+        checked = Math.min(depth, kept.length);
+        rows = rows.slice(0, 40);
+      } else {
+        rows = kept.slice(0, 40);
+      }
+      others = only.size || pins.length ? all.filter((r) => !rows.includes(r)).slice(0, 8) : [];
+    }
+    const missing = [...rows, ...others].map((r) => r.id).filter((x) => !named.has(x));
+    if (missing.length) for (const [k, v] of await labels(missing)) named.set(k, v);
+    for (const r of rows) r.kinds ??= kindsOf.get(r.id);
+    if (stale()) return;
+    // Columns: its families broad to niche, then by weight
+    const order = seed.map(([fi, w], i) => ({ f: features.get(fi), w, i }))
+      .sort((a, b) => a.f.group - b.f.group || b.w - a.w);
+    const top = Math.max(...seed.map(([, w]) => w), 1);
+    const shade = (w) => (0.3 + 0.7 * w / top).toFixed(2);
+    const groups = [];
+    for (const c of order) {
+      const g = groups[groups.length - 1];
+      if (g && g.level === c.f.group) g.n++; else groups.push({ level: c.f.group, n: 1 });
+    }
+    const head = `<div class="row head-row">
+      <span class="hlabel">${under ? `Under ${esc(item.label || id)}: ${underType.size}${
+        underType.size >= 500 ? "+" : ""} items` : only.size ? `Same kind: ${
+        [...only].map((c) => esc(className(classes, c))).join(" + ")}` : "Any kind"}${
+        !under && pins.length ? ` · with ${pins.map((x) => esc(`${x.pl}: ${x.ql}`)).join(" + ")}` : ""}</span>
+      <span>
+        <span class="brackets">${groups.map((g) => `<span style="grid-column: span ${g.n}; ${lvc(g.level)}"
+          title="${LEVELS[g.level].name}: ${LEVELS[g.level].blurb}">${g.n >= 3 ? LEVELS[g.level].name : ""}</span>`).join("")}</span>
+        <span class="dots">${order.map((c) => `<a class="colname" href="#feature=${c.f.feature}"
+          title="${LEVELS[c.f.group].name}: ${esc(catalogues(c.f).join(" · "))} (weight ${c.w.toFixed(2)})">${
+          esc(fname(c.f))}</a>`).join("")}</span>
+        <span class="dots">${order.map((c) => `<span class="wbar" style="height:${
+          Math.max(2, 14 * c.w / top).toFixed(0)}px; opacity:${shade(c.w)}"></span>`).join("")}</span>
+      </span>
+      <span class="hlabel" style="text-align:right">similarity</span>
+    </div>`;
+    const best = rows[0]?.similarity || all[0]?.similarity || 1;
+    const line = (r, cls = "") => {
+      const has = new Set(r.shared);
+      const kind = (r.kinds ?? []).map((k) => className(classes, k)).join(", ");
+      return `<div class="row ${cls}"><span class="who"><a href="#item=${r.id}" title="${r.id}">${
+        esc(named.get(r.id) || r.id)}</a>${kind ? `<span class="kind${odd(r) ? " odd" : ""}"
+        title="${odd(r) ? "No match among the nearby classes checked" : ""}">${esc(kind)}</span>` : ""}</span>
+        <span class="dots">${order.map((c) => `<i class="${has.has(c.i) ? "on" : ""}"
+          style="opacity:${has.has(c.i) ? shade(c.w) : 1}" title="${esc(fname(c.f))}${
+          has.has(c.i) ? "" : " (not in it)"}"></i>`).join("")}</span>
+        <span class="sim" title="Approximate cosine using the selected features and rounded postings">${
+          r.similarity.toFixed(2)}<div class="meter"><div style="width:${
+          (100 * r.similarity / best).toFixed(0)}%"></div></div></span></div>`;
+    };
+    const thin = order.length <= 1 ? `<p class="thin">${order.length
+      ? `Only one of this item’s families, <a href="#feature=${order[0].f.feature}">${esc(fname(order[0].f))}</a>,
+        meets the size limit out of ${item.features.length}. The score depends on how much
+        weight that one feature has in each code.`
+      : "All this item’s features exceed the 250,000-subject limit for neighbour search."}
+      </p>` : "";
+    const underButton = underType.size ? `<button data-under="1" class="under${under ? " on" : ""}"
+      title="Its instances and subclasses, up to 3 levels down">under this type (${underType.size}${
+      underType.size >= 500 ? "+" : ""})</button>` : "";
+    $("neighbours").className = "";
+    $("neighbours").innerHTML = `${thin}
+      ${options.length ? `<div class="only"><label class="same" title="Remembered in this browser">
+        <input type="checkbox" id="same-kind"${sameKind() ? " checked" : ""}> Same kind by default</label>
+        Only:
+        <button data-c="" class="${!only.size && !under ? "on" : ""}">anything</button>${
+        options.map((c) => `<button data-c="${c}" class="${only.has(c) && !under ? "on" : ""}"
+          title="Click to add or remove. All chosen kinds must hold.">${
+          esc(className(classes, c))}</button>`).join("")}${underButton}</div>`
+        : underType.size ? `<div class="only">${underButton}</div>` : ""}
+      ${pins.length && !under ? `<div class="only pinned">With: ${pins.map((x, i) =>
+        `<button data-unpin="${i}" class="on" title="Remove">${esc(x.pl)}: ${esc(x.ql)} ×</button>`).join("")}
+        <span class="small" id="pin-note">requested on Wikidata for the first ${fmt(checked)}${
+          only.size ? " of the chosen kinds" : ""} (and any checked before): ${rows.length}${
+          rows.length >= 40 ? "+" : ""} ${rows.length === 1 ? "has" : "have"} ${
+          pins.length > 1 ? "them all" : "it"}</span></div>` : ""}
+      ${under ? `<p class="small muted" style="margin:0 0 8px">Up to 60 members from a search three levels deep, capped at 500.
+        Matches come first. Other members get zero here even if they share an omitted feature.</p>` : ""}
+      <div class="nb" style="--cols: ${order.length}">
+        ${head}
+        ${rows.length ? rows.map((r) => line(r)).join("") : `<p class="muted small">No match found. Try another kind or remove a statement.
+          For pins we try 200 candidates, then up to 1,000 if needed. Live requests can fail.</p>`}
+        ${others.length ? `<div class="divide">Other high scores outside this list</div>
+          ${others.map((r) => line(r, "other")).join("")}` : ""}
+      </div>`;
+    $("neighbours").querySelectorAll(".only button").forEach((b) => b.addEventListener("click", () => {
+      if (b.dataset.unpin != null) pins.splice(+b.dataset.unpin, 1);
+      else if (b.dataset.under) under = !under;
+      else {
+        under = false;
+        if (!b.dataset.c) only.clear();
+        else if (only.has(+b.dataset.c)) only.delete(+b.dataset.c);
+        else only.add(+b.dataset.c);
+      }
+      render();
+    }));
+    $("same-kind")?.addEventListener("change", (e) => {
+      sameKind(e.target.checked);
+      only.clear();
+      if (e.target.checked && options.length) only.add(options[0]);
+      render();
+    });
+  }
+  await render();
+}
+
+// A feature: the catalogues it stands for, where it sits, and its members
+async function showFeature(fi) {
+  const f = features.get(fi);
+  if (!f) { $("view").innerHTML = `<div class="panel">No feature ${fi}.</div>`; return; }
+  const chain = [];
+  for (let p = f.parent; p != null; p = features.get(p)?.parent) chain.unshift(features.get(p));
+  const max = Math.max(...f.weights);
+  const kids = children.get(fi) ?? [];
+  const seen = new Set();
+  const props = f.properties.map((p, i) => [catalogue(p), f.weights[i]])
+    .filter(([c]) => !seen.has(c) && seen.add(c));
+  $("view").innerHTML = `
+    <div class="head" style="${lvc(f.group)}">
+      ${chain.length ? `<div class="crumbs">${chain.map((p) =>
+        `<a href="#feature=${p.feature}">${esc(fname(p))}</a>`).join(" › ")} ›</div>` : ""}
+      <h2>${esc(fname(f))} family</h2>
+      <div class="desc">${doll(f.group)} ${LEVELS[f.group].name}: ${LEVELS[f.group].blurb}.
+        On ${fmt(f.items)} items${f.parent != null
+          ? `, ${(100 * f.parent_share).toFixed(0)}% of them also in the ${esc(fname(features.get(f.parent)))} family` : ""}.</div>
+    </div>
+    <div class="cols">
+      <section class="panel" style="${lvc(f.group)}">
+        <h3>Catalogues</h3>
+        <div class="sub">Largest decoder weights. A member needn’t have each of these identifiers.</div>
+        <ul class="props">${props.map(([c, w]) => `
+          <li><span>${esc(c)}<div class="bar" style="width:${(100 * w / max).toFixed(0)}%"></div></span>
+            <span class="muted small" style="text-align:right">${w.toFixed(2)}</span></li>`).join("")}
+        </ul>
+        ${kids.length ? `<h3>Linked features</h3>
+          <div class="sub">Later features for which this one was the most frequent earlier match. The levels can skip.</div>
+          ${kids.slice(0, 12).map((k) => featureCard(k)).join("")}
+          ${kids.length > 12 ? `<details class="more"><summary>${kids.length - 12} more</summary>${
+            kids.slice(12).map((k) => featureCard(k)).join("")}</details>` : ""}` : ""}
+      </section>
+      <section class="panel">
+        ${f.examples?.length ? `<h3>Best known</h3>
+          <div class="sub">Selected by Wikipedia links among subjects with this feature in their top three activations.</div>
+          <div style="margin-bottom:14px">${f.examples.map((e) => {
+            const m = e.match(/^(.*) \((Q\d+)\)$/);
+            return m ? itemPill(m[2], m[1]) : `<span class="pill">${esc(e)}</span>`;
+          }).join("")}</div>` : ""}
+        <h3>Strongest members</h3>
+        <div class="sub">Up to 40 items ranked by weight where the run supplies that list.</div>
+        <div id="strongest"><div class="loading">Reading the members</div></div>
+      </section>
+    </div>`;
+  if (!f.items) { $("strongest").className = "muted small"; $("strongest").textContent = "None."; return; }
+  // A newer run lists each feature's strongest items; an older one stores postings by weight
+  const top = f.strongest?.length ? f.strongest.map((id) => ({ id }))
+    : await data.postings(fi, { limit: 40 });
+  const named = await labels(top.map((r) => r.id));
+  if (!$("strongest")) return;
+  $("strongest").className = "";
+  $("strongest").innerHTML = top.map((r) => itemPill(r.id, named.get(r.id))).join("");
+}
+
+// Home: examples, how to read it, and the broadest features to start from
+function showHome() {
+  const broad = [...features.values()].filter((f) => f.group === 0).sort((a, b) => b.items - a.items);
+  $("view").innerHTML = `
+    <div class="examples">${EXAMPLES.map(([l, id]) => itemPill(id, l)).join("")}</div>
+    <details class="how"><summary>How this works</summary>
+      <p>Suppose two items have identifiers from MathWorld and ProofWiki. Even if
+        their names have nothing in common, that pair of sites might tell us something
+        about both items. Which other catalogues tend to go with them?</p>
+      <p>The model tries to recover each set of identifier properties from a few
+        active features. We call the features families here. Their names come from
+        the properties with the largest decoder weights. They suggest patterns in
+        the data, including gaps in coverage.</p>
+      <p>We ask how well the first ${fmt(g0)} features do on their own, then add
+        ${fmt(g1)}, ${fmt(g2)} and ${fmt(g3)} more in turn. ${doll(0)} to ${doll(3)}
+        marks when a feature joins in. The early features often help with many items.
+        Following the links between features shows how often they occur together.</p>
+    </details>
+    <h3 style="margin:0 0 10px">The first ${fmt(g0)} features</h3>
+    <div class="grid">${broad.map((f) => featureCard(f)).join("")}</div>`;
+}
+
+// Every item with a statement (property = item), from Wikidata's search (haswbstatement),
+// with labels and descriptions; up to 1,000
+async function showWith(p, q) {
+  status("Looking it up");
+  const api = "https://www.wikidata.org/w/api.php?format=json&origin=*";
+  const names = (await (await fetch(`${WIKIDATA}&props=labels&languages=en|mul&ids=${p}|${q}`)).json()).entities ?? {};
+  const name = (x) => names[x]?.labels?.en?.value ?? names[x]?.labels?.mul?.value ?? x;
+  $("view").innerHTML = `
+    <div class="head">
+      <h2>${esc(name(p))}: ${esc(name(q))}</h2>
+      <div class="desc">Live Wikidata search, up to 1,000 hits. A result can be missing from this model run.</div>
+    </div>
+    <section class="panel"><div id="with-list"><div class="loading">Searching Wikidata</div></div></section>`;
+  status("");
+  const ids = [];
+  let total = 0;
+  for (let offset = 0; offset < 1000; offset += 500) {
+    const j = await (await fetch(`${api}&action=query&list=search&srnamespace=0&srlimit=500&sroffset=${offset}` +
+      `&srsearch=${encodeURIComponent(`haswbstatement:${p}=${q}`)}`)).json();
+    total = j.query?.searchinfo?.totalhits ?? 0;
+    ids.push(...(j.query?.search ?? []).map((x) => x.title));
+    if (!j.continue) break;
+  }
+  if (location.hash !== `#with=${p}=${q}`) return;
+  const info = new Map();
+  await Promise.all(chunks(ids, 50).map(async (part) => {
+    const ents = (await (await fetch(`${WIKIDATA}&props=labels|descriptions&languages=en|mul&ids=${
+      part.join("|")}`)).json()).entities ?? {};
+    for (const [k, e] of Object.entries(ents)) info.set(k, {
+      label: e.labels?.en?.value ?? e.labels?.mul?.value ?? Object.values(e.labels ?? {})[0]?.value,
+      description: e.descriptions?.en?.value,
+    });
+  }));
+  if (location.hash !== `#with=${p}=${q}`) return;
+  $("with-list").innerHTML = ids.length ? `<p class="small muted" style="margin:0 0 8px">${fmt(total)} item${
+    total === 1 ? "" : "s"}${total > ids.length ? `, the first ${fmt(ids.length)} shown` : ""}.</p>
+    <div class="nb withlist">${ids.map((x) => {
+      const r = info.get(x) ?? {};
+      if (r.description) described.set(x, r.description);
+      return `<div class="row"><span class="who"><a href="#item=${x}" title="${x}">${esc(r.label || x)}</a>${
+        r.description ? `<span class="desc">${esc(r.description)}</span>` : ""}</span></div>`;
+    }).join("")}</div>` : `<p class="muted">Wikidata returned no hits for this search.</p>`;
+}
+
+async function route() {
+  const m = location.hash.match(/^#(item|feature)=(\w+)$/);
+  const w = location.hash.match(/^#with=(P\d+)=(Q\d+)$/);
+  try {
+    if (w) await showWith(w[1], w[2]);
+    else if (m?.[1] === "item" && /^Q\d+$/.test(m[2])) await showItem(m[2]);
+    else if (m?.[1] === "feature") await showFeature(+m[2]);
+    else showHome();
+  } catch (err) {
+    status(`Error: ${err.message}`);
+    console.error(err);
+  }
+}
+window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+route();
+</script>
+</body>
+</html>

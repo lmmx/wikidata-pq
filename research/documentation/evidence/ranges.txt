@@ -1,0 +1,2 @@
+3239868 bytes. 4096 rows, 8 groups, 2048 exact Signal labels. First 40 results have no coded item. Reading four groups returns coded Q11536 first.
+Synthetic 403 on first cached range. Retry, repeated lookup, then a larger search. [["original","bytes=-1048576"],["cache","bytes=4-1206978"],["original","bytes=4-1206978"],["cache","bytes=4-1609301"]]

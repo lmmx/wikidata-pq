@@ -1,0 +1,14 @@
+CPU-only functional test 2.14.0+cpu Polars 2.0.0
+classes 2 class,label,parents,items
+features 64 feature,group,label,properties,weights,items,sets,parent,parent_label,parent_share,examples,idf,children,strongest
+id_properties 16 property,name,items,index
+items 1894 id,label,kinds,is_class,features,activations,weights,norm
+members 1895 class,id,subclass
+names 1904 key,label,alias,id,description,wikipedias,coded
+postings 7596 feature,id,unit16,kinds
+1902 eligible subjects, 1716 sets. Retains novalue external-id, collapses repeated property and omits deprecated.
+Numpy reproduces all surviving codes, parents and activations. Counts, decoder names, weights, norms and 7596 quantised postings checked.
+P31 gets code and contributes null member id. P279-only kind, P31 precedence, cycle and orphan membership tested. Label fallback and alias keys verified.
+Within 1e-6 of last retained cosine: 5
+Independent full-vector cosine for 745 candidates agrees with all ten CLI neighbours at printed precision.
+Two subjects with two properties each. A file cut inside Q10 reduces retained count from 2 to 1.

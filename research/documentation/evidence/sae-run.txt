@@ -1,0 +1,9 @@
+id_sets ok
+Fixed held-out mask input by sorting synthetic sets before training
+train ok
+rejected train already has a model
+rejected export was trained on release
+export ok
+neighbours ok
+publish ok
+Small CLI run, 16 inputs, 64 features, 1625 CPU training steps. Artificial data, no comparison with v0/v1.

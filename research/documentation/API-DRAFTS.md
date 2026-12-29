@@ -138,3 +138,18 @@ Replace the opening assertions in the indicated scripts. Keep the existing argum
 | bearers.py | Count distinct bearers overall. For kinds and co-occurrences, consider only files with a matching statement for that id. The lift calculation uses those file-local counts. The random sample spans all bearers. |
 | export_bearers.py | Write one row per retained id. A fact or exclusion in a file without the matching property for that id can be missed. n_outlets counts distinct requested properties. Each --not-a root triggers its own subclass search. |
 | news_topics_core_view.sh | Items with at least five different selected property ids. They can refer to fewer than five different outlets. |
+
+## Identifiers and the Space
+
+These replacements qualify the opening help, including the relevant inline comments. See [the writer’s schema](drafts/sae/dataset_card.md) and [search limits](drafts/space/README.md).
+
+| Location | Proposed text |
+|---|---|
+| sae/id_sets.py, first two passes | Count distinct non-deprecated external-id properties present for each subject within each claims file. Sum the property counts, then keep the most frequent properties by threshold. Count the resulting sets within each file and combine equal sets across files. A subject split across parts can count more than once, or its fragments can fall below the threshold. |
+| sae/train.py, sampling and report | Draw sets with replacement, weighted by the count of each set raised to alpha. At zero, all distinct sets are equally likely. At one, their probabilities reflect subject counts. Give each set a 1% chance of being held out. Sample that pool with the same exponent for 25 batches and report the fraction of input properties recovered at set size, pooled over those draws. |
+| sae/export.py, steps 1–3 | On the selected device encode every distinct set using the saved threshold. Assign an active feature outside group zero one parent from the earlier groups, by the largest count of subject occurrences on which both are active. An assignment can have zero overlap. For examples use top-three activation, then Wikipedia links. |
+| sae/neighbours.py, seed_id | For an English label choose the code with the most features, breaking ties by string id. This measures the length of the code. A subject with more identifier properties needn’t have more features. |
+| sae/publish.py, items and postings | A lookup reads the groups whose key ranges can include the id or feature. An item’s kinds use Q-valued P31, then P279 for Q subjects without a P31 kind. For Q postings, quantise the weight divided by the full norm. Summing products over selected features can understate the full dot product. Quantisation can move it either way. |
+| space/data.js, opening and hubBuffer | The first request asks for the last MiB. The reader can reuse the returned URL and cached byte ranges. On a refused response it tries once more at the original URL. A supplied expiry comes from the URL. Otherwise allow 30 minutes before the one-minute margin. Read all of features and classes and use statistics for lookups on the other tables. |
+| space/data.js, members, search and items | A failed member read also returns an empty list. Name matches are ranked within the row groups visited. A later group can contain another exact match. On id lookup read overlapping groups and then filter on id. |
+| space/data.js, neighbours | Find Q ids in the lists of the heaviest eligible features. Sum products of the seed’s weights and the stored normalised weights, then divide by the seed’s full norm. The helper defaults to twelve features and thirty results. The page supplies its own limits. The shared-feature bit mask has 32 bits. |

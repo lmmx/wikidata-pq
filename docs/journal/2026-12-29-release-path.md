@@ -593,3 +593,9 @@ Every received stream must equal a logged call. Across runs compare
 bytes, files and call counts by direction, repo and kind. Key completion
 order can shift a few files between adjacent commits. The published
 paths and bytes must match exactly throughout.
+
+[Clean calibration](2026-12-29-release-path/fine/calibration.json.gz)
+at a4bd9f8 reproduced both stock digests, both sets of 30 group ranges
+and the pilot service vector exactly. The fine campaign runs in this
+same detached checkout. The harness's automatic linear forecast is
+inapplicable to this fixture, as in the other trials.

@@ -73,9 +73,10 @@ class Archive(unittest.TestCase):
         ref = DATA / "raw/p1-base-7.json.gz"
         profile = make(ref)
         self.assertEqual(profile, json.loads((DATA / "replay/clock.json").read_text()))
-        fine_ref = DATA / "fine/pilot.json.gz"
+        fine_ref = DATA / "fine/calibration.json.gz"
         fine_profile = make(fine_ref)
         self.assertEqual(fine_profile, json.loads((DATA / "fine/clock.json").read_text()))
+        self.assertEqual(fine_profile, make(DATA / "fine/pilot.json.gz"))
         fine = identity(read(fine_ref))
         default = identity(read(ref))
         multipart = identity(read(DATA / "buckets/base.json.gz"))

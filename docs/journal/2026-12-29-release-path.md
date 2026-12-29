@@ -456,3 +456,16 @@ and content digest (84bed6c7…) and a separate SHA-256 over every final
 branch path and file hash (eb4d46d0…) agree with p1 base and both.
 This checks against a shared harness regression. Ignore the stock tree
 RSS here because the kernel has no children file.
+
+## Finer group release protocol
+
+The six coarse groups delay the first send, an important possible source
+of bias at 7. Repeat the release traffic experiment with the *same* cached
+entities and 2,557 entities per split chunk (30 splits), closing each
+non-empty set part separately. This changes an offline fixture parameter.
+The production split stays at 10,000. Require a new unpaced reference
+because extra group files change the actual byte weights. Recalibrate
+service from its measured calls to the same release totals. Use the same
+64 clock, source, gate, scheduler, verification and publication settings.
+Check both set ledgers and compare publication against stock before
+trusting any results. Keep this series separate from the six-group pairs.

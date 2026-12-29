@@ -140,6 +140,18 @@ def collect(out, arm, rate):
                    local=sum(c["bytes"] for c in restored), **r["total"])
     raw = {k: r[k] for k in ("config", "code", "post", "finalised", "dump", "outputs", "stages",
                              "finalise_runs", "standin_overhead")}
+    if r["config"]["main"]["GROUP_SOURCE_GB"] == 1 / 1024**3:
+        assert r["outputs"]["split_chunks"] == 30
+        assert "chunks of 2,557 entities" in (out / "run.log").read_text()
+        groups = {}
+        for name, suffix in [("main", ""), ("scholar", "-scholar")]:
+            assert r["config"][name]["GROUP_SOURCE_GB"] == 1 / 1024**3
+            ledger = hub.parent / "releases" / ("20261221" + suffix) / "state/groups.jsonl"
+            entries = [json.loads(line) for line in ledger.read_text().splitlines()]
+            groups[name] = [e["first"] for e in entries if e["stage"] == "done"]
+            assert all(e["first"] == e["last"] for e in entries)
+            assert groups[name] == list(range(r["outputs"][name]["parts"]))
+        raw["fine"] = dict(entities_per_chunk=2557, groups=groups)
     if settings := rows("hub_planner"):
         assert {r["scholar"] for r in settings} == {True, False}
         assert all(t["claims"]["files"] > 1 for t in r["post"]["published"].values())

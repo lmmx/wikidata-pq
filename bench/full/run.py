@@ -440,6 +440,8 @@ def run(a) -> Path:
     log = open(out / "run.log", "w")
     st = Stages(out, monitor, env, work, log)
     split_cmd = [str(BIN / "split-dump")]
+    if a.source == "local" and a.custom and os.environ.get("PATHLAB_FINE") == "1":
+        split_cmd = [sys.executable, str(HERE / "pathlab/fine_split.py")]
     if replay:
         download_cmd = [sys.executable, "-I", str(HERE / "pathlab/feed.py"), str(cached.resolve()), str(dump), replay]
     elif a.source == "stream":

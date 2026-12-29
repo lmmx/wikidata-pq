@@ -44,11 +44,17 @@ if __name__ == "__main__":
     p.add_argument("rate", type=int, choices=[0, 7, 30, 60, 120])
     p.add_argument("--custom", default="mix")
     p.add_argument("--buckets", action="store_true", help="force a small multipart claims sort")
+    p.add_argument("--fine", action="store_true", help="one group per 2,557-entity split chunk")
     p.add_argument("--profile", type=Path, help="use a scaled release clock")
     a = p.parse_args()
     a.out.mkdir(parents=True)
     (a.out / "case.json").write_text(json.dumps(dict(arm=a.arm, rate=a.rate, settings=ARMS[a.arm])))
     env = environment(a.arm, a.rate)
+    if a.fine:
+        if a.buckets or a.custom != "mix":
+            p.error("the fine clock requires the original planner and mix")
+        # 76,690 entities become 30 splits. Close each non-empty set part.
+        env.update(PATHLAB_FINE="1", WIKIDATA_GROUP_SOURCE_GB=str(1 / 1024**3))
     if a.buckets:
         if a.profile:
             p.error("the archived clock is for the original layout")

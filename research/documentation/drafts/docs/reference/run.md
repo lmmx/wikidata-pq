@@ -45,3 +45,19 @@ A reported worker exception or death stops dispatch once detected. Other workers
 ## Partitioning a chunk
 
 `partition_chunk` accepts a built table with only an empty index. It places unsplit files, makes sidecars for keyed tables and records hashes of the group’s inputs before setting PARTITION. Processed files needed by the group survive this step.
+
+??? info "Documented against"
+    Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.
+
+    | File | SHA-256 |
+    |---|---|
+    | `src/wikidata/main.py` | `e67277dd258ed5bd8f57794b1c399e355b986b554bf3531671a977c128df7de6` |
+    | `src/wikidata/pool.py` | `360d128703d0e4a3462832d2c854d548175e28740a15dd622a20315872df8341` |
+    | `src/wikidata/state.py` | `ce82baa0f38e3ed57c495a91ad9b231c1089ea45adb4dda35424cf030f0fb53a` |
+    | `src/wikidata/initial.py` | `82eaa1d525ad4a2a02c6c0e35c4581d4b761cf98028c903c3e427ba46e67ad64` |
+    | `src/wikidata/config.py` | `6238510ef4dbc097f09b1cca080d7e5f0c09e88dbec328ef93ea0f316013ac01` |
+    | `src/wikidata/dump.py` | `8011b03972089bea9faa12ba31a70ae014f55cf184bdcecea6bd73f532585ac9` |
+    | `src/wikidata/push/groups.py` | `9cfb56380e7fe947aec56c2159d0ff7340b4e8aa476e3c1c2fc4550d73633576` |
+    | `src/wikidata/push/turn.py` | `956d3092a9d9fc752175bfa2ded22ece22ecdfb641b1d94a696c50a56bf546fc` |
+    | `src/wikidata/push/core.py` | `ce2f161fa9872ddb866e27e65db158376d88a89894ee1646428fbd5719f29696` |
+    | `src/wikidata/handover.py` | `d55d3f82b3d4a3781752bf2f79432059d9b49cf7502e33c3f86819030c7b36bd` |

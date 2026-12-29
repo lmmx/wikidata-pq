@@ -1,0 +1,9 @@
+#134 before split pipeline finalise total 7.43 6.44 34.92 48.79 cuts [0, 7, 14, 49]
+#134 after split pipeline finalise total 9.09 3.40 34.74 47.23 cuts [0, 9, 12, 47]
+journal before, after, geometric change, interval half-width [39.578, 20.195, -49.0949, 3.3962]
+master 6fa08ca 4b0ce7d https://github.com/lmmx/wikidata-pq/actions/runs/52493037719
+master job inputs [[[43.72, 23.23], [43.11, 22.54]], [[43.48, 22.98], [36.21, 18.95]], [[33.09, 16.95], [36.29, 18.97]]]
+master before, after, geometric change, interval half-width [39.317, 20.603, -47.6515, 1.3034]
+master before, after, arithmetic change, interval half-width [39.317, 20.603, -47.6498, 1.3014]
+regenerated after proposed copy: same data, label changes only finalise_files,close_cpu,phase:per_byte:compact._write_file_parallel,phase:per_byte:sort_by_id._check_written,phase:per_byte:sort_by_id._read_bucket,phase:per_byte:sort_by_id._sorted
+dump reference 103488697311 https://dumps.wikimedia.org/wikidatawiki/entities/20261019/wikidata-20261019-all.json.bz2 Wed, 21 Oct 2026 02:33:31 GMT

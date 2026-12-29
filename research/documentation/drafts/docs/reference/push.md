@@ -48,3 +48,22 @@ Here’s the narrow case exercised in `scripts/test_handover.py`. Both runs are 
 ## On the Hub
 
 A populated key has one file per contributing group until the [sort](sort.md) replaces group files with sorted parts. [Compaction](compact.md) works locally in between.
+
+??? info "Documented against"
+    Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.
+
+    | File | SHA-256 |
+    |---|---|
+    | `src/wikidata/push/__init__.py` | `cace5947d47ff3d0d918c12649eacadb26cede5f366165207e3ff748f6e5117f` |
+    | `src/wikidata/push/core.py` | `ce2f161fa9872ddb866e27e65db158376d88a89894ee1646428fbd5719f29696` |
+    | `src/wikidata/push/groups.py` | `9cfb56380e7fe947aec56c2159d0ff7340b4e8aa476e3c1c2fc4550d73633576` |
+    | `src/wikidata/config.py` | `6238510ef4dbc097f09b1cca080d7e5f0c09e88dbec328ef93ea0f316013ac01` |
+    | `src/wikidata/main.py` | `e67277dd258ed5bd8f57794b1c399e355b986b554bf3531671a977c128df7de6` |
+    | `src/wikidata/partitioning/core.py` | `d1da8ef909e5052066408a9bace77e7fc13ffb4e13cb4fb783c6dd7b5f1b40b7` |
+    | `src/wikidata/partitioning/fused.py` | `d073b10d820ac648f91ea5eeb4a96017ca45df5f9534153972eeffc67313ebd9` |
+    | `src/wikidata/partitioning/rowgroups.py` | `61156c89753ef987d8ac766ff7d6e62b46924d401b4aa16450f2f7961c642e90` |
+    | `src/wikidata/push/turn.py` | `956d3092a9d9fc752175bfa2ded22ece22ecdfb641b1d94a696c50a56bf546fc` |
+    | `src/wikidata/handover.py` | `d55d3f82b3d4a3781752bf2f79432059d9b49cf7502e33c3f86819030c7b36bd` |
+    | `src/wikidata/hub.py` | `7cbbddbea5f8ac38245f8e7c36b7bbfd942adeac7e9378de47858817b82111ff` |
+    | `src/wikidata/sort_by_id.py` | `e0a88b9e42ab57a5b43741373425ce7912917e1a2d41fe43e59fd93366174388` |
+    | `reshape/src/fuse.rs` | `3a2d4f3b3c57ebcd53f937086b04a4ce5db69e4ed559507cb5cc2e67540d3886` |

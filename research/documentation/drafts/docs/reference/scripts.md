@@ -36,3 +36,24 @@ The following names are under `scripts/`. Module docstrings give inputs, injecti
 ## Elsewhere in the repository
 
 See `demos/` and the repository README for analyses, `sae/` for the external identifier model, `space/` for its browser and `bench/` for the measurement harness. Earlier logs and debugging tools are in `misc/`.
+
+??? info "Documented against"
+    Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.
+
+    | File | SHA-256 |
+    |---|---|
+    | `scripts/release_eta.py` | `d0ec6736889d74d2613f4c8569899a01f390562f4303fdd6088563100e22ea39` |
+    | `scripts/bench_workers.py` | `047a54fbe5dbcb0362af03da15dc709b5a2e9ab934d3734cc13eef56f0bd3f62` |
+    | `scripts/test_pool.py` | `0217095b24ecbce76f54f474db631a1d03e456b51f84766c8d59faacc8e6c7a1` |
+    | `scripts/p31_survey.py` | `11d4dcabace715b57cd03e84b59b57565a8748dda28c153be3f52ded781c7997` |
+    | `scripts/eta.py` | `9d588f9d79badfcefec26b6fac58fa50ea384ec65ed5009ff9980c2e8a72fe41` |
+    | `scripts/profile_chunk.py` | `4cde89eb670958ce44e7accbe4f7b1e9a662eea52e3ac777ce17a936073d74c1` |
+    | `scripts/reset_run.py` | `7f415f4e19a9b2be8278fb991a07ea5f41ce470cf7982c46c129346117300a28` |
+    | `scripts/check_page_index.py` | `3f1b71913a30dc19637496c07c875be0fe61eb916d2bc726012019928a26dc9f` |
+    | `scripts/hub_audit.py` | `9e2a6f6354dc534f6ffc1a224f4c09efa402fe39d322e0db8a39cd69f5dd2c91` |
+    | `scripts/rebuild_entities.py` | `c0193e068de3ed041fa2467c4717c4ed16536f6716d87be96cd99e94872333c8` |
+    | `scripts/refs_bench.py` | `d0165bbeac9bdd8b1ba00d2baececef022fa7ddf701772d0e44fa423431fd60b` |
+    | `scripts/test_group_rule.py` | `55b7d298f85451b01e3fec298a62f52ae91635b3bdb25d69db13c92834be11d4` |
+    | `scripts/test_finalise_early.py` | `49f2d95adb87ecd0fc684c518f0b2905ed58be2f913827a9ade37dd60ba8ab2c` |
+    | `scripts/test_finalise_cross_run.py` | `a9fd6dfc204ead79c443f03100622c731171cfd717ca1458dc73c24f0cc97d68` |
+    | `scripts/test_overlap_restart.py` | `057880763e197fe4e81d3ae6f8cf3b7334a5b9f00335c1c4f01d2ba1e72a7c6a` |

@@ -65,3 +65,19 @@ Read the first error and check which children or uploads are still live. Don’t
 * **Promotion interrupted.** Check the [tags and branches](../reference/hub.md) of each repo. A tag already in place changes what a retry will do.
 
 Once the cause is fixed and the records and inputs agree, repeat the interrupted [command](release.md) from the repository root. The processing loop finishes an unfinished group first, then dispatches chunks below PARTITION. A repeat of `just release` goes on to **publish**. Use the individual stage if that’s where you want to stop.
+
+??? info "Documented against"
+    Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.
+
+    | File | SHA-256 |
+    |---|---|
+    | `scripts/release_eta.py` | `d0ec6736889d74d2613f4c8569899a01f390562f4303fdd6088563100e22ea39` |
+    | `src/wikidata/state.py` | `ce82baa0f38e3ed57c495a91ad9b231c1089ea45adb4dda35424cf030f0fb53a` |
+    | `src/wikidata/pool.py` | `360d128703d0e4a3462832d2c854d548175e28740a15dd622a20315872df8341` |
+    | `src/wikidata/push/groups.py` | `9cfb56380e7fe947aec56c2159d0ff7340b4e8aa476e3c1c2fc4550d73633576` |
+    | `src/wikidata/main.py` | `e67277dd258ed5bd8f57794b1c399e355b986b554bf3531671a977c128df7de6` |
+    | `src/wikidata/dump.py` | `8011b03972089bea9faa12ba31a70ae014f55cf184bdcecea6bd73f532585ac9` |
+    | `src/wikidata/config.py` | `6238510ef4dbc097f09b1cca080d7e5f0c09e88dbec328ef93ea0f316013ac01` |
+    | `src/wikidata/parallel.py` | `6b913f7247d2f90e06eaec84f111e18e2d0ffa3cc979b5c04ce0225aaec7f240` |
+    | `src/wikidata/sort_by_id.py` | `e0a88b9e42ab57a5b43741373425ce7912917e1a2d41fe43e59fd93366174388` |
+    | `src/wikidata/handover.py` | `d55d3f82b3d4a3781752bf2f79432059d9b49cf7502e33c3f86819030c7b36bd` |

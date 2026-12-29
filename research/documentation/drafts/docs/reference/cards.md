@@ -41,3 +41,16 @@ In `compute_stats` the files under `hub/{table}/{key}/` have to give the same **
 The subset check looks for literal `wikidata-…/key/*` paths and a particular spelling of `load_dataset("permutans/wikidata-…", "key")` against tables in the metadata. It won’t catch a misspelt repo, a path with `@revision` or a valid example for the wrong table. Test the rendered examples against the intended edition.
 
 `just card-stats` updates local figures. `just cards` renders locally. At the end of [finalise](finalise.md), `push_card` compares each README and uploads changed text. It selects the configured build branch if present and the default branch otherwise. A missing branch alone doesn’t tell you whether [promotion](hub.md) finished.
+
+??? info "Documented against"
+    Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.
+
+    | File | SHA-256 |
+    |---|---|
+    | `src/wikidata/cards.py` | `418355aefd204427a7fc5c96a3a4b5d3c6f4feb4ea8aa1d7c2b5880ad5c0407a` |
+    | `src/wikidata/card_stats.py` | `834d9dbf63af0f09e9ceb1d887d3b4e7893782cb0228a59d3ca4910dc6958596` |
+    | `src/wikidata/config.py` | `6238510ef4dbc097f09b1cca080d7e5f0c09e88dbec328ef93ea0f316013ac01` |
+    | `src/wikidata/main.py` | `e67277dd258ed5bd8f57794b1c399e355b986b554bf3531671a977c128df7de6` |
+    | `src/wikidata/sort_by_id.py` | `e0a88b9e42ab57a5b43741373425ce7912917e1a2d41fe43e59fd93366174388` |
+    | `src/wikidata/claims_labels.py` | `6690eecdde6abe0a0155c67e40dde6b84c8795a99b13c0fa479b4cfb86aca760` |
+    | `src/wikidata/hub.py` | `7cbbddbea5f8ac38245f8e7c36b7bbfd942adeac7e9378de47858817b82111ff` |

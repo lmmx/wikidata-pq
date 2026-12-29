@@ -32,3 +32,20 @@ In `audit/{table}/chunk_N.parquet` look for the key, num_rows, min_id, max_id, p
 * For an unsplit partition, the sidecar describes an actual file at that stage. Later cleanup may remove it.
 
 The merger checks key counts against these records. They are useful after the files have gone. They don’t set the group boundary.
+
+??? info "Documented against"
+    Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.
+
+    | File | SHA-256 |
+    |---|---|
+    | `src/wikidata/partitioning/__init__.py` | `7a489ba4bb8a00d67b76750750715093a4f64cbf3f052111e2515d3cefafb31e` |
+    | `src/wikidata/partitioning/core.py` | `d1da8ef909e5052066408a9bace77e7fc13ffb4e13cb4fb783c6dd7b5f1b40b7` |
+    | `src/wikidata/partitioning/transforms.py` | `fc9508ac62623ad000131583538e7282f68c52279e7ebfb0205ba14eb799317e` |
+    | `src/wikidata/partitioning/claims.py` | `9383cbc6cc728a052773e3b457e1328f429fcae69c2ecffb67b47372d1cd237b` |
+    | `src/wikidata/partitioning/fused.py` | `d073b10d820ac648f91ea5eeb4a96017ca45df5f9534153972eeffc67313ebd9` |
+    | `src/wikidata/partitioning/rowgroups.py` | `61156c89753ef987d8ac766ff7d6e62b46924d401b4aa16450f2f7961c642e90` |
+    | `src/wikidata/schema_evolution.py` | `3d1fc76dfa1303028447e56bb89ce5ba32407ce85e70e2a8dea6a01c9ed4211e` |
+    | `src/wikidata/claims_refs.py` | `b686d14de789428a1c5a52bd480f92a208804a22451786e9b3c054854c9ec312` |
+    | `reshape/src/fuse.rs` | `3a2d4f3b3c57ebcd53f937086b04a4ce5db69e4ed559507cb5cc2e67540d3886` |
+    | `reshape/src/partition.rs` | `180dc100cf7f51031f32da701a9099a43d4655731873afaeb5a16aaff97a2634` |
+    | `reshape/src/rowgroups.rs` | `73e2f19aeced06c29afba336f6753890b29de809083c4e79ac477bbdf0a6a29d` |

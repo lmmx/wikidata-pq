@@ -1,0 +1,8 @@
+all 61 metrics reachable, default CPU and harness start checked, 2541 nonbaseline cumulative points incl. upper/lower endpoints matched
+one-round paired markers (all modes of the harness) 27 would be filled 24 earlier-model segments from b11 56
+groups 7 All with one boundary tag 13 finalise with its two parts 1 companions 18
+release_wall_modelled first eligible baseline allowing at least one step #163 unpaired splice from #133 absent
+finalise_link_7_wall first eligible baseline allowing at least one step #165 unpaired splice from #133 absent
+measured_wall first eligible baseline allowing at least one step #127 unpaired splice from #133 -14.001% to #149
+eta first eligible baseline allowing at least one step #116 unpaired splice from #133 -18.207% to #149
+10 backfill comparisons plus one reference, absolute inclusion, first missing and later missing step and crossing a major verified

@@ -4,7 +4,7 @@ Suppose we halve the time a small sample takes from the split to the sorted file
 
 ## A change we can follow through the figures
 
-[The group merger](https://github.com/lmmx/wikidata-pq/pull/267) moved work into the extension, kept heavy finalise workers between jobs and shortened some waits. Here’s what happened in three paired rounds on the benchmark sample. Each round has two jobs, one in each order.
+[The group merger](https://github.com/lmmx/wikidata-pq/pull/267) moved work into the extension, kept heavy finalise workers between jobs and shortened some waits. Here’s what happened in [the recorded campaign](https://github.com/lmmx/wikidata-pq/blob/master/docs/journal/2026-12-28-group-merger-on-ci/ci-rounds.jsonl), three paired rounds on the benchmark sample. Each round has two jobs, one in each order.
 
 | On the sample | Before | After | Paired change |
 |---|---:|---:|---:|
@@ -16,6 +16,8 @@ Suppose we halve the time a small sample takes from the split to the sorted file
 The first line adds timers from separate stages. It leaves out collecting claim references, building claims_labels and the publication transfers. The last two lines are separate experiments. We haven’t timed a release by adding those to the first line.
 
 The middle columns are arm means. For the change, take after over before within each job, take the geometric mean of the two ratios in a round, then average the three rounds. The ± is the benchmark’s 95% t interval half-width in percentage points. The rounded intervals describe the variation between these three pairs. For example, the peak RSS reported for one pipeline worker went up by 1 MB in three jobs and stayed the same in three. Each pair gave the same ratio at that precision, hence +0.3% ± 0.0%. The memory measurement itself isn’t that precise.
+
+The [benchmark history](bench-history.md#what-changed-in-one-comparison) shows −47.65% on the same measure for #267. It uses the separate jobs on master. The 49.1% here comes from the six jobs in the campaign.
 
 ### From the sample to a release
 
@@ -42,7 +44,7 @@ What happened to the 17 minutes saved in the pipeline? In this model, the split 
 
 The three spans show download and split, group uploads, and finalise. Rounded to the nearest eighth of an hour, the two arms look the same here. At the other modelled rates (30, 60 and 120 MB/s), finalise could start as the split ended. None of those comparisons separated the two release times clearly either.
 
-The scale mixes inputs. It uses the 20260928 entity counts below, the 20261020 bz2 size of 103,488,697,311 bytes, a download at 14.5 MB/s, 30 groups per set and estimates of the tables’ sizes. These are [benchmark assumptions](https://github.com/lmmx/wikidata-pq/blob/master/bench/release.py). A release on another host can have different groups, download speed, CPU contention and upload waits.
+The scale mixes inputs. It uses the 20260928 entity counts below, a bz2 input of 103,488,697,311 bytes (the size in the [20261019 dump record](https://github.com/lmmx/wikidata-pq/blob/master/bench/full/results/20261027-095900-windows24x25m-local-serial/result.json)), a download at 14.5 MB/s, 30 groups per set and estimates of the tables’ sizes. These are [benchmark assumptions](https://github.com/lmmx/wikidata-pq/blob/master/bench/release.py). A release on another host can have different groups, download speed, CPU contention and upload waits.
 
 ### A different sample
 

@@ -1,0 +1,6 @@
+1/2 then 2/1: arithmetic paired +25%, backfill -20% against reference, geometric pairing would give 0%
+unmatched, zero baseline, both zero after -> missing. One zero after -> mean -50% in the one complete round, zero width
+one run reports zero uncertainty width, n=15 uses the n=10 multiplier 2.26
+finalise phase deltas when a timer is missing from one leg [('both', 7), ('one', -10.0), ('three', 3.0)]
+one quick row without the raw job file -> no point
+backfill import rejects parity failure, permits one unpaired half if parity is true

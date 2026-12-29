@@ -27,3 +27,18 @@ With `WIKIDATA_RELEASE` and `WIKIDATA_SCHOLAR` unset, the working directories (`
 | `just cards` | Render local cards. |
 
 **Both run and finalise can write directly to main.** The default targets share names with a release’s main set. There’s no build branch or separate promotion step to catch a wrong destination.
+
+??? info "Documented against"
+    Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.
+
+    | File | SHA-256 |
+    |---|---|
+    | `Justfile` | `b043d721a59e7dd9ab8528d59dcb4a0cf169db047f2bfbdf06962f2d7f8163d3` |
+    | `src/wikidata/config.py` | `6238510ef4dbc097f09b1cca080d7e5f0c09e88dbec328ef93ea0f316013ac01` |
+    | `src/wikidata/main.py` | `e67277dd258ed5bd8f57794b1c399e355b986b554bf3531671a977c128df7de6` |
+    | `src/wikidata/pull/core.py` | `810b4100024331502da9baca1a57ff037ba588a014b5b4e2d5623c7f0e4e9c64` |
+    | `src/wikidata/pull/download.py` | `e590c97c2bcadd74372257f71a97ff6aa02e986043e5c0a7a84a5c8a2e044481` |
+    | `src/wikidata/process.py` | `212c0c50889ba7ec85bf71a19f15b3f4029e8bebc593faa0f1873061e198da92` |
+    | `src/wikidata/claims_numeric.py` | `ddea86ea86e4be2554b9bc17da330bf4a6ba02c79fd6810a8c4ca442d165583e` |
+    | `src/wikidata/claims_refs.py` | `b686d14de789428a1c5a52bd480f92a208804a22451786e9b3c054854c9ec312` |
+    | `src/wikidata/cards.py` | `418355aefd204427a7fc5c96a3a4b5d3c6f4feb4ea8aa1d7c2b5880ad5c0407a` |

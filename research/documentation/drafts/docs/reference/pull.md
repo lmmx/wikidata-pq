@@ -26,3 +26,17 @@ The wrapper retries `IncompleteSnapshotError`, `HfHubHTTPError` and HTTPX transp
 The parent queues at most one background pass at a time, by default with one download worker. Below 100 GiB free a pass skips. It deducts the local mirror’s chunk files from a 60 GiB budget, considers the next 60 listed chunks, skips matching **counts** and takes the prefix of remaining whole chunk estimates that fits. The estimates use rounded GiB. A partial chunk can count against space on disk and be budgeted in full again. One truncated file can satisfy the count.
 
 Prefetch reports an error and returns. The foreground pull still runs for a chunk in its turn.
+
+??? info "Documented against"
+    Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.
+
+    | File | SHA-256 |
+    |---|---|
+    | `src/wikidata/pull/__init__.py` | `dc128037adf9a49406dd164a41775e08c1ab31a1b634eb722cb1f7e3b5690310` |
+    | `src/wikidata/pull/core.py` | `810b4100024331502da9baca1a57ff037ba588a014b5b4e2d5623c7f0e4e9c64` |
+    | `src/wikidata/pull/download.py` | `e590c97c2bcadd74372257f71a97ff6aa02e986043e5c0a7a84a5c8a2e044481` |
+    | `src/wikidata/pull/prefetch.py` | `a69cf089d01bd8dcd9c39935879e1819fcd96abf08b538cf4ea39aa3a9a334df` |
+    | `src/wikidata/pull/size_verification.py` | `5af4e38f843577136f96dbce800c4a1173f85e89fd5baa5db0975b572e0feedf` |
+    | `src/wikidata/config.py` | `6238510ef4dbc097f09b1cca080d7e5f0c09e88dbec328ef93ea0f316013ac01` |
+    | `src/wikidata/pool.py` | `360d128703d0e4a3462832d2c854d548175e28740a15dd622a20315872df8341` |
+    | `src/wikidata/main.py` | `e67277dd258ed5bd8f57794b1c399e355b986b554bf3531671a977c128df7de6` |

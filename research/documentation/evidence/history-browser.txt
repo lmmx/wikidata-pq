@@ -1,0 +1,7 @@
+chromium: desktop, default passed
+chromium: desktop, slate passed
+chromium: ipad-landscape, default passed
+chromium: ipad-portrait, default passed
+chromium: mobile, default passed
+chromium: wide, default passed
+Intercepted locally instead of going out: [('api.github.com', 'xhr'), ('fonts.googleapis.com', 'stylesheet')]

@@ -31,3 +31,18 @@ The split now writes much of the data in table files beside the chunk. Counting 
 ## Memory and cores
 
 The parser threads, decoder, writers and chunk processes share the machine during an overlapping run. Six chunk workers is the ordinary per-set default. Overlap starts two per set by default. Workers are reused and a large job can leave memory resident. Start with a sample and watch the combined footprint. [Earlier measurements](performance.md) describe the machine and workload of that run.
+
+??? info "Documented against"
+    Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.
+
+    | File | SHA-256 |
+    |---|---|
+    | `pyproject.toml` | `67a8635922b1d82e8d2fd8eb6c22ed4a336ffbe0e6de18b6632ffa894be6c9ff` |
+    | `uv.lock` | `61c7b1eefae827c0b95b36b995977043f19f7a7a3f48af4ae499c80f9404707a` |
+    | `Justfile` | `b043d721a59e7dd9ab8528d59dcb4a0cf169db047f2bfbdf06962f2d7f8163d3` |
+    | `reshape/pyproject.toml` | `8482793e1c6b901f0e4dc2ff39e02430401bdc13f5227657aa0c17a92590e0ca` |
+    | `reshape/Cargo.toml` | `fbae77f78413b35ef758a3dd172d9bebc737edf8f5e1aca153db8f71615befcd` |
+    | `reshape/Cargo.lock` | `c7b6b96f1913430e5a1ab4ae94f53256af66892bd72528286768b7eccc81590a` |
+    | `src/wikidata/config.py` | `6238510ef4dbc097f09b1cca080d7e5f0c09e88dbec328ef93ea0f316013ac01` |
+    | `src/wikidata/dump.py` | `8011b03972089bea9faa12ba31a70ae014f55cf184bdcecea6bd73f532585ac9` |
+    | `src/wikidata/hub.py` | `7cbbddbea5f8ac38245f8e7c36b7bbfd942adeac7e9378de47858817b82111ff` |

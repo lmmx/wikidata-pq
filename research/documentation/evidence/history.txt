@@ -1,0 +1,27 @@
+142 edges, 173 commits from #28 through #267 61 figures
+phase selection, latest usable input in file order
+split backfill 11.0.0 f862038 44f4e0e dump.reshape,dump.write_chunk
+pipeline backfill 11.0.0 f862038 44f4e0e process.normalise_in_schema,partitioning.core.write_table,partitioning.core.partition_parquet
+per_byte backfill 11.0.0 f862038 44f4e0e compact._write_file_parallel,sort_by_id._check_written,sort_by_id._read_bucket,sort_by_id._sorted
+phase selection if ledger only
+split ledger 18.0.0 6fa08ca 4b0ce7d dump.write_chunk,dump.route_parts
+pipeline ledger 18.0.0 6fa08ca 4b0ce7d push.core.merge_group
+per_byte ledger 18.0.0 6fa08ca 4b0ce7d compact._write_file_parallel,sort_by_id._check_written,sort_by_id._read_bucket,sort_by_id._sorted
+verified arm sums {'finalise_cpu': 1560, 'finalise_wall': 1560, 'total_wall': 1560, 'measured_wall': 996, 'measured_cpu': 996}
+backfill PRs #84 #85 #93 #102 #109 #112 #118 #122 #124 #127
+checked {'mixed': 7377, 'cpu': 30246, 'backfill': 394, 'singleton': 27, 'ledger': 4789, 'earlier': 816}
+CPU counts on original ETA series {'EPYC 7763': 662, 'EPYC 9V74': 278, 'EPYC 9V45': 240, 'Xeon 8573C': 104, 'Xeon 8370C': 58, 'Xeon 6973P-C': 50, 'Xeon 6975P-C': 24}
+9V45 / 7763 same-commit same-major mean ETA (unrounded observations) 122 pairs mean 0.64855 range (0.5551386743176635, '#162', 17) (0.7958893109940013, '#73', 4)
+b18 start #254 first 7763 ETA #253
+change at 134 [('measured_wall', -3.217), ('wall', -47.26), ('split_wall_total', 22.39), ('measured_cpu', -4.266), ('cpu_total', -57.8), ('partition_cpu', -2.224), ('close_cpu', -1.667), ('split_cpu_total', 25.21)]
+change at 140 [('measured_wall', 1.963), ('wall', -3.429), ('split_wall_total', 1.925), ('measured_cpu', 3.235), ('cpu_total', -5.392), ('partition_cpu', -79.53), ('close_cpu', 171.2), ('split_cpu_total', 5.53)]
+change at 148 [('measured_wall', 0.8173), ('wall', -14.01), ('split_wall_total', 3.899), ('measured_cpu', -0.3619), ('cpu_total', -31.28), ('partition_cpu', -77.22), ('close_cpu', -32.29), ('split_cpu_total', 2.621)]
+adjacent ledger records with nonidentical join commits since #133 25
+measured_wall #133 70 steps ['#267', -62.665, -78.755, -34.391] end
+measured_cpu #133 70 steps ['#267', -64.954, -79.968, -38.686] end
+eta #133 70 steps ['#267', -50.975, -74.237, -6.709] end
+release_wall_modelled #133 0 steps empty break #134
+finalise_link_7_wall #133 0 steps empty break #134
+peak_sum_rss_mb #133 70 steps ['#267', 17.368, -83.446, 732.122] end
+disk_peak_mb #133 70 steps ['#267', -11.208, -11.841, -10.571] end
+chain lengths {0: 23, 9: 1, 12: 1, 70: 36}

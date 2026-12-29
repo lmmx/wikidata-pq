@@ -50,3 +50,19 @@ release   [ {hash, snaks: [ {key, value: [snak]} ], snaks-order} ]
 ```
 
 In this revision `canonical_coordinates` visits the reference child as a struct with a `snaks` field. In the first line that child is itself a list. This can raise `AttributeError` even for an empty list. Flattening the statements separately reaches a second failure in `claims_refs.write_refs`. It tries to take the same field before checking whether to write a sidecar at all.
+
+??? info "Documented against"
+    Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.
+
+    | File | SHA-256 |
+    |---|---|
+    | `src/wikidata/process.py` | `212c0c50889ba7ec85bf71a19f15b3f4029e8bebc593faa0f1873061e198da92` |
+    | `src/wikidata/claims_build.py` | `614dd65d70a778be8187e55a38f2f804ae552a9278a2db29c30b00a172074daa` |
+    | `src/wikidata/claims_refs.py` | `b686d14de789428a1c5a52bd480f92a208804a22451786e9b3c054854c9ec312` |
+    | `src/wikidata/claims_numeric.py` | `ddea86ea86e4be2554b9bc17da330bf4a6ba02c79fd6810a8c4ca442d165583e` |
+    | `src/wikidata/claims_schema.py` | `5d9f49b8f0d31fb7ee6917743081b6c4af7eda919db8b323c0850cd85444db0a` |
+    | `src/wikidata/entities_build.py` | `662171b531ab490d4b303c7a4e2e688a37ec68f4b94af79e2376fde53ccafcff` |
+    | `src/wikidata/release_schema.py` | `405b1fab022c63b563bbb37f78292aa4b64bed875339b1afaf8defcbacb37771` |
+    | `src/wikidata/schema_evolution.py` | `3d1fc76dfa1303028447e56bb89ce5ba32407ce85e70e2a8dea6a01c9ed4211e` |
+    | `src/wikidata/partitioning/claims.py` | `9383cbc6cc728a052773e3b457e1328f429fcae69c2ecffb67b47372d1cd237b` |
+    | `reshape/src/claims_arrow.rs` | `fe884f585eabfe17a149f88395ff5514da3b1b248288c7bf8f8b9cc9cb6ea231` |

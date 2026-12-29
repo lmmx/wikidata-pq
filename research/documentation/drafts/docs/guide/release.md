@@ -52,3 +52,16 @@ just release 20260928 20260507
 ```
 
 The two runs follow the split as it numbers chunks. Each gets `WIKIDATA_OVERLAP_WORKERS` workers (default 2) at nice 10. By default main can start finalise as soon as its run succeeds. Scholar finalise also waits for the scholar processor’s success. With cross-run overlap off, only the first main finalise runs early. With `WIKIDATA_FINALISE_EARLY=0`, all finalisation waits for the release command. Overlap itself never promotes. After an interruption, [check the ledgers first](monitoring.md).
+
+??? info "Documented against"
+    Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.
+
+    | File | SHA-256 |
+    |---|---|
+    | `Justfile` | `b043d721a59e7dd9ab8528d59dcb4a0cf169db047f2bfbdf06962f2d7f8163d3` |
+    | `src/wikidata/dump.py` | `8011b03972089bea9faa12ba31a70ae014f55cf184bdcecea6bd73f532585ac9` |
+    | `src/wikidata/main.py` | `e67277dd258ed5bd8f57794b1c399e355b986b554bf3531671a977c128df7de6` |
+    | `src/wikidata/hub.py` | `7cbbddbea5f8ac38245f8e7c36b7bbfd942adeac7e9378de47858817b82111ff` |
+    | `src/wikidata/config.py` | `6238510ef4dbc097f09b1cca080d7e5f0c09e88dbec328ef93ea0f316013ac01` |
+    | `src/wikidata/cross_run.py` | `ac8a997d0bf5b89794fc05f00fbe56c94c04bd07dd64e8bd9cec08e07e8827f2` |
+    | `src/wikidata/state.py` | `ce82baa0f38e3ed57c495a91ad9b231c1089ea45adb4dda35424cf030f0fb53a` |

@@ -57,3 +57,23 @@ A restart reads through the compressed stream again and skips writing batches in
 `check_chunk` checks a local part, its declared tables and indexes before processing. It checks recorded sizes and, where available, SHA-256 values, recording them for [group close](push.md#files-changed-on-disk). An older manifest without digests gives less protection. Replacing one byte keeps the size. At step PULL it checks again, looking also in results for files already moved. From PROCESS onwards that input check no longer runs.
 
 For a refused input, stop both sets before recovery. Preserve the checked dump, manifests, state and logs. Reproduce the split from the same bytes, code and settings in an isolated directory, and compare the set numbers and recorded digests before restoring affected inputs. Account for files already placed in results at PULL. Leaving `split.done` in the working directory and simply repeating split won’t repair an input. Damage discovered later needs [different checks](push.md#files-changed-on-disk).
+
+??? info "Documented against"
+    Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.
+
+    | File | SHA-256 |
+    |---|---|
+    | `src/wikidata/dump.py` | `8011b03972089bea9faa12ba31a70ae014f55cf184bdcecea6bd73f532585ac9` |
+    | `src/wikidata/scholarly.py` | `29a2d326b616c6334b65b0121ca8299964a3b1de057bf4ee71e2bb51c1aef9f8` |
+    | `src/wikidata/config.py` | `6238510ef4dbc097f09b1cca080d7e5f0c09e88dbec328ef93ea0f316013ac01` |
+    | `src/wikidata/claims_build.py` | `614dd65d70a778be8187e55a38f2f804ae552a9278a2db29c30b00a172074daa` |
+    | `src/wikidata/claims_numeric.py` | `ddea86ea86e4be2554b9bc17da330bf4a6ba02c79fd6810a8c4ca442d165583e` |
+    | `src/wikidata/entities_build.py` | `662171b531ab490d4b303c7a4e2e688a37ec68f4b94af79e2376fde53ccafcff` |
+    | `src/wikidata/release_schema.py` | `405b1fab022c63b563bbb37f78292aa4b64bed875339b1afaf8defcbacb37771` |
+    | `src/wikidata/schema_evolution.py` | `3d1fc76dfa1303028447e56bb89ce5ba32407ce85e70e2a8dea6a01c9ed4211e` |
+    | `reshape/src/lib.rs` | `28ddf10a983537dbcba358eca9986b0a240cc89761e3103e8335f218f11f7de3` |
+    | `reshape/src/bz2_py.rs` | `18c4000700e3ec832e4d44762f37c1d9f5082ffe3cad448f21740dc207277e87` |
+    | `reshape/src/scan.rs` | `97dbdc6b6f5ab3d065c4b8e785aca0c5e642f3c47fdafe422cdabc13069b893e` |
+    | `reshape/src/claims.rs` | `015c87b5fe5539720ec85676ed5c0ceafe3cf1a47863405727765944252325db` |
+    | `reshape/src/snaks.rs` | `0e1f8fb3b6e856ec36300ea30fe75d2bba50cd7f8081a8af09f9a8e19306a5a9` |
+    | `reshape/src/terms.rs` | `2128fc7e63e217056f40b9ea3784db46d85ff1671be21ebba4fc9f257c96f2c0` |

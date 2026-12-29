@@ -32,7 +32,8 @@ from multiprocessing.connection import Connection, wait
 from multiprocessing.process import BaseProcess
 
 
-# How often a run following the split looks for more chunks while it has none to wait on
+# How often, at most, a run following the split looks for more chunks while it has none to
+# wait on: from 50 ms, doubling to half a second or this, if less
 FOLLOW_POLL = 2.0
 
 
@@ -175,10 +176,12 @@ def process_chunks(
         w.process.join()
         w.conn.close()
 
+    follow_wait = 0.05
     try:
         while queue or running or (following and not failed):
             follow()
             while queue and len(running) < workers and not failed:
+                follow_wait = 0.05
                 c = queue.popleft()
                 start(c)
                 w = idle.pop() if idle else spawn()
@@ -189,12 +192,13 @@ def process_chunks(
                 if following and not failed:  # waiting for the split's next chunks
                     upload = _next_upload(upload, pending_groups, set(queue), ready, close)
                     hold(False)
-                    time.sleep(FOLLOW_POLL)
+                    time.sleep(min(follow_wait, FOLLOW_POLL))
+                    follow_wait = min(follow_wait * 2, 0.5, FOLLOW_POLL)
                     continue
                 break
-            # (an upload's end noticed within FOLLOW_POLL, so a held turn is let go)
+            # (an upload's end noticed within half a second, so a held turn is let go)
             ready_now = wait([x for w in running.values() for x in (w.conn, w.process.sentinel)],
-                             timeout=FOLLOW_POLL if following or upload is not None else None)
+                             timeout=min(0.5, FOLLOW_POLL) if following or upload is not None else None)
             for c, w in list(running.items()):
                 if w.conn not in ready_now and w.process.sentinel not in ready_now:
                     continue

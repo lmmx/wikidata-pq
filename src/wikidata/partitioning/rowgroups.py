@@ -6,7 +6,8 @@ re-encodes them.
 
 Two ways, both of encoded bytes only:
 
-- `merge_row_groups` (the close's): consecutive row groups, up to a number of rows, merged
+- `merge_row_groups` (the close's, where the extension's merge_built_keys, which writes the
+  same files, does not read a footer): consecutive row groups, up to a number of rows, merged
   into one at the column-chunk level. Each column's pages are copied one source after
   another under the first source's dictionary page (the split's writer gives only the key
   column a dictionary, of its one value, so every source's is the same bytes: checked),

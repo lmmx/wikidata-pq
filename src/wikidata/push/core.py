@@ -20,6 +20,7 @@ import polars as pl
 import pq_glue
 import pyarrow.parquet as pq
 from huggingface_hub import HfApi
+from wikidata_reshape import merge_built_keys
 
 from .. import handover, release_schema
 from ..cards import render_card
@@ -198,8 +199,12 @@ def _work_dir(table: Table, group: Group, staging_dir: Path) -> Path:
     return staging_dir / ".tmp" / group.name / table
 
 
+try:
+    _AFFINITY_CPUS = len(os.sched_getaffinity(0))
+except AttributeError:
+    _AFFINITY_CPUS = os.cpu_count() or 1
 # The threads copying the built files' row groups into a group's key files (_copy_built)
-GROUP_COPY_THREADS = min(os.cpu_count() or 1, 8)
+GROUP_COPY_THREADS = max(1, min(_AFFINITY_CPUS, 8))
 # A group file's row groups are its key's consecutive row groups of the built files merged
 # while one has at most this many rows (the split's writer's own, and Polars' sink's)
 GROUP_ROW_GROUP_ROWS = ARROW_ROW_GROUP_ROWS
@@ -324,7 +329,32 @@ def _copy_built(processed: list[Path], indexes: list[list], work: Path, name: st
     (docs/journal/2026-10-25-group-row-groups.md). A built file whose footer has fields
     the split's writer does not write is copied a row group at a time
     (rowgroups.copy_row_groups), as is every file of its table; so is a key whose row
-    groups do not merge (_write_key)."""
+    groups do not merge (_write_key).
+
+    The merge is the extension's (reshape's rowgroups.rs, merge_built_keys), which writes
+    the files rowgroups.merge_row_groups does of what the split's writer writes, byte for
+    byte, without the GIL; where it meets a footer it does not read (or a damaged one), the
+    Python here does the table, or raises."""
+    paths = [str(p) if keys else "" for p, keys in zip(processed, indexes)]
+    spans: dict[str, list[tuple[int, int, int]]] = {}
+    for i, keys in enumerate(indexes):
+        for key, _, _, _, _, first, n in keys:
+            spans.setdefault(key, []).append((i, first, n))
+    try:
+        _, unmerged = merge_built_keys(
+            paths, list(spans.items()), str(work), name, GROUP_ROW_GROUP_ROWS, GROUP_COPY_THREADS,
+            resource.getrlimit(resource.RLIMIT_NOFILE)[0] // 4,
+        )
+    except ValueError:  # (a footer it does not read: all by Python, below)
+        for key in spans:
+            shutil.rmtree(work / key, ignore_errors=True)
+    else:
+        merged = {key: work / key / name for key in spans}
+        footers = {i: rowgroups.Footer(processed[i]) for i in {i for key in unmerged for i, _, _ in spans[key]}}
+        for key in unmerged:
+            rowgroups.copy_row_groups(merged[key], [(footers[i], first, n) for i, first, n in spans[key]])
+        return merged
+
     try:
         footers = [rowgroups.ChunkFooter(p) if keys else None for p, keys in zip(processed, indexes)]
         write, merging = partial(rowgroups.merge_row_groups, max_rows=GROUP_ROW_GROUP_ROWS), True

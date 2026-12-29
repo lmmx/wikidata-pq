@@ -194,3 +194,20 @@ Measure the intermediate-to-final overlap and then final-to-multipart
 overlap for exactly the same entities. Separately count repetitions in
 each target. The two counts can overlap. No client or server is involved.
 The code loads one sample Parquet file at a time.
+
+## Local pipe control
+
+```sh
+python "$lab/test_pipe.py"
+python "$lab/case.py" "$root/cache" "$root/pipe-one" base 7 --pipe
+python "$lab/receipt.py" "$root/pipe-one" base 7 "$root/pipe-one.json.gz"
+```
+
+Choose base or both. This separate sink accepts no release weighting.
+The source always follows the cached file at 14.5 MB/s. In each
+direction, a lock serializes whole calls. The receiver writes actual
+bytes from an OS pipe to files, verifies the aggregate SHA against the
+sender before replacement and logs counts, digest and completion. The
+end timestamp is the earliest permitted finish at this rate, ack the
+actual finish. Keep local I/O overhead in the measured wall. A link rate
+of zero disables both pipe limits and still paces the source.

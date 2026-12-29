@@ -80,6 +80,22 @@ def collect(out, arm, rate):
             assert e["start"] >= max(e["arrived"], clock) and e["ack"] >= e["end"]
             assert abs(e["end"] - e["start"] - service) <= 1
             clock = e["end"]
+    feed_path = out / "feed.json"
+    if feed_path.exists():
+        feed = json.loads(feed_path.read_text())
+        assert not profile and feed == dict(sha=r["dump"]["sha256"], clock=1, source_s=r["dump"]["bytes"] / 14.5e6)
+        source = next(stage for stage in r["stages"] if stage["stage"] == "download")
+        assert source["wall_s"] >= feed["source_s"] - .01
+        assert sum(e["files"] for e in link) == sum(c["files"] for c in up + down)
+        assert sum(e["files"] for e in link) == r["post"]["placed_files"] == r["post"]["placed_copies"]
+        for direction in ("up", "down"):
+            previous_ack = 0
+            for e in sorted((e for e in link if e["direction"] == direction), key=lambda e: e["start"]):
+                assert e["received"] == e["bytes"] and len(bytes.fromhex(e["stream_sha256"])) == 32
+                assert e["start"] >= previous_ack
+                previous_ack = e["ack"]
+    else:
+        assert not any("received" in e for e in link)
     restored = rows("hub_restored")
     if profile:
         for field, kind in (("published", "commit"), ("group", "group")):
@@ -145,6 +161,8 @@ def collect(out, arm, rate):
                    local=sum(c["bytes"] for c in restored), **r["total"])
     raw = {k: r[k] for k in ("config", "code", "post", "finalised", "dump", "outputs", "stages",
                              "finalise_runs", "standin_overhead")}
+    if feed_path.exists():
+        raw["pipe"] = feed
     if r["config"]["main"]["GROUP_SOURCE_GB"] == 1 / 1024**3:
         assert r["outputs"]["split_chunks"] == 30
         assert "chunks of 2,557 entities" in (out / "run.log").read_text()

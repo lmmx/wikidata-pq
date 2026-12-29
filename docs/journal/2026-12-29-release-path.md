@@ -550,3 +550,22 @@ for a replay is held constant despite the additional fixture bytes.
 The pilot used 419fdb9 with an uncommitted change to the separate
 synthetic restart test. Recheck the weights from a fresh, frozen
 checkout before using them. No pilot timing enters the paired results.
+
+## Actual payload control
+
+Add a separate physical I/O control. Every file that would have left the
+machine goes through a bounded, local kernel pipe to an independent file
+including the initial card. Returns go through a pipe too. Sender and
+receiver SHA-256 must agree, receipts count the received bytes and files,
+and every external placement must be a copy. No socket. Local checkpoint
+operations stay on disk. A lock per direction covers the actual transfer,
+including file writes and rename. Pace cumulative bytes from call start,
+with no idle credit between calls. Extra disk and checksum costs count.
+A short, overlong or damaged stream cannot replace the destination.
+
+Pace the cached source at its own size divided by 14.5 MB/s, returns at
+75 MB/s and outbound at the stated rate. This arm never uses the release
+service profile or a scaled pending gauge. The actual 32/64 GB gate will
+not bind at this sample size. It tests whether removing groups changes
+wall when sending the actual bytes, including on a slower 1 MB/s (8 Mbit/s)
+link. No inference of Hub latency, caching or service throughput.

@@ -273,7 +273,10 @@ def patch_hub(root: Path) -> LocalHub:
     import huggingface_hub.hf_api
 
     if "PATHLAB_RATE" in os.environ:
-        from pathlab.sink import Sink
+        if os.environ.get("PATHLAB_PIPE") == "1":
+            from pathlab.pipe_sink import PipeSink as Sink
+        else:
+            from pathlab.sink import Sink
         hub = Sink(root)
     else:
         hub = LocalHub(root)

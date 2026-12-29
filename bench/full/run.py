@@ -379,7 +379,9 @@ def run(a) -> Path:
     dump_dir = work / "releases" / release / "dump"
     dump_dir.mkdir(parents=True)
     dump = dump_dir / f"wikidata-{release}-all.json.bz2"
-    replay = os.environ.get("PATHLAB_PROFILE") if a.source == "local" and a.custom else None
+    replay = None
+    if a.source == "local" and a.custom:
+        replay = os.environ.get("PATHLAB_PROFILE") or os.environ.get("PATHLAB_FEED")
     cached = cached_dump(a.cache, release, a.label)
     meta: dict = {}
     if a.source == "local":
@@ -430,7 +432,7 @@ def run(a) -> Path:
     (out / "meta.json").write_text(json.dumps(record, indent=1, default=str))
 
     monitor = Monitor(work, out / "timeline.jsonl", interval=a.interval)
-    if a.source == "stream":
+    if replay or a.source == "stream":
         monitor.watch = {"part": dump.with_name(dump.name + ".part"), "dump": dump}
     # (the chunks the split has written, and each set's parts numbered for its run, as
     # they come: the time to the first processed chunk, and the work done meanwhile)

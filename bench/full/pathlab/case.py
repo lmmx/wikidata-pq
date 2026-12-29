@@ -41,15 +41,23 @@ if __name__ == "__main__":
     p.add_argument("cache", type=Path)
     p.add_argument("out", type=Path)
     p.add_argument("arm", choices=ARMS)
-    p.add_argument("rate", type=int, choices=[0, 7, 30, 60, 120])
+    p.add_argument("rate", type=int, choices=[0, 1, 7, 30, 60, 120])
     p.add_argument("--custom", default="mix")
     p.add_argument("--buckets", action="store_true", help="force a small multipart claims sort")
     p.add_argument("--fine", action="store_true", help="one group per 2,557-entity split chunk")
+    p.add_argument("--pipe", action="store_true", help="real local streams, unscaled bytes, paced input")
     p.add_argument("--profile", type=Path, help="use a scaled release clock")
     a = p.parse_args()
     a.out.mkdir(parents=True)
     (a.out / "case.json").write_text(json.dumps(dict(arm=a.arm, rate=a.rate, settings=ARMS[a.arm])))
     env = environment(a.arm, a.rate)
+    if a.pipe:
+        if a.arm not in ("base", "both") or a.custom != "mix" or a.fine or a.profile or a.buckets:
+            p.error("pipe requires base or both with unscaled mix")
+        meta = json.loads((a.cache / "20261221/custom-mix.json.bz2.meta.json").read_text())
+        feed = a.out / "feed.json"
+        feed.write_text(json.dumps(dict(sha=meta["sha256"], source_s=meta["bytes"] / 14.5e6, clock=1)))
+        env.update(PATHLAB_PIPE="1", PATHLAB_FEED=str(feed.resolve()))
     if a.fine:
         if a.buckets or a.custom != "mix":
             p.error("the fine clock requires the original planner and mix")

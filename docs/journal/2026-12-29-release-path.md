@@ -53,6 +53,7 @@ The gate is the other set's outstanding GB. The writer's own bound stays 64 GB.
 | Remote | 0 / 0 | 64 | 35322 | 17114 | 16148 | 15887 |
 | Remote plus local | 0 / 0 | 32 | 35854 | 16384 | 14769 | 14288 |
 | Disk only | 0 / 0 | 32 | 28037 | 16384 | 14769 | 14288 |
+| Disk only | 0 / 0 | 64 | 27504 | 15671 | 14706 | 14288 |
 | Disk only | 5 / 0 | 32 | 28722 | 17037 | 15405 | 14654 |
 | Disk only | 5 / 5 | 64 | 25718 | 15999 | 15122 | 14683 |
 | Disk only | 5 / 0 | 64 | 25568 | 15671 | 14706 | 14288 |
@@ -351,8 +352,8 @@ In the first baseline the scholar writer waits for the 32 GB gate to
 clear. In the other two, main commits get ahead of scholar's last group
 on the link. Scholar has to wait for that group's acknowledgement instead.
 Main can start finalise by 119 s in the first candidate against 261 s on
-the baseline. The scheduling win depends on removing group contention.
-The first group here starts near 50 s, versus under 2 s on an evenly
+the baseline. Most of the gain comes from removing group contention.
+The first baseline group here starts near 50 s, versus under 2 s on an evenly
 spaced 60-group replay at this clock. This alone makes the measured
 percentage unsuitable as a release forecast.
 
@@ -363,3 +364,24 @@ group storage private while changing just the gate (local to wide), then
 just main order (wide to both). Compare order plus gate without private
 storage (order), the mixed store (spill), and the smaller scratch design
 (lean). Preserve the original three pairs as the only inferential replay.
+
+[Observed schedule](2026-12-29-release-path/replay/runs.csv) and
+[paired intervals](2026-12-29-release-path/replay/intervals.json).
+At 7, local alone took 438.14 s. Widening the gate removed 78.15 s of
+waiting and took 443.63 s overall. A wait can hide under sends. Order
+plus gate with remote groups took 611.02 s. Spill took 457.05 s and
+lean 591.99 s. These are single diagnostics. The model's marginal savings
+in the order private groups, wider gate, main claims last are 8,440, 533
+and 1,936 seconds. Only the first shows a large gain by itself in both
+the replay and model. No independent gate benefit established.
+
+An independent audit reproduced the ratios and byte conservation on the
+21 qualification and first 12 replay records. The base uplink at 7 averages
+49.68 s before the first group, 549.53 s of group and final service,
+52.49 s of gaps and 14.09 s of tail. Both averages 128.72 s before first
+final send, 278.25 s of service, 0.77 s of gaps and 15.69 s of tail.
+This absorbs initial card calls into the pre-send period.
+The single 30 replay was 304.41 to 255.69 s, opposite the sample pair.
+The 7 replay peak RSS ratio is 1.30 [0.93, 1.83], work tree 1.153
+[1.151, 1.155]. CPU ratio 0.968 [0.659, 1.421]. No resource neutrality claim.
+Both claims keys fit in memory here, so check the bucket path separately.

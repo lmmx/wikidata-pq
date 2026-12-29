@@ -1,0 +1,69 @@
+15.1 from #145 after jobs. Use rounded source MB.
+finalise_eta means 2h35m11s 2h15m41s difference -0h19m30s change -12.263 %
+  widths seconds/points t=2.57 1914.4 1533.52 382.88 2.0
+eta means 8h01m16s 7h41m46s difference -0h19m30s change -3.956 %
+  widths seconds/points t=2.57 6106.5 5727.44 382.88 0.63
+ms/file, all runs mean, min, max 0.59 0.27 0.73
+fit original after arm error %, max/mean 4.24 2.44
+over round means, max % 4.1
+fit revised after arm error %, max/mean 2.82 1.75
+over round means, max % 2.43
+validation vs #152: max absolute error (ms/file) 0.0006
+15.2 from #152 after jobs
+labels 773526509 1250.33 seconds 587.32 200.26
+descriptions 4378769159 3244.43 seconds 809.88 716.56
+aliases 176702999 1004.96 seconds 242.36 66.42
+links 100817923 238.93 seconds 575.3 37.49
+finalise_eta means 2h09m46s 1h49m52s difference -0h19m54s change -15.281 %
+  widths seconds/points t=2.57 1574.03 1309.76 269.77 0.69
+placements moved to entity scale seconds (all, after) 36.0 35.98
+eta without placement means 7h04m23s 6h44m29s difference -0h19m54s change -4.699 %
+  widths seconds/points t=2.57 5752.5 5509.65 269.77 0.4
+eta_refs without placement means 7h12m38s 6h52m44s difference -0h19m54s change -4.608 %
+  widths seconds/points t=2.57 5833.02 5589.99 269.77 0.4
+eta with placement means 7h04m23s 6h45m05s difference -0h19m18s change -4.557 %
+  widths seconds/points t=2.57 5752.5 5517.47 263.0 0.41
+eta_refs with placement means 7h12m38s 6h53m20s difference -0h19m18s change -4.469 %
+  widths seconds/points t=2.57 5833.02 5597.81 263.0 0.4
+max x3 fit discrepancy % 2.19
+17.1 from #159, new weights reconstructed from rounded fields
+before eta 7h18m25s 7h33m11s
+before finalise_eta 2h07m30s 2h22m16s
+before eta_refs 7h18m50s 7h33m38s
+share during 0.0
+before download 1h58m57s
+before split_end 3h35m58s
+before compute_end 5h10m55s
+before uploads_end 8h31m35s
+before upload_backlog 3h15m46s
+before wall 10h54m18s
+wall minus eta_refs 3h20m40s width 0h14m03s
+after eta 7h25m15s 7h40m01s
+after finalise_eta 2h07m50s 2h22m36s
+after eta_refs 7h25m39s 7h40m29s
+share during 0.7162
+after download 1h58m57s
+after split_end 3h42m30s
+after compute_end 4h11m02s
+after compute_ratio 4h41m38s
+after uploads_end 5h19m12s
+after upload_backlog 1h03m14s
+after wall 7h42m15s
+wall minus eta_refs 0h01m47s width 0h15m26s
+release_wall_modelled arithmetic, geometric, halfwidth [-29.32, -29.35, 7.4]
+partition_cpu arithmetic, geometric, halfwidth [-25.0, -29.29, 0.0]
+refs_eta arithmetic, geometric, halfwidth [7.61, 3.7, 84.23]
+refs_peak_rss_mb_x3 arithmetic, geometric, halfwidth [14.53, 13.37, 87.43]
+finalise_cpu arithmetic, geometric, halfwidth [-1.91, -2.0, 11.56]
+split_cpu_total arithmetic, geometric, halfwidth [3.02, 2.94, 5.55]
+device_written_mb arithmetic, geometric, halfwidth [-0.7, -0.7, 0.96]
+17.2 from #163 before/after. Validate against all recorded #163 (old) and #168 (old, new) schedules.
+old split_end 3h01m34s 2h57m51s
+old compute_end 3h35m18s 3h44m00s
+old uploads_end 5h20m09s 5h45m35s
+old wall 7h24m33s 7h50m18s
+new split_end 3h44m18s 3h40m12s
+new compute_end 3h44m18s 3h40m54s
+new uploads_end 4h59m43s 4h59m44s
+new wall 7h04m08s 7h04m27s
+#168 no-link finalise, numerator, ratio of means, mean ratio 19.66 8015.0 407.68 408.36

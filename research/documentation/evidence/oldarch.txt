@@ -1,0 +1,14 @@
+Digest, size, member CRC, order and parity checked for all 67 archives. Each row below counts jobs.
+40191419639 8.0.0 full 3 parity 0 071618b8 {'9V45': 2, '7763': 1}
+40198030334 9.0.0 quick 6 parity 6 b52be93e {'9V45': 2, '7763': 4}
+40198052042 9.0.0 full 4 parity 4 b52be93e {'9V45': 2, '8573C': 1, '7763': 1}
+40201381756 9.0.0 quick 6 parity 6 aea460bf {'9V74': 1, '7763': 1, '9V45': 1, '8370C': 2, '8573C': 1}
+40205337787 10.0.0 quick 6 parity 6 db7f2d7c {'7763': 5, '9V45': 1}
+40207799475 11.0.0 quick 6 parity 6 80025b33 {'7763': 4, '9V45': 2}
+40208739011 11.0.0 quick 6 parity 6 bc52d89d {'9V45': 3, '7763': 2, '9V74': 1}
+40223413409 14.1.0 quick 6 parity 6 af7fa2e6 {'9V45': 1, '9V74': 1, '7763': 4}
+40227111915 15.1.0 quick 6 parity 6 aeed2c4c {'7763': 2, '9V74': 2, '9V45': 1, '8573C': 1}
+40238218967 17.0.0 quick 6 parity 6 0c61bcca {'7763': 5, '8370C': 1}
+40248725557 17.1.0 quick 6 parity 6 366df700 {'7763': 4, '9V45': 2}
+40252578464 17.2.0 quick 6 parity 6 031b7bcb {'9V74': 1, '6973P-C': 1, '9V45': 1, '7763': 2, '8370C': 1}
+phase logs 48 entries 1545124

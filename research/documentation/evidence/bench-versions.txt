@@ -1,0 +1,17 @@
+measured 7ad8c9b quick by 1.0.0 checkout unversioned
+measured 8172d2c quick by 1.0.0 checkout unversioned
+measured 89a9bb4 quick by 1.0.0 checkout unversioned
+measured 68fdc4b quick by 1.0.0 checkout unversioned
+measured 7c5aeba quick by 1.0.0 checkout unversioned
+measured 6090f4f full by 1.1.0 checkout unversioned
+measured c69dcac full by 1.1.0 checkout unversioned
+17.22.0 entry 2026-11-16 master 2026-11-18 later edits False
+17.21.0 entry 2026-11-16 master 2026-11-18 later edits False
+17.17.0 entry 2026-11-07 master 2026-11-15 later edits False
+17.1.0 entry 2026-10-25 master 2026-10-26 later edits False
+7.1.0 entry 2026-10-24 master 2026-10-25 later edits False
+1.1.0 entry 2026-10-23 master 2026-10-24 later edits False
+1.0.0 entry 2026-10-23 master 2026-10-24 later edits False
+12 cited Actions runs, none the master/full record jobs
+55 headings, 52 version changes, 53 first-parent implementation anchors
+records in 53 versions. Version gaps within 17 before 17.23: 7 10 11 13

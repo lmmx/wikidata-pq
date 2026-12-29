@@ -1,0 +1,86 @@
+8–9 memory in MB, one and triple pass
+19639 trees [14320.0, 15356.0] largest workers [4331.0, 5075.0]
+30334 trees [5990.0, 14486.0] largest workers [2756.0, 4371.0]
+30334 target 1169789 modelled worker and tree [5470.0, 5936.0] [33386.0, 36168.0]
+52042 trees [14417.0, 15257.0] largest workers [4405.0, 5399.0]
+52042 target 1178246 modelled worker and tree [4960.0, 5613.0] [30183.0, 34112.0]
+30334 finalise_eta means 6h38m00s 5h52m04s difference -0h45m55s change -11.227 %
+  widths seconds/points, 12 values t=2.26 3210.73 2642.46 678.34 1.7 6 job means t=2.57 5400.5 4450.24 1102.26 2.69
+9.0 interval matched numerically on the four ETA quantities by 2.57 times SD/√12: 3651.14 3004.92 771.38 1.94
+finalise_cpu_per_mb_8 mean 0.2582
+finalise_cpu_per_mb mean 0.2263
+release_claims_workers_eta mean 191.9167
+claims_worker_cpu mean 0.5903
+finalise_x3_wall mean 49.8742
+finalise_x3_wall_fit mean 48.0758
+finalise_cpu mean 89.25
+w mean 101.3333
+out mean 55.2666
+bucket_worker_rss_mb mean 2789.4167
+bucket_worker_rss_mb_x3 mean 4277.9167
+release_bucket_worker_rss_mb mean 5737.4167
+release_finalise_rss_mb mean 34980.0
+idle mean 5.3333
+idle_x3 mean 12.5
+9V45 change in minutes -34.53 -19.05
+7763 change in minutes -76.87 -38.2
+full change in minutes -7.42 -4.47
+10 direct comparison on #128 and reconstructed from #119 (rounded seconds, source weights borrowed from #128)
+37787 pipeline_eta means 7h20m38s 5h02m19s difference -2h18m20s change -31.338 %
+  widths seconds/points, 12 values t=2.26 2502.82 1666.92 837.32 0.3 6 job means t=2.57 4198.27 2794.89 1404.72 0.49
+37787 finalise_eta means 6h06m54s 2h58m13s difference -3h08m40s change -51.466 %
+  widths seconds/points, 12 values t=2.26 1885.59 955.9 930.33 0.26 6 job means t=2.57 3139.76 1591.93 1548.42 0.41
+37787 eta means 16h13m07s 10h46m08s difference -5h27m00s change -33.617 %
+  widths seconds/points, 12 values t=2.26 5323.98 3571.63 1758.97 0.22 6 job means t=2.57 8941.15 6000.12 2948.51 0.31
+max discrepancy vs saved #128 seconds after reconstruction 22.64 5.58 27.8
+cpu_total 22.4
+staged 18.445
+in_claims 12.877
+normalise_in_schema 7.902
+normalise_in_schema_claims 7.093
+write_table 5.632
+write_table_claims 5.632
+partition_parquet 3.149
+merge_group 0.765
+extra_claims 38.239
+extra_labels 1.845
+extra_descriptions 2.174
+extra_aliases 0.95
+extra_links 1.968
+extra_entities 0.066
+offline pipeline_eta means 6h59m03s 4h41m17s difference -2h17m46s change -32.72 %
+  widths seconds/points, 12 values t=2.26 2321.9 1397.15 956.72 1.06 6 job means t=2.57 3893.67 2339.12 1607.57 1.79
+offline finalise_eta means 6h03m31s 2h48m52s difference -3h14m39s change -53.535 %
+  widths seconds/points, 12 values t=2.26 2792.52 1283.66 1515.89 0.44 6 job means t=2.57 4691.99 2154.17 2548.94 0.7
+offline eta means 15h53m49s 10h21m23s difference -5h32m25s change -34.753 %
+  widths seconds/points, 12 values t=2.26 6420.59 3976.63 2461.2 0.55 6 job means t=2.57 10821.03 6700.01 4142.02 0.85
+as fitted -32.72 -53.53 -34.75
+main 774M -32.79 -53.53 -34.78
+main 792M -32.58 -53.53 -34.69
+scholar 886M -34.45 -53.53 -35.52
+scholar 1012M -32.53 -53.53 -34.67
+48.4GB -32.72 -54.59 -35.15
+finalise by rows -32.72 -49.11 -33.07
+pipeline by bytes -34.39 -53.53 -35.49
+11 sample and models on the same runs
+39011 pipeline_eta means 4h15m27s 3h37m28s difference -0h37m59s change -14.95 %
+  widths seconds/points, 12 values t=2.26 2000.01 1749.63 253.8 0.4 6 job means t=2.57 3350.36 2930.74 423.62 0.61
+39011 split_eta means 2h03m31s 2h07m38s difference 0h04m07s change 3.617 %
+  widths seconds/points, 12 values t=2.26 944.72 914.48 181.56 2.75 6 job means t=2.57 1585.53 1530.6 168.73 2.74
+39011 eta means 8h44m40s 8h10m47s difference -0h33m52s change -6.448 %
+  widths seconds/points, 12 values t=2.26 4220.23 3942.02 332.69 0.61 6 job means t=2.57 7107.85 6635.55 500.88 0.57
+99475 pipeline_eta means 4h40m12s 3h59m36s difference -0h40m36s change -14.595 %
+  widths seconds/points, 12 values t=2.26 2260.97 1983.77 277.66 0.38 6 job means t=2.57 3810.7 3343.48 467.84 0.64
+offline starts, #128 means 5h02m19s 4h19m03s difference -0h43m15s change -14.342 %
+  widths seconds/points, 12 values t=2.26 1666.92 1452.35 217.71 0.25 6 job means t=2.57 2794.89 2432.02 363.8 0.3
+measured_wall mean 46.042 width 2.26 4.962
+measured_cpu mean 125.2 width 2.26 12.819
+split_cpu_total mean 23.442 width 2.26 2.799
+cpu_total mean 19.292 width 2.26 2.987
+finalise_cpu mean 82.467 width 2.26 7.107
+pipeline_worker_cpu mean 0.616 width 2.26 0.08
+pipeline_workers_cpu_scaled_10 mean 9033.917 width 2.26 1172.516
+release_pipeline_workers_cpu mean 1775.917 width 2.26 230.384
+split_source_mb current vs orjson 79.2 77.3 change % 2.46 0.0
+split_cpu_total current vs orjson 23.44 22.14 change % 6.16 2.82
+split_wall_total current vs orjson 6.82 6.35 change % 7.67 3.02

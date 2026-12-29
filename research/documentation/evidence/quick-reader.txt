@@ -1,0 +1,13 @@
+Merged quick workload, local first pass. Files 2842 rows 3973975
+aliases 489 175831
+claims 1 1175112
+claims_labels 518 199569
+descriptions 442 1349626
+entities 1 33220
+labels 564 618660
+links 827 421957
+Douglas Adams, mul, three aliases ['Douglas Noël Adams', 'Douglas Noel Adams', 'Douglas N. Adams']
+Q42 statements and distinct ids 354 354 P106 8
+P31 and Q5 absent as entities in this slice; left join ('P31', None, 'Q5', None)
+Inner property-name join retains 0
+Labels available for property, target, unit 0 2 0

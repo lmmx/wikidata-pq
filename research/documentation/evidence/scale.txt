@@ -1,0 +1,34 @@
+5822398 **after ran at 1.01× ± 0.03× the speed of before**, -0.6% wall time
+c757354 **after ran at 0.98× ± 0.02× the speed of before**, +2.2% wall time
+6fa08ca **after ran at 1.04× ± 0.08× the speed of before**, -3.7% wall time
+4b0ce7d **after ran at 2.14× ± 0.03× the speed of before**, ÷2.1 wall time
+metric, before, after, mean round speed, sample s.d., reciprocal change %, mean ratio change %, t half-width
+wall 2.566667 2.191667 1.169108 0.019785 -14.464676 -14.448407 3.580082
+total_wall 35.23 16.448333 2.144715 0.02606 -53.373753 -53.369195 1.396937
+measured_wall 39.316667 20.603333 1.910402 0.019265 -47.654996 -47.651467 1.303376
+split_wall_total 4.086667 4.155 0.98243 0.015594 1.78842 1.805399 3.983224
+finalise_wall 32.663333 14.256667 2.295427 0.036978 -56.435129 -56.42766 1.726588
+eta 15299.166667 14104.333333 1.08344 0.013791 -7.701388 -7.691349 2.937236
+release_local_wall_modelled 12837.666667 12489.833333 1.027795 0.00226 -2.70438 -2.704066 0.531478
+release_wall_link_7_modelled 36640.333333 36569.0 1.001953 7e-05 -0.194961 -0.194961 0.017236
+48 stage and counter checks, each with 61 replayed release figures, 384 independently reconstructed link schedules
+Rounding residual in serial ETA, seconds {0: 38, -1: 4, 1: 6}
+misfit_claims_json 0 0
+pipeline_claims_build_cpu 0.0 0.0
+release_claims_rows_scholar 999278498 999278498
+sort_spilled_share 0.0046 0.0046
+sort_spilled_share_x3 0.131 0.131
+sort_flush_rows 5373 5373
+sort_flush_rows_x3 21988 21988
+x3_compact_file_mb 25.0 25.0
+x3_other_key_max_mb 2.6 2.6
+release_claims_workers 1300 1300
+claims_workers 3 3
+claims_workers_x3 7 7
+release_files 139380 139380
+finalise_claims_share 0.8104 0.8574
+finalise_file_ms 0.2656 0.6851
+release_files_eta 37 95
+claims_labels_rows 199569 199569
+bz2native_files 68 68
+release_finalise_rss_mb 19762 20770

@@ -1,0 +1,6 @@
+groups of 1 chunks: 2842 published files, 2327 at three times the rows
+groups of 2 chunks: 2842 published files, 2327 at three times the rows
+groups of 5 chunks: 2842 published files, 2327 at three times the rows
+ok   groups of 2 against groups of 1: every published file the same, byte for byte
+ok   groups of 5 against groups of 1: every published file the same, byte for byte
+all passed

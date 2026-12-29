@@ -135,6 +135,8 @@ Some statements don’t give a value. Check `snaktype` for `somevalue` (unknown)
 
 Why bother with `mul` even for an English writer? In [the first 10,000 items used for the benchmark](https://github.com/lmmx/wikidata-pq/tree/e8c97e1d2b5f66c296e1b880deb66d31b4aeb006) (`c0.parquet`, 12 October 2026), Q42 has an English description but no English label. “Douglas Adams” and three aliases are under `mul`. Searching only `en` misses them. That item has aliases under 25 language keys and 354 statements, eight of them occupations. Those are counts in that input. The September edition in the query can give different answers.
 
+Try the name joins on just the four benchmark files, after processing them. The P31 statement still points to Q5 but neither P31 nor Q5 is in those files as a subject to look up. In the query above you’d see their ids with nulls in the name columns. Change the left joins to inner joins and you can lose the very statement you set out to read.
+
 ## Downloading only what you need
 
 For repeated queries you can keep a local copy. The following fetches entire folders, including **all the main claims**. For labels alone, keep just the labels entry. Start with an empty directory for the chosen edition so that old parts don’t appear in your scans.

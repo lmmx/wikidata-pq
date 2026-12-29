@@ -79,7 +79,7 @@ def compare(store):
     checks=Counter()
     verified={}
     for p in [store/'records.jsonl',store/'RECORDS.md']:
-        verified[str(p.relative_to(store))]=[blob(p)]+['']*8
+        verified[str(p.relative_to(store))]=[blob(p)]+['—']*8
     for e,p,hs in runs(store):
         id=e['commit']
         v=tuple(map(int,e['bench'].split('.')))

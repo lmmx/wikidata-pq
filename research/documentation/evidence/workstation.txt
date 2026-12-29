@@ -1,0 +1,13 @@
+pilot cd305f33 0.3.1 a3047bfe 0.3.3 only manifest and lock in measurement paths
+0.2.1 a1f2a958 0.1.4 d09edd91 0.2.1 only manifest and lock in measurement paths
+0.2.2 d09edd91 0.2.1 f8e1c430 0.2.2 only manifest and lock in measurement paths
+0.2.5 f8e1c430 0.2.2 520bb378 0.2.5 only manifest and lock in measurement paths
+0.2.8 520bb378 0.2.5 6155aaa6 0.2.8 only manifest and lock in measurement paths
+0.2.9 6155aaa6 0.2.8 45697167 0.2.9 only manifest and lock in measurement paths
+0.3.0 45697167 0.2.9 d1536bb6 0.3.0 only manifest and lock in measurement paths
+0.3.1 d1536bb6 0.3.0 cd305f33 0.3.1 only manifest and lock in measurement paths
+Current 0.5.35 pilot lock 87406cc046e068267f3ec4972519b35c493ff63a
+Every arm twice per position at 2n rounds for both different defaults.
+Fastest median 9 vs 10. -10.0% ±49.7% (within noise) +4.0 CPU-s and +1.00 s of wall saved a round, mean: 4.0 CPU-s per wall-s saved
+bundle.sh includes 49 MiB, excludes 49 MiB + 1 byte and 50 MiB and symlink.
+Local example syntax, real CLI parser, actual Parquet footers, one forward job, full checks and output shapes with measurement calls substituted.

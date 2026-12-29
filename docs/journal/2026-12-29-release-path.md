@@ -330,3 +330,28 @@ release groups, delaying the first send. Local compute and polling have
 their own timing and skew. Do not extrapolate this wall to a release.
 The review also caught a hybrid-arm accounting gap and recommended
 verifying the emitted gauge sizes and profile identity, now checked.
+
+## Measured wall under simulated release traffic
+
+[Replay receipts](2026-12-29-release-path/replay/raw/) from b4132a0.
+The same 76,690 entities, all checks, both digests and seven tables a
+set. No live transfers. The same publication service (278.25 s), with
+271.28 s of groups and 25.32 s of return removed. At 7 MB/s
+
+| Pair | Base s | Both s | Base gate wait s | Base last group ack s |
+|---|---:|---:|---:|---:|
+| 1 | 635.77 | 421.53 | 87.12 | 322.26 |
+| 2 (BA) | 681.80 | 421.39 | 0.01 | 424.52 |
+| 3 | 679.79 | 427.35 | 0.01 | 424.61 |
+
+Mean wall 665.79 to 423.42 s. Paired ratio 0.636 [0.581, 0.697],
+t on log ratios, only three pairs. CPU means 329.9 to 320.4 s,
+peak tree RSS 6.20 to 8.03 GB, peak work 288.7 to 332.8 MB.
+In the first baseline the scholar writer waits for the 32 GB gate to
+clear. In the other two, main commits get ahead of scholar's last group
+on the link. Scholar has to wait for that group's acknowledgement instead.
+Main can start finalise by 119 s in the first candidate against 261 s on
+the baseline. The scheduling win depends on removing group contention.
+The first group here starts near 50 s, versus under 2 s on an evenly
+spaced 60-group replay at this clock. This alone makes the measured
+percentage unsuitable as a release forecast.

@@ -1,0 +1,40 @@
+Route totals and bench scale agree: 23035 set chunks, 121815642 entities
+Historical 20260928 dump 103272886026 bytes vs model dump 103488697311 download seconds 7137.151538689655
+Chunks [118, 119, 120, 121, 122, 123, 124, 125] least squares LinearRegression(slope=1.4835764653727332, intercept=4.486884723549866) max absolute residual seconds 0.5239
+11.9 GB from resume 23:35 to 09:10 1.2417 GB/h. Seven inter-group gaps sum 2994 s
+workers 2 s from printed rate 55.53 MB implied 30.56 relative rate 1.0
+workers 3 s from printed rate 46.45 MB implied 30.54 relative rate 1.1954
+workers 4 s from printed rate 44.08 MB implied 30.53 relative rate 1.2596
+workers 5 s from printed rate 41.03 MB implied 30.54 relative rate 1.3535
+workers 6 s from printed rate 39.63 MB implied 30.53 relative rate 1.401
+workers 7 s from printed rate 38.03 MB implied 30.54 relative rate 1.4602
+workers 8 s from printed rate 37.53 MB implied 30.54 relative rate 1.4794
+Run-rate example in journal: 4.4 + 4.6 × 1.5 = 11.3 seconds, implied rate 318.58
+CI six halves on three CPU models. Stored parity all true. Twelve sums, local walls and 48 modelled upload schedules checked.
+means of before and after, three geometric paired ratios, mean change %, Student 95% half-width (points)
+overlap_wall 8.255 7.11333 0.8802 0.7996 0.892 -14.2734 12.48496
+overlap_link_7_wall 23.92333 22.715 0.95092 0.93531 0.96211 -5.05526 3.34193
+measured_wall 39.57833 20.195 0.52113 0.49419 0.51183 -49.09493 3.39619
+finalise_link_7_wall 51.62667 51.72167 1.00347 0.99771 1.00425 0.18109 0.88632
+close_cpu 1.76667 1.41667 0.77579 0.84984 0.78881 -19.51872 9.8141
+worker_peak_mb 174.33333 174.83333 1.00287 1.00287 1.00287 0.28694 0.0
+split_eta 3153.83333 3126.66667 1.02075 0.97559 0.97577 -0.92959 6.46077
+pipeline_eta 5003.33333 3983.33333 0.76538 0.81234 0.81141 -20.3624 6.66529
+finalise_eta 6817.83333 6808 0.9823 1.0148 1.00929 0.21287 4.31849
+eta 14974.66667 13918 0.92398 0.93458 0.93321 -6.94111 1.4306
+release_local_wall_modelled 12463 12129.83333 0.98155 0.97455 0.96436 -2.6513 2.14578
+release_wall_link_7_modelled 36477.5 36477 0.99787 1.00153 1.00065 0.00173 0.47358
+release_wall_link_30_modelled 17581.33333 17582.5 0.99253 1.00628 1.00268 0.04951 1.77018
+release_wall_link_60_modelled 16152.83333 16151 0.9917 1.00582 1.00388 0.04651 1.8997
+release_wall_link_120_modelled 15897.83333 15888 0.99142 1.00433 1.00427 0.00067 1.84617
+split_wall_total 4.12167 3.99 1.02691 0.94587 0.93175 -3.18234 12.74835
+split_cpu_total 9.66667 9.58333 1.02068 0.97548 0.9759 -0.93115 6.44924
+Unpaired ratio of the two means for measured wall (differs from paired) -48.9746
+Local two dirty arms, equal published_digest in all 12; parity_ok null. Means, geometric mean ratio, 95% log interval (t5=2.571)
+wall_s 122.095 115.761667 0.947831 0.921371 0.97505
+cpu_s 347.166667 336.866667 0.970118 0.933915 1.007723
+run_main 12.4575 7.538333 0.603024 0.549316 0.661983
+finalise 79.871167 78.088 0.977426 0.946422 1.009446
+split 23.797167 24.555333 1.031814 1.001751 1.062779
+peak_rss_all_mb 12779.166667 12717.166667 0.995141 0.980182 1.010329
+Draft: historical cells retained, eight reconstructed before/after pairs, 16 confidence figures and seven scale positions match

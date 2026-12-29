@@ -43,11 +43,16 @@ if __name__ == "__main__":
     p.add_argument("arm", choices=ARMS)
     p.add_argument("rate", type=int, choices=[0, 7, 30, 60, 120])
     p.add_argument("--custom", default="mix")
+    p.add_argument("--buckets", action="store_true", help="force a small multipart claims sort")
     p.add_argument("--profile", type=Path, help="use a scaled release clock")
     a = p.parse_args()
     a.out.mkdir(parents=True)
     (a.out / "case.json").write_text(json.dumps(dict(arm=a.arm, rate=a.rate, settings=ARMS[a.arm])))
     env = environment(a.arm, a.rate)
+    if a.buckets:
+        if a.profile:
+            p.error("the archived clock is for the original layout")
+        env["PATHLAB_BUCKETS"] = "1"
     if a.profile:
         dst = a.out / "profile.json"
         dst.write_bytes(a.profile.read_bytes())

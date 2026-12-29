@@ -124,6 +124,15 @@ class Sink(LocalHub):
 
 def configure(main):
     """Use the production switches per set and recheck restored bytes on restart."""
+    if os.environ.get("PATHLAB_BUCKETS") == "1":
+        from wikidata import sort_by_id
+
+        # Change only the offline sort planner, equally in both arms.
+        sort_by_id.SORT_IN_MEMORY_BYTES = 256 << 20
+        sort_by_id.SORT_BUCKET_BYTES = 128 << 20
+        sort_by_id.COMPACT_FILE_BYTES = 12 << 20
+        main.HfApi()._log("planner", dict(scholar=main.SCHOLAR, threshold=sort_by_id.SORT_IN_MEMORY_BYTES,
+                                        bucket=sort_by_id.SORT_BUCKET_BYTES, part=sort_by_id.COMPACT_FILE_BYTES))
     if profile := clock_profile():
         from wikidata import cross_run, sort_by_id
         from wikidata.config import HF_USER, REPO_TARGET

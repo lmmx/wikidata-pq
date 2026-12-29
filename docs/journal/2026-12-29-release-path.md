@@ -385,3 +385,12 @@ The single 30 replay was 304.41 to 255.69 s, opposite the sample pair.
 The 7 replay peak RSS ratio is 1.30 [0.93, 1.83], work tree 1.153
 [1.151, 1.155]. CPU ratio 0.968 [0.659, 1.421]. No resource neutrality claim.
 Both claims keys fit in memory here, so check the bucket path separately.
+
+## Multipart parity protocol
+
+Separate unpaced run per arm with identical smaller thresholds in the offline
+sort planner to force claims bucketing and packing. Require both claims sorts
+through buckets, multiple parts per set, identical Parquet and branch digests
+between arms, then compare Arrow batches including schema metadata in order
+against the ordinary p1 base across differing file boundaries. No changes to
+the actual candidate layout or performance estimates.

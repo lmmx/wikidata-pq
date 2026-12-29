@@ -140,6 +140,13 @@ def collect(out, arm, rate):
                    local=sum(c["bytes"] for c in restored), **r["total"])
     raw = {k: r[k] for k in ("config", "code", "post", "finalised", "dump", "outputs", "stages",
                              "finalise_runs", "standin_overhead")}
+    if settings := rows("hub_planner"):
+        assert {r["scholar"] for r in settings} == {True, False}
+        assert all(t["claims"]["files"] > 1 for t in r["post"]["published"].values())
+        bucketed = [s for s in (out / "run.log").read_text().splitlines()
+                    if "[sort] claims/" in s and "sorting through buckets" in s]
+        assert len(bucketed) == 2
+        raw.update(planner=settings, bucketed=bucketed)
     raw.update(profile=profile, gauge=rows("hub_gauge"), gate=rows("hub_gate"), private=private,
                observed_order=observed, summary=summary, link=link, uploads=up, downloads=down,
                restored=restored, spans=rows("spans"))

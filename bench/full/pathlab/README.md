@@ -114,3 +114,21 @@ startup, file counts, polls, verification, key skew and the six observed
 group closes do not scale with that clock. In particular, the first
 transmission comes much later than with 60 evenly spaced groups. Never
 multiply this wall by 64 to predict a release.
+
+## Independent multipart check
+
+Force the sort planner in both arms to use a 256 MiB in-memory limit,
+128 MiB nominal buckets and 12 MiB part target. These figures override
+the captured defaults in the offline planner only. Compare the complete
+branch digests within this pair, then stream the original and multipart
+Parquet keys in path order to check Arrow schemas and values across layouts.
+
+```sh
+mkdir "$root/buckets"
+for arm in base both
+do
+  python "$lab/case.py" "$root/cache" "$root/buckets/$arm" "$arm" 0 --buckets
+  python "$lab/receipt.py" "$root/buckets/$arm" "$arm" 0 "$root/buckets/$arm.json.gz"
+done
+python "$lab/bucket_check.py" "$root/series/p1-base-7" "$root/buckets"
+```

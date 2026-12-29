@@ -129,6 +129,8 @@ def _heavy_worker_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     env = dict(extra) if extra else {}
     if "ARROW_DEFAULT_MEMORY_POOL" not in os.environ:
         env.setdefault("ARROW_DEFAULT_MEMORY_POOL", "system")
+    if "MALLOC_ARENA_MAX" not in os.environ:
+        env.setdefault("MALLOC_ARENA_MAX", "2")
     return env
 
 

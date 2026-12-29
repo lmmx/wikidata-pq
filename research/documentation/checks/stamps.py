@@ -13,7 +13,7 @@ EXTEND={
     'guide/tuning':'@Justfile dump main parallel pool sort_by_id push/groups',
     'guide/source-copy':'@Justfile config main pull/core pull/download process claims_numeric claims_refs cards',
     'reference/index':'@pyproject.toml @Justfile dump main process pool push/core claims_labels compact sort_by_id hub',
-    'reference/dump':'config claims_build claims_numeric entities_build release_schema schema_evolution @reshape/src/lib.rs @reshape/src/bz2_py.rs @reshape/src/scan.rs @reshape/src/claims.rs @reshape/src/snaks.rs @reshape/src/terms.rs',
+    'reference/dump':'config claims_build claims_numeric entities_build release_schema schema_evolution @reshape/src/lib.rs @reshape/src/bz2_py.rs @reshape/src/lines.rs @reshape/Cargo.lock @reshape/src/scan.rs @reshape/src/claims.rs @reshape/src/snaks.rs @reshape/src/terms.rs',
     'reference/run':'config dump push/groups push/turn push/core handover',
     'reference/push':'config main partitioning/core partitioning/fused partitioning/rowgroups push/turn handover hub sort_by_id @reshape/src/fuse.rs',
     'reference/process':'claims_build claims_refs claims_numeric claims_schema entities_build release_schema schema_evolution partitioning/claims @reshape/src/claims_arrow.rs',

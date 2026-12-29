@@ -1,0 +1,132 @@
+"""Describe copy changes in memory against the base. No writes to the checkout.
+The distribution builder calls these routines to create optional review patches.
+"""
+from pathlib import Path
+import ast, csv, difflib, importlib,io, re, sys, textwrap, tokenize
+from inventory import BASE,HERE,ROOT,git
+sys.path.insert(0,str(HERE/'fragments'))
+@__import__('functools').lru_cache(maxsize=None)
+def original(path):
+    assert path!='src/wikidata/hub.py' and '..' not in Path(path).parts
+    s=git('show',BASE+':'+path).decode()
+    assert (ROOT/path).read_bytes()==s.encode(),path
+    return s
+def tree(path,text):
+    return ast.parse(text,filename=path)
+def find_doc(path,s,symbol):
+    n=tree(path,s)
+    if symbol:
+        for k in symbol.split('.'):
+            found=[x for x in n.body if getattr(x,'name',None)==k]
+            assert len(found)==1,(path,symbol)
+            n=found[0]
+    assert ast.get_docstring(n) is not None,(path,symbol)
+    return n.body[0].value
+def show_doc(s,sym,col):
+    t=textwrap.dedent(s).strip('\n')
+    if not sym:
+        return '"""'+t+'\n"""'
+    if len(t.splitlines())==1:
+        return '"""'+t+'"""'
+    return '"""'+textwrap.indent(t,' '*col).lstrip()+'\n'+' '*col+'"""'
+def without_docs(path,s):
+    t=tree(path,s)
+    for x in ast.walk(t):
+        if isinstance(x,(ast.Module,ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)) and ast.get_docstring(x) is not None:
+            x.body[0].value.value='<docstring>'
+    return ast.dump(t)
+def lines(s,lo,hi):
+    assert 0<lo<=hi<=len(s.splitlines())
+    return '\n'.join(s.splitlines()[lo-1:hi])
+class Proposal:
+    def __init__(self,start=None):
+        self.start=dict(start or {})
+        self.edits={}
+        self.rows=[]
+    def before(self,path):
+        return self.start[path] if path in self.start else original(path)
+    def now(self,path):
+        return self.edits[path] if path in self.edits else self.before(path)
+    def change(self,path,old,new,what):
+        s=self.now(path)
+        assert old!=new and s.count(old)==1,(path,what,s.count(old),old[:120])
+        self.edits[path]=s.replace(old,new)
+        self.rows.append((path,what))
+    def by_line(self,path,lo,hi,new,what):
+        self.change(path,lines(original(path),lo,hi),textwrap.dedent(new).strip('\n'),what)
+    def doc(self,path,symbol,text):
+        s=self.now(path)
+        current=find_doc(path,s,symbol)
+        old=ast.get_source_segment(s,current)
+        new=show_doc(text,symbol,current.col_offset)
+        self.change(path,old,new,symbol or 'module')
+        found=find_doc(path,self.now(path),symbol)
+        assert textwrap.dedent(text).strip('\n')==__import__('inspect').cleandoc(found.value),symbol
+    def comments(self,path,lo,hi,text,prefix='# '):
+        old=lines(original(path),lo,hi)
+        assert all(l.lstrip().startswith(prefix.strip()) for l in old.splitlines() if l.strip()),(path,lo,hi)
+        self.change(path,old,'\n'.join((prefix+l).rstrip() for l in textwrap.dedent(text).strip('\n').splitlines()),f'comments {lo}-{hi}')
+    def validate(self):
+        for p,s in self.edits.items():
+            if p.endswith('.py'):
+                assert without_docs(p,self.before(p))==without_docs(p,s),(p,'non-docstring change')
+                compile(s,p,'exec')
+            if p.endswith(('.just','.sh')) or p=='Justfile':
+                code=lambda t:[l for l in t.splitlines() if l.strip() and (not l.lstrip().startswith('#') or l.lstrip().startswith('#!'))]
+                assert code(self.before(p))==code(s),p
+            if p.endswith(('.rs','.js')):
+                code=lambda t:[l for l in t.splitlines() if l.strip() and not l.lstrip().startswith('//')]
+                assert code(self.before(p))==code(s),p
+            if p=='pyproject.toml':
+                import tomllib
+                old,new=map(tomllib.loads,[self.before(p),s])
+                old['project']['description']=new['project']['description']
+                assert old==new
+    def patch(self):
+        return ''.join(diff(self.before(p),s,p) for p,s in sorted(self.edits.items()))
+def diff(before,after,path):
+    if before==after:return ''
+    chunks=difflib.unified_diff(before.splitlines(True),after.splitlines(True),
+        'a/'+path if before else '/dev/null','b/'+path,n=3)
+    return f'diff --git a/{path} b/{path}\n'+('' if before else 'new file mode 100644\n')+''.join(
+        c if c.endswith('\n') else c+'\n\\ No newline at end of file\n' for c in chunks)
+def renderer():
+    """Only the three coverage constants change, with their original enum keys."""
+    import card_copy
+    p='src/wikidata/cards.py'
+    pr=Proposal()
+    table={'labels':'LABEL','descriptions':'DESC','aliases':'ALIAS','claims_labels':'CLAIMS_LABELS'}
+    value=(HERE/'fragments/card_copy.py').read_text().split('COVERAGE_TEXT = ',1)[1]
+    for name,k in table.items():value=value.replace(f'    "{name}":',f'    Table.{k}:')
+    s=original(p)
+    a=s.index('COVERAGE_TEXT = ')
+    b=s.index('\n\ndef _default_config',a)
+    pr.change(p,s[a:b],'COVERAGE_TEXT = '+value,'coverage paragraphs')
+    before,after=map(lambda x:tree(p,x),[s,pr.edits[p]])
+    names={'COVERAGE_TEXT','MUL_TEXT','NO_MUL_TEXT'}
+    changed=set()
+    for x,y in zip(before.body,after.body,strict=True):
+        if ast.dump(x)==ast.dump(y):continue
+        assert isinstance(x,ast.Assign) and isinstance(y,ast.Assign)
+        k=x.targets[0].id
+        assert k==y.targets[0].id and k in names
+        changed.add(k)
+        if k!='NO_MUL_TEXT':
+            assert [ast.dump(f) for f in x.value.keys]==[ast.dump(f) for f in y.value.keys]
+            assert all(isinstance(f,ast.Constant) and isinstance(f.value,str) for f in y.value.values)
+            assert [f.value for f in y.value.values]==list(getattr(card_copy,k).values())
+        else:assert y.value.value==card_copy.NO_MUL_TEXT
+    assert changed==names
+    compile(pr.edits[p],p,'exec')
+    return pr
+def help_text(which,start=None):
+    proposal=Proposal(start)
+    for mod in which:
+        importlib.import_module(mod).populate(proposal)
+    proposal.validate()
+    return proposal
+if __name__=='__main__':
+    r=renderer()
+    print('renderer coverage',len(r.patch()),'characters')
+    pr=help_text(sys.argv[1:],r.edits)
+    print(len(pr.edits),'paths',len(pr.rows),'edits',len(pr.patch()),'characters')

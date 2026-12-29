@@ -16,6 +16,35 @@ The feeder reads compressed bytes, waiting at the end of a growing part. For bz2
 
 `split()` assigns batches of up to 10,000 lines to a **thread** pool. The default worker count is the logical CPU count less two, at least one. The input queue uses a 4 GiB threshold, reduced to at most 512 MiB times the worker count once that many batches are pending. One batch can enter an empty queue even if larger. Decoded tables, writers and the decoder need memory too.
 
+### Reading bz2 in Python
+
+If a line crosses a block boundary, who puts it back together? In the native split the decoder keeps the beginning and adds what follows in the next block. The caller asks for a count of lines. It needn’t find a block boundary or assemble one Python object for every line.
+
+```python
+import bz2
+from wikidata_reshape import Bz2Decoder
+
+data = bz2.compress(b'[\n{"id":"Q2"},\n{"id":"Q10"}\n]\n')
+d = Bz2Decoder(threads=1)
+try:
+    with d:
+        written = d.write(data)
+        assert written == len(data)
+    chunk = d.lines(3)
+    assert list(chunk) == [b'{"id":"Q2"}', b'{"id":"Q10"}']
+    chunk.release()
+    end = d.lines(3)
+    assert end is None
+finally:
+    d.join()
+```
+
+The single write fits the queue. For a stream use a writer thread like `_feed` so the reader can make progress while `write` waits. Use `bytes` for input. Leaving the `with` closes the input. Drain the output before `join`, which **cancels** the decode and waits for its threads.
+
+`lines(n)` needs a positive count. The line has to **start** with `{`. The cutter removes trailing commas, CR and LF. A leading space would lose a row. Invalid JSON can still pass that test. `len(chunk)` and `chunk.nbytes` give the count and the sum of the retained line lengths. Asking for `chunk[0]` makes Python bytes for that line. Use nonnegative positions. After `release` the counts stay, access to the lines fails.
+
+For raw bytes, choose `readinto(buffer)` **instead**. A writable contiguous `bytearray` works. Use just the returned number of bytes. With a nonempty buffer, zero means end of stream. An empty buffer can return zero before the first write. And once `lines` has taken a block, `readinto` won’t retrieve the lines left in it. Even `cancel` can leave those lines available to `lines`. Errors in the compressed stream can surface on a later read. Stopping on the last row you wanted doesn’t check the rest.
+
 ### What is in a chunk?
 
 `entity_row` describes the logical row. `reshape(lines)` returns the frame, mismatch count and sets of fields seen. A map written as `[]` is treated as empty. Labels and descriptions keep each language key and its value, aliases the list of values. An unexpected term shape or a language that disagrees with its key can count towards `mismatched_terms` in the split manifest. Sitelinks keep site, title and badges. For a snak, the part of a statement giving a property and its value, `datavalue.value` becomes `datavalue` and its type goes in `datavalue_type`. The entity’s other fields go in `entity`.
@@ -73,6 +102,8 @@ For a refused input, stop both sets before recovery. Preserve the checked dump, 
     | `src/wikidata/schema_evolution.py` | `3d1fc76dfa1303028447e56bb89ce5ba32407ce85e70e2a8dea6a01c9ed4211e` |
     | `reshape/src/lib.rs` | `28ddf10a983537dbcba358eca9986b0a240cc89761e3103e8335f218f11f7de3` |
     | `reshape/src/bz2_py.rs` | `18c4000700e3ec832e4d44762f37c1d9f5082ffe3cad448f21740dc207277e87` |
+    | `reshape/src/lines.rs` | `2d81a84157b5a29364ef76b3f9586674d37f48a16c2268db102cef7f45c9b416` |
+    | `reshape/Cargo.lock` | `c7b6b96f1913430e5a1ab4ae94f53256af66892bd72528286768b7eccc81590a` |
     | `reshape/src/scan.rs` | `97dbdc6b6f5ab3d065c4b8e785aca0c5e642f3c47fdafe422cdabc13069b893e` |
     | `reshape/src/claims.rs` | `015c87b5fe5539720ec85676ed5c0ceafe3cf1a47863405727765944252325db` |
     | `reshape/src/snaks.rs` | `0e1f8fb3b6e856ec36300ea30fe75d2bba50cd7f8081a8af09f9a8e19306a5a9` |

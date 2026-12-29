@@ -1,0 +1,18 @@
+mibz2 0.5.35 aebcb4d6f16c4926762117762ff79ad5d779ae332cde56e90a501612cb438ed0 Cargo.lock and decoder source agree
+dump.md example OK
+original extension exposes the unqualified zero claim
+empty buffer before write → 0, nonempty buffers → 21 bytes then 0, cancel after EOF → 0
+line reads → first line, cancel, second line, RuntimeError
+mixed reads → first line, 0 bytes, cancel, second line, None
+exact filter [b'{}', b'{bad}, ', b'{end}'] 3 14
+truncated stream → native bz2 decoder: bz2 data error: unexpected end of input (truncated) (block 1, at bit 409 = byte 51)
+separate writer 211 writes, lines [11, 360009, 211, 146009, 29] → 2/2/1, byte equality
+mibz2 0.5.35 aebcb4d6f16c4926762117762ff79ad5d779ae332cde56e90a501612cb438ed0 Cargo.lock and decoder source agree
+dump.md example OK
+rebuilt extension exposes the proposed text
+empty buffer before write → 0, nonempty buffers → 21 bytes then 0, cancel after EOF → 0
+line reads → first line, cancel, second line, RuntimeError
+mixed reads → first line, 0 bytes, cancel, second line, None
+exact filter [b'{}', b'{bad}, ', b'{end}'] 3 14
+truncated stream → native bz2 decoder: bz2 data error: unexpected end of input (truncated) (block 1, at bit 409 = byte 51)
+separate writer 211 writes, lines [11, 360009, 211, 146009, 29] → 2/2/1, byte equality

@@ -99,11 +99,11 @@ The ten installed commands load callables which can all be called without Python
 
 **reshape/src/bz2_py.rs, Bz2Decoder** (class help)
 
-> Pass a positive thread count. The only in-process backend is native. Slots default to twice the request. A feeder can write compressed bytes while a reader drains the decoder. Close ends input. The context manager closes input on exit. Cancel and join are separate operations. Use readinto with a writable contiguous byte buffer for raw output, or lines with a positive count for batches of dump entities. End of input gives None after the last batch. A bad stream can be reported after earlier output.
+> Pass a positive thread count. The only in-process backend is native. The slot request defaults to twice the thread request. The backend can adjust both. A feeder can write compressed bytes while a reader drains the decoder. Close ends input. The context manager closes input on exit. Drain before join, which cancels before waiting. A line already buffered can survive cancel. Use readinto with a writable contiguous byte buffer for raw output, or lines with a positive count for batches of dump entities. Only interpret zero from readinto as end of stream with a nonempty buffer. The line reader gives None after the last batch. A bad stream can be reported after earlier output.
 
 **reshape/src/lines.rs, Lines**
 
-> A batch retains the decoded blocks while the reshape reads from them. Indexing from Python makes a bytes object for that line. After release the count and nbytes remain available but reading the lines raises RuntimeError.
+> A batch retains the decoded blocks while the reshape reads from them. Indexing from Python with a nonnegative position makes a bytes object for that line. Negative indices and slicing aren’t supported. After release the count and nbytes remain available but reading the lines raises RuntimeError.
 
 The extension’s other functions accept internal plans, arrays and job descriptions. Consult their callers in claims_build.py, partitioning/fused.py and push/core.py before treating the introspected parameter lists as a wire format. See [boundary cases](evidence/boundaries.txt), [operator cases](evidence/operations.txt) and [dispatch](evidence/contracts.txt).
 

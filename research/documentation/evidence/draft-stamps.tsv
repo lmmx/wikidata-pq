@@ -82,6 +82,8 @@ docs/reference/dump.md	src/wikidata/release_schema.py	405b1fab022c63b563bbb37f78
 docs/reference/dump.md	src/wikidata/schema_evolution.py	3d1fc76dfa1303028447e56bb89ce5ba32407ce85e70e2a8dea6a01c9ed4211e
 docs/reference/dump.md	reshape/src/lib.rs	28ddf10a983537dbcba358eca9986b0a240cc89761e3103e8335f218f11f7de3
 docs/reference/dump.md	reshape/src/bz2_py.rs	18c4000700e3ec832e4d44762f37c1d9f5082ffe3cad448f21740dc207277e87
+docs/reference/dump.md	reshape/src/lines.rs	2d81a84157b5a29364ef76b3f9586674d37f48a16c2268db102cef7f45c9b416
+docs/reference/dump.md	reshape/Cargo.lock	c7b6b96f1913430e5a1ab4ae94f53256af66892bd72528286768b7eccc81590a
 docs/reference/dump.md	reshape/src/scan.rs	97dbdc6b6f5ab3d065c4b8e785aca0c5e642f3c47fdafe422cdabc13069b893e
 docs/reference/dump.md	reshape/src/claims.rs	015c87b5fe5539720ec85676ed5c0ceafe3cf1a47863405727765944252325db
 docs/reference/dump.md	reshape/src/snaks.rs	0e1f8fb3b6e856ec36300ea30fe75d2bba50cd7f8081a8af09f9a8e19306a5a9

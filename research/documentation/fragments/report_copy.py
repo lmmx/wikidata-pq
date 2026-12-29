@@ -103,3 +103,22 @@ def populate(pr):
     line(469,[("Streaming took ","Stream minus local elapsed "),(" s against local; its download took "," s. For a download of "),(" s, so "," s, 1 − difference / download gives ")],'elapsed difference')
     line(470,[(" of the download was hidden behind the processing ",". ")],'ratio')
     line(471,[("(1 - extra wall / download wall).","It can fall outside 0–100%. Zero is used for a missing or zero duration. Check inputs and settings before inferring an overlap.")],'interpretation')
+
+# Output of a thread sweep.
+    p='bench/bz2threads.py'
+    line(260,[('**Machine:**','**Machine**'),('}; ','}, '),('logical CPUs on ','logical CPUs, '),(' physical cores ',' estimated physical cores ')],'topology')
+    line(261,[('); ',') and '),(' GB. ',' GiB. ')],'memory units')
+    line(262,[("Held constant (each run's log):","Counts observed in the split logs")],'observations')
+    line(263,[('writer threads; ','writer threads. ')],'writers')
+    line(264,[('every split from nothing.','The checked logs reported zero chunks already written.')],'split start')
+    line(267,[('"; ','". Rounds requested · '),(' rounds, each arm once a round, the order rotated and reversed (`arm_order`).','. See arm_order for the rotation and reversal schedule.')],'rounds')
+    line(268,[("**Paired:** each round's ratio to `auto` in the same round, the mean and its 95% interval; *lower* or ",
+               "**Paired changes** use each round’s ratio to `auto`. The mean and nominal 95% half-width use complete comparisons. ")],'interval')
+    line(269,[('*higher* only when the interval excludes no change.','With one pair, ±0 and any direction describe that one observation. There is no estimate of scatter.')],'single pair')
+    line(273,[('CPU-s | peak RSS (MB) | split wall (s) | split CPU-s |','median CPU-s | peak sampled RSS (MB), median | median split wall (s) | median split CPU-s |')],'full RSS')
+    line(291,[("runs ok, their published files' digest the ","runs ok with the same Parquet digest as the ")],'digest')
+    line(292,[('"first run\'s."', '"first recorded digest. Check the published counts too."')],'count check')
+    line(294,[('The split (split-dump, routing at its end)','The split (route timed separately, RSS takes the larger of the two peaks)')],'split scope')
+    line(299,[('bz2 MB/s | CPU-s, median | peak RSS (MB)','bz2 MB/s, median | CPU-s, median | peak sampled RSS (MiB)')],'split RSS')
+    line(315,[("splits hold exactly the sample's rows, with ","splits passed the sample checks and matched ")],'sample checks')
+    line(316,[("the first run's manifests, workers and writer threads.","the first run’s manifest digest and parser and writer counts.")],'manifest')

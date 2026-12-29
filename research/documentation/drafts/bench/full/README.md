@@ -128,7 +128,7 @@ For many operations the stand-in makes a hard link. On link failure it can copy 
 
 The post-check takes the last placement per path from `hub_placed.jsonl`, skips vanished paths and compares inode, size and modification time. Zero changes means these attributes matched for the paths checked. A same-size rewrite with restored modification time can pass. Read `placed_checked` beside `placed_files`.
 
-By default `post.published_digest` covers the relative path, a zero byte and the binary SHA256 of each Parquet file in the build branches in sorted path order. This checks much more than row equality, including the choice of filenames and encoding. It says nothing about a changed README. `--no-digest` skips this comparison aid. The harness doesn’t require another run to match.
+By default `post.published_digest` covers the relative path, a zero byte and the binary SHA256 of each Parquet file in the build branches in sorted path order. This checks much more than row equality, including the choice of filenames and encoding. It says nothing about a changed README. Check `post.published` too. With no Parquet files, the function still returns the SHA256 of empty input. `--no-digest` skips this comparison aid. The harness doesn’t require another run to match.
 
 Cards are on by default for the whole input, off for samples, which may omit the example entities needed to make the figures. `--cards` and `--no-cards` override this. Figures are directed to per-set directories under `work/card-figures`. Keep the work directory to inspect them.
 

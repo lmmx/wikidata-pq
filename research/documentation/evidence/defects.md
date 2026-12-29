@@ -79,3 +79,15 @@ Recheck with [old_partitions.py](../checks/old_partitions.py) on both fixture la
 ### The cached size can win over the streamed size
 
 [full_stream.py](../checks/full_stream.py) uses a separate loopback server for the shorter, valid earlier dump. It fetches the cache entry through the actual downloader with MD5 checking, then switches back to the original loopback source for the full-mode stream. The raw data, digest, sidecar and success checks are in the test. [Results](full-stream.txt) show the stale denominator in `per_gb` despite a successful run. A whole fetch needn’t supply a SHA256. Verify stream and cache lengths and digests separately, and the source of the JSON byte count. For a failed equality check, prefer separate caches before drawing a comparison. [full_archive.py](../checks/full_archive.py) checks the matching archived case.
+
+## What happened after an earlier section failed?
+
+[deferred.py](../checks/deferred.py) keeps a job record’s structure and core data. It substitutes a pending pair, removes their measurements and replaces the section runner with a recorder that can raise `CalledProcessError`. Both arms fail first at misfit. Neither calls evolve. The script records misfit as failed, **evolve as ran** and `evolve_parity_ok` as true. The renderer repeats the state. The original command still raises. A second `--resume` has no pending section, makes no attempts and exits successfully. It retains the failure list. Separate controls finish all sections or fail only the last one. Inspect exit status, failures, duration per arm and actual results.
+
+The same check varies paths in an isolated toy checkout. A committed Rust-only edit and an uncommitted change under src leave `ab.cache_key` unchanged. Committing the latter changes it, as does editing the checksum list. No claim that a stored comparison reused a particular wrong measurement.
+
+## One comparison and a missing output
+
+[sweep.py](../checks/sweep.py) checks one pair each on the quick split and synthetic full path. The inputs differ. The reported “higher” for one and “lower” for the other are examples of the zero-width convention. Neither is an estimate of repeated-run scatter. The 0–1 s and 9–10 s jobs also show why `alone_at_end` cannot be interpreted as a job duration.
+
+`report.post_checks` hashes an empty sequence if there are no matching files. In a separate simulated full sweep, supplying successful result records with that digest passes despite differing writer counts. Removing or changing the digest fails. The actual two synthetic runs had published files. Check counts and contents as well as comparing the digests.

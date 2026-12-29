@@ -1,0 +1,4 @@
+First error None calls 4 status 0 states {'misfit': 'ran', 'evolve': 'ran'} evolve flag True initial run complete
+First error misfit calls 2 status 17 states {'misfit': 'failed', 'evolve': 'ran'} evolve flag True second resume made no attempts, status 0
+First error evolve calls 4 status 17 states {'misfit': 'ran', 'evolve': 'failed'} evolve flag None second resume made no attempts, status 0
+Cache key ignores committed Rust-only change and uncommitted src change. Committed src and changed checksum list alter it.

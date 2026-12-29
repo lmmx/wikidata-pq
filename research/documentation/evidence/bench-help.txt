@@ -1,0 +1,6 @@
+Help screens, small primer, harness version and two tier CLI examples passed
+Shipped Q52734216 test and CLI in both compressions byte-exact. Alternative spelling parses to same object.
+Literal NUL F7 NUL string becomes integer 7. Adjacent nonmatching string survives.
+parity.py accepted changed Polars version field alone. Count change failed with status 1.
+combine.py used six jobs and withheld an orphan. Two record calls made two entries and replaced one JSON file.
+Same deferred failure, control and cache results with the proposed text

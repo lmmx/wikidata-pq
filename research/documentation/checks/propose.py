@@ -152,7 +152,8 @@ def reports(start=None):
     for p,s in pr.edits.items():
         compile(s,p,'exec')
         a,b=(tree(p,t) for t in (pr.before(p),s))
-        targets={'HEAD'} if p=='bench/record.py' else {'CI_MODEL','build','summary','compare'}
+        targets={'bench/record.py':{'HEAD'},'bench/full/report.py':{'CI_MODEL','build','summary','compare'},
+                 'bench/bz2threads.py':{'report'}}[p]
         changed=set()
         for left,right in zip(a.body,b.body,strict=True):
             if ast.dump(left)==ast.dump(right):continue

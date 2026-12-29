@@ -1,0 +1,8 @@
+No initial comment: launch returns, first half without an existing body raises TypeError
+Two lost writes retried. Three forward halves give zero pairs. Six halves show done with deferred checks pending.
+Extras preserve first end times. Done after max first receipt less launch of 35 s, including after final.
+Simulated final characters 258883 UTF-8 bytes 259446 including metadata
+All six cells green with parity_ok=False on one supplied job. Parity line identifies failure.
+Pending and failed tags preserved prior comparison. One missing half gave 2 pairs, three forward halves gave none.
+Lost launch write for a different head can match an earlier job key.
+After eight lost round writes the caller exits with an error.

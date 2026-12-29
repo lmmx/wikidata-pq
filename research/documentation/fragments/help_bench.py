@@ -379,3 +379,47 @@ def populate(pr):
         alone_at_end gives the gap between the last two finishes, or
         the whole span for a single job.
     """)
+
+    # Comment modes and the measured interval.
+    p='bench/comment.py'
+    pr.doc(p,'',"""
+        Update the benchmark comment for one pull request.
+        Usage in the workflow with GH_TOKEN, GITHUB_REPOSITORY and RUN_URL
+
+            comment.py <mode> <pull request> <head commit> [args]
+
+        pending [<store> <before>] can show stored figures while we wait.
+        If there are existing rounds the old score and commit can stay on
+        screen, tagged pending or, with failed, tagged failed.
+
+        launch <total> marks the job (ROUND and ORDER). The first bar has
+        two cells a round, forward and reverse. A launch or result turns
+        a cell blue. The second bar shows results. White up to launch,
+        an arrow while running, green on receipt. Count the green pairs.
+
+        round <results.json> <total> adds or replaces this half. The first
+        complete pair supplies a new comparison. “Done” can appear before
+        the extra checks. The duration takes the maximum launch to first
+        receipt where both times are known. Check parity separately.
+
+        final <total> <results.json>... rebuilds the table from the supplied
+        halves with missing cells red. BENCH_LOST and BENCH_LATENCY can add
+        job details and timing. With no results the workflow uses failed.
+
+        Updates are best effort. The workflow keeps the job logs and result
+        files separately. Only run against a PR you intend to update.
+    """)
+    pr.doc(p,'send',"""
+        Send the body on stdin as JSON. The round data can make a single
+        argument too long even on a host with room for many short arguments.
+    """)
+    pr.doc(p,'phase','Keep first launch and receipt times by head and job key.')
+    pr.doc(p,'settle',"""
+        Try up to eight writes, re-reading the comment after each one.
+        A matching key can satisfy a check even if a concurrent update
+        replaced the value. Another writer can still change the comment.
+    """)
+    pr.doc(p,'encode',"""
+        Keep the rounds in the comment without their timelines. The final
+        table can show timelines from the result files even with jobs missing.
+    """)

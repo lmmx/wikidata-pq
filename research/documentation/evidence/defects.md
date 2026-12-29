@@ -91,3 +91,9 @@ The same check varies paths in an isolated toy checkout. A committed Rust-only e
 [sweep.py](../checks/sweep.py) checks one pair each on the quick split and synthetic full path. The inputs differ. The reported “higher” for one and “lower” for the other are examples of the zero-width convention. Neither is an estimate of repeated-run scatter. The 0–1 s and 9–10 s jobs also show why `alone_at_end` cannot be interpreted as a job duration.
 
 `report.post_checks` hashes an empty sequence if there are no matching files. In a separate simulated full sweep, supplying successful result records with that digest passes despite differing writer counts. Removing or changing the digest fails. The actual two synthetic runs had published files. Check counts and contents as well as comparing the digests.
+
+## Reading the right run
+
+[comments.py](../checks/comments.py) feeds six stored jobs to `comment.main` with the clock, sleep, find and write replaced. It removes four sections for the initial halves and restores the full records for the updates. One changed parity flag leaves every cell green, and even the status tick, with the parity failure recorded in the table. The status turns red for a missing half. Neither status nor the reported elapsed time measures the checks added later.
+
+Two further cases affect the reliability of the display. With no initial comment, `launch` returns and the first unpaired `round` dereferences a missing body. If a launch write is lost, `settle` can accept a job key in an old head’s phase. Repeatedly losing the new head’s `round` writes results in an error after eight attempts. See [the transcript](comments.txt). These are controlled orderings of local calls. The workflow allows comment failures. No test of network races, API acceptance, comment length limits or any particular PR.

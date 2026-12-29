@@ -204,7 +204,27 @@ For a different input check the file target as well. On four synthetic chunks th
 
 The path filter covers `src/**`, `reshape/**`, root `pyproject.toml` and `uv.lock`, `bench/*.py` and the benchmark workflow itself. A change only to this README or a nested script in `bench/full/` doesn’t match it. PR events are opened, synchronize, reopened, ready for review and labeled. The gate skips draft PRs, a head subject beginning with the word `wip` or containing `[wip]` (case insensitive), and a labeling event for a different label. `bench:full` requests all checks. A separate `bench: full` line in the body is read on the next qualifying event. Editing the body isn’t itself a trigger.
 
-A later PR run can cancel one in progress. Check the pending or failed marker and the SHAs. [comment.py](comment.py) can retain a previous comparison while the numbers are being recomputed. In a completed table check the units on each row. Changes beyond twice or below half can be shown as multiples. `=` can mean the displayed numbers round to the same values.
+A later PR run can cancel one in progress. Read the SHA in the table before interpreting the score. A pending or failed tag can leave the **previous** comparison visible. [comment.py](comment.py) can show the new head on the status line while it’s still waiting for the first complete pair.
+
+Here are three forward results, with all the reverse jobs launched.
+
+```text
+🟦🟦  🟦🟦  🟦🟦
+🟩⬅️  🟩⬅️  🟩⬅️
+```
+
+That’s **zero** rounds to compare so far. Now the last reverse job reports.
+
+```text
+🟦🟦  🟦🟦  🟦🟦
+🟩⬅️  🟩⬅️  🟩🟩
+```
+
+The first comparison uses round three alone. Read the round count too. At the end a missing half shows red and its partner still doesn’t contribute.
+
+Even six green cells can accompany **Parity FAILED**. Green means the half came in. Look at the checks below the score and the job logs. Some checks can still be running. The time beside “done” is the longest interval the comment can work out from launch to **first** result for the halves it has. Setup precedes launch. Posting a half again with its extra checks doesn’t extend that interval. Compare this with [the workflow clock](#keeping-the-pr-tier-fast).
+
+Comment updates are best effort. The workflow collects result files separately and can rebuild the table from them. In a completed table check the units on each row. Changes beyond twice or below half can be shown as multiples. `=` can mean the displayed numbers round to the same values.
 
 ## The commit before, from the store
 

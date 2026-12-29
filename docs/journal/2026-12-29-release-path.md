@@ -669,3 +669,15 @@ walk of allocated bytes at the end outside the clock. The latter
 includes the local sink and counts each linked inode once. Removal of
 a private file name alone does not measure space released. Reject if
 a private file survives the retire arms or any stock data differs.
+
+## First 60-group dependency trace
+
+The finer first pair at 7 shifts the first group send from 49.55 s
+(coarse first base) to 16.0 s, still later than the uniform model.
+Master starts its main finalise at 231.1 s and waits until 450.5 s
+for the scholar run to finish. The combined private arm gets there at
+125.7 s for both. Baseline data service gaps total 96.8 s, compared
+to 0.4 s with private groups. Wall was 675.50 versus 440.64 s and
+CPU was 432.8 versus 485.9 s. Both digests agree. Hold the conclusion
+until the alternating pairs are complete. See [first base](2026-12-29-release-path/fine/raw/r1-base-7.json.gz)
+and [first combined](2026-12-29-release-path/fine/raw/r1-both-7.json.gz).

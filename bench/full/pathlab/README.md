@@ -157,3 +157,26 @@ HF_HUB_OFFLINE=1 python -m unittest discover -s "$lab" -v
 The first command uses only the standard library and the checkout. It
 checks the regenerated scenario grids, paired intervals, call accounting,
 digest identities and reservation intervals for each archived case.
+
+## Change only the fixture's group cadence
+
+To test the coarse first upload, start a separate calibration and replay.
+Keep the original split and all production paths in the primary comparison.
+Here the offline split wrapper changes its batch to 2,557 entities. The
+group threshold is one byte so a set closes after every nonempty part.
+Each receipt checks the split count, logged setting and group ledgers.
+
+```sh
+python "$lab/case.py" "$root/cache" "$root/fine/ref" base 0 --fine
+python "$lab/receipt.py" "$root/fine/ref" base 0 "$root/fine/calibration.json.gz"
+python "$lab/replay.py" "$root/fine" --cache "$root/cache" --reference "$root/fine/calibration.json.gz"
+python "$lab/analyze.py" "$root/fine/raw" > "$root/fine/runs.csv" 2> "$root/fine/intervals.json"
+```
+
+This uses a new reference to apportion the same release service across
+more group calls. Compare the final output against stock separately.
+The calibration itself has no imposed waits. With this reference the
+driver alternates three pairs per rate at 7 and 30 MB/s, one per rate
+at 60 and 120, then four single-arm interventions at 7. The analyzer
+reports paired intervals at 7 and 30 (suffix _30). Keep each series in
+its own directory so the clocks and expected group counts cannot mix.

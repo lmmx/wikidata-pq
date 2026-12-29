@@ -24,6 +24,18 @@ class ProfileTest(unittest.TestCase):
                           for e in r[records] if e["kind"] == kind and e["bytes"]) / 1e9
             self.assertAlmostEqual(seconds, sum(vector.values()) / (mbps * 1e6 * profile["clock"]), places=6)
 
+    def test_orders(self):
+        from replay import ORDER, plan
+
+        self.assertEqual(plan({}), ORDER)
+        seq = plan({"fine": {}})
+        self.assertEqual(len(set(seq)), 20)
+        for i in range(0, 16, 2):
+            a, b = seq[i:i + 2]
+            self.assertEqual((a[0], a[2]), (b[0], b[2]))
+            self.assertEqual([a[1], b[1]], ["base", "both"] if i % 4 == 0 else ["both", "base"])
+        self.assertEqual([x[2] for x in seq[:16]], [7] * 6 + [30] * 6 + [60] * 2 + [120] * 2)
+
     def test_bad_input(self):
         with tempfile.TemporaryDirectory() as tmp:
             src, dst = Path(tmp) / "sample", Path(tmp) / "dump"

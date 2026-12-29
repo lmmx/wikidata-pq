@@ -16,6 +16,8 @@ def make(receipt):
         raise ValueError("profile must use a reference case")
     profile = dict(clock=64, source_s=RELEASE_DUMP_BYTES / RELEASE_DOWNLOAD_RATE, sha=r["dump"]["sha256"],
                    group={}, published={})
+    if "fine" in r:
+        profile["fine"] = r["fine"]
     # Allocate an entire release table across the actual calls for that table.
     for field, kind, model in [("group", "group", GROUP), ("published", "commit", PUB)]:
         sizes = Counter()

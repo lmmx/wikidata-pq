@@ -472,3 +472,10 @@ trusting any results. Keep this series separate from the six-group pairs.
 
 Strengthen the real process restart check to require the complete build
 branch digest too, using the same independent file walk as in timing runs.
+
+Freeze three alternating base/both pairs at 7 and three at 30.
+One pair each at 60 and 120 and single keep, local, wide and order
+diagnostics at 7. Use t intervals on paired log ratios at 7 and 30
+only. Retain the original clocks and all runs including reversals.
+This is a sensitivity to group cadence and skew. It cannot make the
+local compute, service latency, or filesystem resemble full scale.

@@ -1,0 +1,21 @@
+PyArrow 25.0.1
+fits main local files 441 group versions [0, 0, 0] frozen 0 final tag absent, claims rows 23484
+fits scholar local files 90 group versions [0, 0, 0, 0] frozen 0 final tag absent, claims rows 53838
+native main local files 441 group versions [3, 3, 3] frozen 3 final tag absent, claims rows 23484
+native scholar local files 90 group versions [3, 3, 3, 3] frozen 3 final tag absent, claims rows 53838
+evolved main local files 441 group versions [0, 3, 0] frozen 3 final tag absent, claims rows 23484
+evolved scholar local files 90 group versions [0, 0, 0, 1] frozen 3 final tag absent, claims rows 53838
+all injected fields checked by id and value [('aa_note', 1), ('newkey', 1), ('zz_flag', 2)]
+strict main local files 441 group versions [0, 1, 0] frozen 1 final tag absent, claims rows 23484
+strict scholar local files 90 group versions [0, 0, 0, 1] frozen 1 final tag absent, claims rows 53838
+overlapped-0 main local files 441 group versions [0, 3, 0] frozen 3 final tag absent, claims rows 23484
+overlapped-0 scholar local files 90 group versions [0, 0, 0, 3] frozen 3 final tag absent, claims rows 53838
+overlapped-1 main local files 441 group versions [0, 3, 0] frozen 3 final tag absent, claims rows 23484
+overlapped-1 scholar local files 90 group versions [0, 0, 0, 3] frozen 3 final tag absent, claims rows 53838
+overlapped-2 main local files 441 group versions [0, 2, 1] frozen 3 final tag absent, claims rows 23484
+overlapped-2 scholar local files 90 group versions [0, 0, 0, 3] frozen 3 final tag absent, claims rows 53838
+overlapped-3 main local files 441 group versions [0, 3, 0] frozen 3 final tag absent, claims rows 23484
+overlapped-3 scholar local files 90 group versions [0, 0, 0, 3] frozen 3 final tag absent, claims rows 53838
+overlapped-x main local files 441 group versions [0, 3, 0] frozen 3 final tag absent, claims rows 23484
+overlapped-x scholar local files 90 group versions [0, 0, 0, 3] frozen 3 final tag absent, claims rows 53838
+all injection scenarios agree on relative paths and SHA-256 across both sets

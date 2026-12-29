@@ -129,3 +129,21 @@ The run exercised the functions sequentially in the same process. It did not mea
 Keep `lost.json` and the wire format for existing readers. The generated-text draft says which labels are provisional. To change the diagnosis, a separate implementation proposal could retain arm names with the markers, distinguish failure to obtain a log or a job record from observed events, and only name a specific cause with independent evidence. Do not infer from this constructed log that any particular historical job ended that way.
 
 The latency test likewise records a successful step. It cannot tell what the reader saw. Six matching rows including a duplicate of a name can qualify. A missing job whose step would have been slow can drop a whole run from the median. The [controls](queue-clocks.txt) include a warning at 480.1 s, even though division and rounding in the warning itself give 8.0 min.
+
+## An accepted type can lack an Avro representation
+
+[Reproduction and controls](../checks/proposals.py) · [output](proposals.txt) · [proposed reader guidance](../drafts/docs/reference/process.md#when-an-addition-still-stops-the-run)
+
+A previously unseen `mainsnak.audit_probe` with value `true` gives a valid Boolean log entry. The same entity with a string, integer, fractional number or null goes through to a readable file. With the Boolean, both auto discovery and strict acceptance can leave version 1 and no pending proposal, yet no new claims file or derived Avro file. With a prior good version, the Avro file on disk still says what version 1 said while the log has advanced to 2. A fresh reader fails again even on a subsequent ordinary chunk.
+
+`schema_evolution.py:38–56,277–307` accepts Boolean in the log specification but has no entry for it in `_AVRO_SCALARS`. The atomic replacement at `release_schema.py:153–159` precedes deriving the Avro file. The reader derives it again at lines 181–190. An operator seeing an empty pending list cannot infer that the new version can be decoded. Keep the log, failing inputs and prior versions together. Changing just the file beside the log cannot correct the derivation.
+
+**Recheck after a code change** Require either a supported round trip through a fresh worker or a failure which leaves the last usable version intact. Include both strict and automatic processing and a failure on the second version.
+
+## Batching compatible proposals can break their dependency order
+
+Start with `audit_probe` newly accepted as Null. In strict mode queue two observations of that field as a record, one containing `{"mainsnak":{"a":"a"}}` and one containing `{"mainsnak":{"z":"z"}}`. These are synthetic values chosen to make the inference step recognise a record. The first proposal types the parent. Relative to that running schema, the second adds a child. `release_schema.py:266–285` subsequently sorts the combined changes with `schema_evolution.py:202–212`. The add now comes before the type. Replay raises `no struct at mainsnak` while the parent is still Null. The exception precedes log replacement, so the two pending proposals remain.
+
+Both input orders fail. With acceptance between discoveries both orders produce the two members. Two independent string additions also work together in both orders. These controls in [the same probe](proposals.txt) explain why one successful strict run or a proof about canonical field order cannot settle the more general question.
+
+**Recheck after a code change** Compare batched and separate discoveries in both orders. Require equal final schemas and both observed values in the output. Include a genuinely incompatible type as a negative control. No such fix is included.

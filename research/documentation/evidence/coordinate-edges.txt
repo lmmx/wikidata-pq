@@ -1,0 +1,11 @@
+216 file paths; outcomes agree across two signs and all three positions
+field, magnitude above 2^53 | line text strict inferred
+latitude 0 | equal equal equal equal
+latitude 1 | rounded rounded rounded halt
+latitude 2 | equal equal equal halt
+longitude 0 | equal equal equal equal
+longitude 1 | rounded rounded rounded halt
+longitude 2 | equal equal equal halt
+precision 0 | equal equal equal equal
+precision 1 | halt halt halt halt
+precision 2 | halt halt halt halt

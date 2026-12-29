@@ -1,0 +1,19 @@
+3b90a63 to review base, appended nullable fields 11
+.claims{}[].mainsnak.hash
+.claims{}[].references[].snaks{}[].datavalue.precision.precision__number
+.claims{}[].references[].snaks{}[].datavalue.upperBound
+.claims{}[].references[].snaks{}[].datavalue.lowerBound
+.claims{}[].references[].snaks{}[].datavalue.latitude
+.claims{}[].references[].snaks{}[].datavalue.latitude.latitude__number
+.claims{}[].references[].snaks{}[].datavalue.longitude
+.claims{}[].references[].snaks{}[].datavalue.longitude.longitude__number
+.claims{}[].references[].snaks{}[].datavalue.altitude
+.claims{}[].references[].snaks{}[].datavalue.globe
+.claims{}[].references[].snaks{}[].hash
+old schema completes to base bytes; second completion unchanged
+missing descriptions: replaced ['claims.avsc', 'labels.avsc'] before failure
+regenerated from all 11 chunks in filename order, exact matches
+aliases.avsc 169 d8577c6dbbed89182e9361627336e5c0c2d81cc6a41644c81690176eb705d360
+claims.avsc 6910 c64d3b514130dea29bcdb67e2594ac3b282fbfb76de52d9c3c3e393e05d15a64
+descriptions.avsc 154 456d332f2dbfd3c35b4ce97c84ee334594d9eb8676e7a60a1bd1f17a04147947
+labels.avsc 142 45440f85f58f16368cd034cf8c8b53254e179dcb84b6e8a30c34cebe83bb4438

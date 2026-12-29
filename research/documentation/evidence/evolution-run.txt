@@ -1,0 +1,18 @@
+injected: {'zz_flag': ['Q140083721', 'Q140095514'], 'newkey': ['Q140089850'], 'aa_note': ['Q42794196']}
+ok   concurrent discovery: two workers proposing at once, different and the same fields, in either order, give one final schema, in the canonical order, every round
+ok   fits: no version added, no claims file tagged, every chunk complete
+ok   evolved: 3 versions added as chunks showed new fields, the first group uploaded before any (its claims untagged), every build-branch claims file exactly its version's schema ([0, 3])
+ok   evolved: every published claims file exactly the frozen schema, untagged
+ok   evolved: each injected value published, as injected (none dropped)
+ok   native: every claims file in the final version
+ok   native: every part's claims built by the split's fast path, the new fields among them (none left as JSON)
+ok   evolved: the published files native's, byte for byte, in its schema
+ok   overlapped, uninterrupted: native's published files, byte for byte, in its schema
+ok   overlapped, killed at run: a version added, before its chunk's claims file is written, run again: native's published files, byte for byte, in its schema
+ok   overlapped, killed at run: mid merge, an earlier version's file written in the group's, run again: native's published files, byte for byte, in its schema
+ok   overlapped, killed at split: a part built in a later version, run again: native's published files, byte for byte, in its schema
+ok   overlapped, killed at finalise: the sort reading a file of an earlier version, run again: native's published files, byte for byte, in its schema
+ok   strict: halted 1 times with the fields proposed and pending, each accepted (accept-schema) and resumed; native's published files, byte for byte
+ok   incompatible: a rank as an integer halts the run, naming the path, both types and the chunk, nothing added (claims[].value[].rank: String in the release schema, Struct({'rank__integer': Int64, 'rank__string': String}) in the main set's chunk_3.parquet (a scalar became a record (in the value of key 'P31')))
+ok   promote: claims.promoted.json and claims.avsc make the stored schema the release's final one
+all passed

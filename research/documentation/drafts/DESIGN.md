@@ -42,7 +42,7 @@ For labels and descriptions each language has a string, for aliases a list of st
 
 `release_schema.py` logs versions under the release’s shared schema directory. In auto mode the first chunk to need a compatible field can add it under the lock. In strict mode review the proposal before `just accept-schema RELEASE`. A conflicting type can halt either mode. The stored fields keep their order. Additions to each struct are sorted relative to that fixed base. Thus two workers can discover fields in either order without choosing a different column order.
 
-An untagged file counts as version zero. Merge can bring earlier chunks to the group’s latest schema. Compaction freezes a version for the set. After a release `just promote-schema RELEASE` writes proposed stored schemas to the checkout for review. See [Processing](docs/reference/process.md) for the limits and the checks on each path.
+An untagged intermediate claims file counts as version zero. Merge can bring earlier chunks to the group’s latest schema. Finalise freezes a version for the set. The published parts have that schema without the tag. After a release `just promote-schema RELEASE` writes proposed stored schemas to the checkout for review. See [Processing](docs/reference/process.md) for the limits and the checks on each path.
 
 ### 3. Partition
 

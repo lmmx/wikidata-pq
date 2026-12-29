@@ -1,0 +1,10 @@
+true text path kept String, Int64, Float64 and Null fields in four fresh version-1 files
+schema_arrow and read_schema have the tag. ParquetFile.read().schema and plain footer keys do not
+auto new Boolean: version 1 on disk, no pending changes or avsc, no output, fresh reader fails deriving v1 even for a normal text part
+strict new Boolean: version 1 on disk, no pending changes or avsc, no output, fresh reader fails deriving v1 even for a normal text part
+second-version failure leaves version-1 Avro beside version-2 log
+az accept together ([('type', 'audit_probe'), ('add', 'z')], [('add', 'z'), ('type', 'audit_probe')]) no struct at mainsnak, same pending log
+az separate discovery with acceptance after each, version 3 includes both fields
+za accept together ([('type', 'audit_probe'), ('add', 'a')], [('add', 'a'), ('type', 'audit_probe')]) no struct at mainsnak, same pending log
+za separate discovery with acceptance after each, version 3 includes both fields
+two independent String additions together: equal canonical schema in either order

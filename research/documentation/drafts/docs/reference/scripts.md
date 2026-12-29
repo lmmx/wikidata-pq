@@ -28,6 +28,12 @@ Two qualifications to those tests matter when you change the checkout or the inp
 * With `just` installed, the two `test_finalise_*.py` tests of early and cross-run finalise copy the Justfile into a temporary directory for their recipe checks. The Justfile imports `.just/submit.just`. Without that file the recipe checks can stop at the import. Without `just` they’re skipped.
 * `test_group_rule.py` varies group size and checks the final files. The bench also derives a file target from the mean size of a group’s claims. A different target can give different part counts with the same ordered rows. See [the compute benchmark](https://github.com/lmmx/wikidata-pq/blob/master/bench/full/README.md).
 
+## Stored schemas
+
+`scripts/avro_schemas.py` rewrites files under `src/wikidata/schemas/`. Use a disposable source checkout with the release code and environment you mean to test. With `WIKIDATA_RELEASE` set, the script takes chunk filenames. It reads `id` with each of `claims`, `labels`, `descriptions` and `aliases` as JSON columns in turn, concatenating that input across the files. A built part that’s already missing a column won’t do. Check every input first. Failure on descriptions can leave new claims and labels schemas in place.
+
+`--complete` alone rewrites the stored `claims.avsc` against the target schema without reading chunks. It can add missing fields and give a type to a null-only entry. It deliberately skips a missing promoted integer variant alongside a float variant to preserve how the decoder assigns existing integers. Compare the files and run the claims schema tests. This is separate from [accepting a proposal in a live release](process.md#schema-checks).
+
 ## Earlier investigations
 
 * `p31_survey.py --data DIR --missing FILE` needs a Parquet list of missing ids and source chunks with claims JSON. It matches a particular key order, counts repeated statements, can reuse its output and can query Wikidata for class names. The release uses a [stored list](dump.md#scholarly-works). See the [worked examples](https://github.com/lmmx/wikidata-pq/blob/master/scripts/README.md#which-classes-were-missing).
@@ -59,6 +65,10 @@ See `demos/` and the repository README for analyses, `sae/` for the external ide
     | `scripts/eta.py` | `9d588f9d79badfcefec26b6fac58fa50ea384ec65ed5009ff9980c2e8a72fe41` |
     | `scripts/profile_chunk.py` | `4cde89eb670958ce44e7accbe4f7b1e9a662eea52e3ac777ce17a936073d74c1` |
     | `scripts/reset_run.py` | `7f415f4e19a9b2be8278fb991a07ea5f41ce470cf7982c46c129346117300a28` |
+    | `scripts/avro_schemas.py` | `30fd1ba91aa75fab6ad717e6caf7491a0bbd64f514e763478b166be6c078b838` |
+    | `scripts/test_claims_schema.py` | `cc230407876598fbd50dc4d18e5f07a25689e24ed6846e4a85e9348ab4433b29` |
+    | `scripts/test_schema_evolution.py` | `2fddf96c15ffd04b21b7db3a8970223f797b66a84f01cde64e0218c04a0ffff8` |
+    | `scripts/debugging/profile_chunk.py` | `2a20dbbfa02c9dbb250dfe94f5eac8abe83d1067513716e73e0cd0d9a7217d7b` |
     | `scripts/check_page_index.py` | `3f1b71913a30dc19637496c07c875be0fe61eb916d2bc726012019928a26dc9f` |
     | `scripts/hub_audit.py` | `9e2a6f6354dc534f6ffc1a224f4c09efa402fe39d322e0db8a39cd69f5dd2c91` |
     | `scripts/rebuild_entities.py` | `c0193e068de3ed041fa2467c4717c4ed16536f6716d87be96cd99e94872333c8` |

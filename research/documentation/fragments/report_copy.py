@@ -118,7 +118,7 @@ def populate(pr):
     line(273,[('CPU-s | peak RSS (MB) | split wall (s) | split CPU-s |','median CPU-s | peak sampled RSS (MB), median | median split wall (s) | median split CPU-s |')],'full RSS')
     line(291,[("runs ok, their published files' digest the ","runs ok with the same Parquet digest as the ")],'digest')
     line(292,[('"first run\'s."', '"first recorded digest. Check the published counts too."')],'count check')
-    line(294,[('The split (split-dump, routing at its end)','The split (route timed separately, RSS takes the larger of the two peaks)')],'split scope')
+    line(294,[('The split (split-dump, routing at its end)','Split command (includes routing here). RSS includes the second route call and takes the larger sampled peak')],'split scope')
     line(299,[('bz2 MB/s | CPU-s, median | peak RSS (MB)','bz2 MB/s, median | CPU-s, median | peak sampled RSS (MiB)')],'split RSS')
     line(315,[("splits hold exactly the sample's rows, with ","splits passed the sample checks and matched ")],'sample checks')
     line(316,[("the first run's manifests, workers and writer threads.","the first run’s manifest digest and parser and writer counts.")],'manifest')

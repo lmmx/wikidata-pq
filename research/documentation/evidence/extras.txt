@@ -1,0 +1,22 @@
+Comparison accepted compression change alone, rejected different metadata, group lengths and order.
+ordinary misfit JSON parts 0 parity flag True comparisons (rows, rows, equal) [(619789, 619789, True)]
+forced misfit JSON parts 1 parity flag True comparisons (rows, rows, equal) []
+Processing chunk_0.parquet
+[schema] claims: chunk_0.parquet does not fit version 0:
+The inferred schema of 'claims' does not fit the target schema (schema_check="compatible"):
+  claims[].value[].mainsnak.zz_evolve: a field the target schema lacks (String)
+[schema] claims: version 1, from the main set's chunk_0.parquet:
+  add claims[].value[].mainsnak.zz_evolve: String
+Deleted source chunk_0.parquet
+Processing complete!
+Processing chunk_0.parquet
+Deleted source chunk_0.parquet
+Processing complete!
+Processing chunk_0.parquet
+Deleted source chunk_0.parquet
+Processing complete!
+Processing chunk_0.parquet
+Deleted source chunk_0.parquet
+Processing complete!
+evolve, JSON parts per split [('discover', 1), ('built', 0), ('known', 1), ('v0', 0), ('v1', 0)] conformed rows, equal [(619789, True)]
+Five parity criteria passed. Also compared known JSON with discovery, upgraded with version 1 including metadata and row-group lengths.

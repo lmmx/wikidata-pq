@@ -190,8 +190,11 @@ def populate(pr):
         Ignore children that disappear between listing and reading.
     """)
     pr.doc(p,'split_stage',"""
-        Measure split and route in separate processes using one temporary
-        release tree. Use BENCH_DUMP_SLICE or a slice under work, building
+        Time the split command and then the route command on one temporary
+        release tree. Here the split already calls route, so the second
+        process should see route.done and exit.
+
+        Use BENCH_DUMP_SLICE or a slice under work, building
         a missing input outside the timers. Select the dump-style bz2,
         gzip or the current alternative orjson spelling.
 
@@ -239,8 +242,9 @@ def populate(pr):
             pipeline.py --bz2-native SRC OUT.json SEED
 
         Use BENCH_DUMP_SLICE or dump-slice.json.bz2 beside OUT.json. Odd
-        seeds put lbzip2 first. Split then route separately for each decoder,
-        add their wall and CPU and take the larger sampled RSS. Compare
+        seeds put lbzip2 first. For each decoder time the split command and
+        a separate call to route. The split already routes here. Add their
+        wall and CPU and take the larger sampled RSS. Compare
         SHA256 by relative file path under releases, excluding files directly
         inside dump directories. An empty comparison fails.
 
@@ -275,8 +279,9 @@ def populate(pr):
         The split sweep takes the four quick files. Use BENCH_DUMP_SLICE
         or build the slice under DIR if missing. Check the split against
         the sample and compare the manifest digest and logged parser and
-        writer counts with the first run. Time split and route separately.
-        Peak RSS is the larger of the two sampled peaks. Unless disabled,
+        writer counts with the first run. Wall and CPU are for the split
+        command, which already routes here. Also time a second invocation
+        of route. Use the larger of the two sampled RSS peaks. Unless disabled,
         also time decoding alone at the split's reported thread count.
 
         --full passes arguments to this harness's bench/full/run.py run.

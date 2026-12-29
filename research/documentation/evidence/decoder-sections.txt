@@ -1,0 +1,29 @@
+Split and route, independently checked 68 file hashes per decoder, byte parity passed.
+Split reported 4 threads. Decoder-alone reported 5 with request 5
+Standalone split_gz BZ2 and gzip commands ['/workspace/scratch/lbzip/usr/bin/lbzip2', '-dc'] ['/usr/bin/pigz', '-dc']
+Inferred Schema: Struct({'labels': List(Struct({'key': String, 'value': String}))})
+Inferred Schema: Struct({'descriptions': List(Struct({'key': String, 'value': String}))})
+Inferred Schema: Struct({'aliases': List(Struct({'key': String, 'value': List(String)}))})
+Inferred Schema: Struct({'labels': List(Struct({'key': String, 'value': String}))})
+Inferred Schema: Struct({'descriptions': List(Struct({'key': String, 'value': String}))})
+Inferred Schema: Struct({'aliases': List(Struct({'key': String, 'value': List(String)}))})
+Inferred Schema: Struct({'labels': List(Struct({'key': String, 'value': String}))})
+Inferred Schema: Struct({'descriptions': List(Struct({'key': String, 'value': String}))})
+Inferred Schema: Struct({'aliases': List(Struct({'key': String, 'value': List(String)}))})
+Inferred Schema: Struct({'labels': List(Struct({'key': String, 'value': String}))})
+Inferred Schema: Struct({'descriptions': List(Struct({'key': String, 'value': String}))})
+Inferred Schema: Struct({'aliases': List(Struct({'key': String, 'value': List(String)}))})
+Inferred Schema: Struct({'labels': List(Struct({'key': String, 'value': String}))})
+Inferred Schema: Struct({'descriptions': List(Struct({'key': String, 'value': String}))})
+Inferred Schema: Struct({'aliases': List(Struct({'key': String, 'value': List(String)}))})
+Separate core, gz and orjson samples passed split parity. CPU per byte projections reproduced for both extra splits.
+BZ2 and gzip normalized digest 60203a81356e30aef629bed53e19ea5bd525c38cb76d11f6d377347fa3a7571a
+All three censuses shards 4
+All three censuses q_ids 33219
+All three censuses lag 1006
+All three censuses late 0
+All three censuses head_lag 1968
+All three censuses head_late 0
+Damaged neither arm gz flag True combined job flag True
+Damaged manifest arm gz flag False combined job flag False
+Damaged orjson arm gz flag True combined job flag False

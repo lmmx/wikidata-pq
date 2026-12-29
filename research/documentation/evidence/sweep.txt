@@ -3,7 +3,9 @@ Jobs [0,1] and [9,10]. Last finish gap 9 s, last job 1 s, mean concurrency 0.2.
 A start with no matching job or exit: idle, one worker, zero exits, hwm_mb 0.
 Full mode with simulated results, different writer counts. Empty-input digests accepted, missing and different rejected.
 split auto, explicit 4 1 observed wall s 9.06 12.77 one-pair change +40.9% ±0.0% (higher)
+Fresh split routed both sets. Separate route command found route.done.
 split auto parser workers 3 writer threads 2
+Fresh split routed both sets. Separate route command found route.done.
 split 1 parser workers 3 writer threads 2
 decode auto, explicit 4 1 observed wall s 2.55 7.51 one-pair change +194.5% ±0.0% (higher)
 full auto, explicit 4 1 observed wall s 28.71 26.32 one-pair change -8.3% ±0.0% (lower)

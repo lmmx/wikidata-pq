@@ -79,7 +79,8 @@ def replay(data,d):
             if i==4:assert len(mod.rounds_in(c))==0 and 'pending' in text and '3/3 rounds remaining' in text
             if i==5:assert len(mod.rounds_in(c))==1 and 'pending 🔁 1/3' in text
         assert 'done: 3 rounds in 35s' in text and text.count('🟩')==6
-        assert 'running, after the PR tier' in text
+        pending_note='pending after the PR tier' if len(sys.argv)>2 else 'running, after the PR tier'
+        assert pending_note in text
         assert len(mod.SCORE.findall(text))==len(mod.AFTER.findall(text))==len(mod.STATUS.findall(text))==1
         c=mod.data(current)
         assert all('timeline' not in a for h in c['rounds'].values() for a in h['figures'].values())
@@ -93,7 +94,7 @@ def replay(data,d):
         final=invoke('final',3,*new)
         assert mod.data(current)['phase']==starts and len(mod.rounds_in(mod.data(current)))==3
         assert 'done: 3 rounds in 35s' in final and '2.14×' in final and '✅' in final
-        assert 'running, after the PR tier' not in final
+        assert pending_note not in final
         assert 'timeline.py' in final
         assert final.count('<!-- bench-data:')==1
         assert len(mod.SCORE.findall(final))==len(mod.AFTER.findall(final))==len(mod.STATUS.findall(final))==1

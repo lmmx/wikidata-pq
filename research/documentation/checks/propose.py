@@ -148,6 +148,12 @@ def review_summary(key,a,b):
     """Permit different display literals. Leave tests, format specs, arguments,
     subscripts, dictionary keys, iteration and all numbers comparable in the AST.
     """
+    if key=='render_bz2native':
+        for node,unit in ((a,' MB'),(b,' MiB')):
+            mark,=[x for x in ast.walk(node) if isinstance(x,ast.Call)
+                  and getattr(x.func,'id',None)=='vs' and len(x.args)==4]
+            assert mark.args[3].value==unit
+            mark.args[3].value=' MiB'
     if key=='shape':
         # A 0.46% spill was shown as 0%. These two format strings now
         # preserve the two decimal places available in the recorded share.
@@ -200,6 +206,7 @@ def reports(start=None):
                  'bench/bz2threads.py':{'report'},
                  'bench/combine.py':set("""METRICS SIZES measured_line stages_table PHASE_SPANS render_phases
                     shape release_notes claims_notes base_notes files_notes tables_notes starts_notes
+                    render_gz render_misfit render_evolve render_census render_bz2native NOT_RUN not_run
                     render_timeline render_suite render_latency_warning render_durations render_intended render
                     render_pending""".split())}[p]
         changed=set()

@@ -34,6 +34,7 @@ def populate(pr):
         s=s.replace(' (MB, until merged)',' (size of rewritten file)')
         s=s.replace('wall, with finalise','pipeline + first finalise, wall').replace('("wall", "wall",','("pipeline, wall", "wall",')
         s=s.replace('"CPU, split", "split_cpu_total"', '"CPU, split and route", "split_cpu_total"')
+        s=s.replace('"split: split"', '"split command, includes routing here"').replace('"split: route"', '"separate route command (second call here)"')
         s=s.replace('peak RSS, split"', 'peak sampled RSS, split or route"')
         s=s.replace('CPU, split from gz', 'CPU, split from gz and route')
         s=s.replace('throughput (entities/s)', 'pipeline throughput (entities/s)')
@@ -258,3 +259,59 @@ def populate(pr):
                    f"uses entity growth, giving pipeline {ten('pipeline_eta_10')}. "
                    f"The total also needs the orjson split ({NOT_RUN}). "))
     """,'starts compared with entity scaling')
+    block(818,823,r"""
+        out = ["", f"**Compressed input.** Compare gz (`WIKIDATA_DUMP_FORMAT=gz`, decoder label from the first round’s "
+               f"last available arm, {decoder}) with the core bz2 split. Include routing in both. "
+               f"The serial split ETA uses CPU per compressed byte and the configured worker count. Use the "
+               f"20 October 2026 sizes ({gb(RELEASE_DUMP_BYTES)} bz2 and {gb(RELEASE_DUMP_GZ_BYTES)} gz). "
+               "Project decoder-only wall separately by compressed bytes. In this check the bz2 command alone "
+               "is lbzip2 even if the core used the native decoder. The estimate needn’t exceed this separate timing.", "",
+    """,'decoder-only command and projection')
+    line(826,('ETA: split','serial ETA, split and route'))
+    line(827,('decoding alone, wall','projected wall, decoder alone'))
+    line(830,('CPU, split, the slice','CPU, split and route on slice'))
+    line(832,('wall, split, the slice','wall, split and route on slice'))
+    line(833,('peak RSS, split (MB)','sampled peak RSS, split or route (MiB)'))
+    block(839,840,r"""
+        return out + ["", "The split checks compare ids by set and check the data and built tables in each part. "
+                      "For gz the job also compares sorted manifest digests with bz2. Its additional orjson-slice "
+                      "check contributes to the job flag and is outside this two-format table."]
+    """,'separate the displayed flags from the overall result')
+    block(1129,1130,r"""
+        return ["", f"**Reference coordinate (misfit)** · {'passed' if ok else '**FAILED**'}. "
+                "For built claims compare against fresh inference. If the tested part kept JSON, processing "
+                f"it supplies a pass without that second comparison. Distinct counts of parts left as JSON · {before} {left(before)}, {after} {left(after)}"]
+    """,'different meanings of pass')
+    block(1141,1144,r"""
+        what = lambda a: "halted on discovery" if halts(a) else "no halt recorded"  # noqa: E731
+        return ["", f"**New mainsnak field (evolve)** · {'passed' if ok else '**FAILED**'} on the available flags. "
+                "Look for the field value, upgraded file, seeded split and conformed read checks. A discovery halt "
+                f"can leave no verdict to compare. {before} {what(before)}, {after} {what(after)}."]
+    """,'halt is not a parity verdict')
+    block(1160,1161,r"""
+        share = (f". Thread CPU attributed to chunk_census averages {statistics.fmean(cpu):.2f} s "
+                 f"({100 * statistics.fmean(c / t for c, t in zip(cpu, split_cpu)):.2f}% of split and route CPU on average)")
+    """,'thread CPU in the census')
+    block(1162,1166,r"""
+        return ["", f"**Order within the sample** ({after}, rounded figures from last included round). "
+                f"Of {f['split_census_q_ids']:,} Q ids in {f['split_census_shards']} shards, those at or above "
+                f"Q10,000 fell at most {f['split_census_lag']:,} below their shard’s running maximum. "
+                f"{f['split_census_late']:,} fell more than 10,000 below it. Below Q10,000 the largest gap was "
+                f"{f['split_census_head_lag']:,}, with {f['split_census_head_late']:,} more than 10,000 "
+                f"below{share}. Check split_census_complete in the raw jobs before using these counts."]
+    """,'selection, population and limits')
+    line(1183,('no change beyond noise','interval includes no change'))
+    block(1187,1194,r"""
+        return ["", f"**In-process decoder vs lbzip2** ({after}). The decoder-only test reports "
+                f"{f['bz2native_threads']:.0f} threads in the last included round. See the split log for its actual count. "
+                "These comparisons are timed separately. For split and route together, CPU "
+                f"{vs('bz2native_on_split_cpu', 'bz2native_off_split_cpu')}, wall "
+                f"{vs('bz2native_on_split_wall', 'bz2native_off_split_wall', 2)}, peak sampled RSS "
+                f"{vs('bz2native_on_split_rss_mb', 'bz2native_off_split_rss_mb', 0, ' MiB')}. Decoding the "
+                f"slice alone, CPU {vs('bz2native_decode_cpu', 'bz2native_lbzip2_decode_cpu')}, wall "
+                f"{vs('bz2native_decode_wall', 'bz2native_lbzip2_decode_wall', 2)}. Changes use ratios of round figures. "
+                f"**Parity across available checks** · {'passed' if ok else '**FAILED**'}. Compare path and SHA-256 under "
+                f"releases except files directly in dump directories ({f['bz2native_files']:.0f} lbzip2 files, rounded last round)."]
+    """,'split and route versus decoder alone')
+    line(1199,('not run on this PR (full tier on master)','skipped in this suite'))
+    line(1236,("running, after the PR tier's figures ⏳","pending after the PR tier’s figures ⏳"))

@@ -277,3 +277,96 @@ def populate(pr):
         Sum the measured split and route, pipeline and first local
         finalise. This excludes refs, claims_labels and transfers.
     """)
+
+    p='bench/misfit.py'
+    pr.doc(p,'',"""
+        Exercise a coordinate in a reference. See the misfit section of
+        bench/README.md. The name comes from a schema this used to exceed.
+
+            pipeline.py --misfit SRC OUT.json FILE.parquet
+
+        Recreate the lines of one input chunk, adding a P625 globe
+        coordinate to the first reference that lacks P625. Time writing
+        the chunk and processing the part that received this entity.
+        The two steps run in one process. Their sum excludes selecting
+        the part and the separate comparison.
+
+        misfit_claims_json counts parts that retained claims JSON. For
+        the tested part, if the split built its claims, compare against
+        a fresh processing pass with CLAIMS_AVRO disabled. Require equal
+        rows in order, schema including metadata and row-group lengths.
+        If the part kept JSON, set misfit_parity_ok true after processing
+        without running a second comparison.
+    """)
+    pr.doc(p,'misfit_lines',"""
+        Return dump-style lines with the reference change, the id and
+        the zero-based line index. Exit if no eligible reference exists.
+    """)
+    p='bench/evolve.py'
+    pr.doc(p,'',"""
+        Add zz_evolve to one mainsnak and follow this field through
+        discovery, processing with the field known and two ways of
+        bringing an older claims file up to date.
+
+            pipeline.py --evolve SRC OUT.json FILE.parquet
+
+        The workflow uses c0, whose entities are in main. Measure each
+        step in a fresh process. Discover the field on a JSON part. If
+        that process reports a halt, record it and stop without a parity
+        verdict. Otherwise copy the widened release schema to the seeded
+        tests. Time splitting with the field known and, separately,
+        processing a part forced to keep JSON with that schema.
+
+        For the original chunk without the field, compare upgrading
+        a version 0 file with processing in version 1. Time reading
+        the older file alone and conforming it on read. CPU uses the
+        step’s process clock. Memory is VmHWM in MiB. File sizes are MiB.
+
+        Parity requires the injected value in the discovery output,
+        agreement of the upgraded file including schema metadata,
+        agreement of the seeded split’s rows with discovery, agreement
+        of the conformed read without requiring file metadata, and no
+        claims JSON in the seeded split. The separate known-schema
+        forced-JSON timing isn’t itself a parity comparison.
+    """)
+    p='bench/pipeline.py'
+    pr.doc(p,'split_gz',"""
+        Run the orjson-form bz2 comparison outside the core. Also run
+        the gz split and route when the arm advertises gz. The estimates
+        use CPU per compressed byte and divide by the worker setting.
+        Time external decoder commands separately. The bz2 command
+        comes from dump.decoder('bz2') even for a native core split.
+        ab.run_section compares the gz and bz2 manifest digests.
+    """)
+    pr.doc(p,'split_census',"""
+        Ask the arm for the manifest census outside the measured steps.
+        Record completeness separately. Gaps use the running maximum
+        Q id in the shard. The head is below Q10,000 in the current
+        implementation. A late id is strictly more than 10,000 below
+        the maximum. This describes the reconstructed sample order.
+    """)
+    p='bench/combine.py'
+    pr.doc(p,'render_gz',"""
+        Compare the core split with the extra gz section for arms
+        represented in each round. Split totals include routing.
+        Project decoder-only wall separately. The label uses the first
+        round and last included arm. This table omits the orjson test.
+    """)
+    pr.doc(p,'render_bz2native',"""
+        Display decoder comparisons for the second arm. Average ratios
+        of the round-level figures. File and thread counts use the last
+        round. The parity flag aggregates available results across arms.
+    """)
+    pr.doc(p,'render_evolve',"""
+        Show available flags for the new-field check and indicate
+        whether any discovery halt was reported in each arm.
+    """)
+    pr.doc(p,'render_misfit',"""
+        Summarise the reference-coordinate flags and distinct counts
+        of parts with JSON. The fallback can pass without comparison.
+    """)
+    pr.doc(p,'render_census',"""
+        Show rounded second-arm counts from the last included round.
+        For CPU use instrumented chunk_census and split-plus-route totals,
+        averaging the share across rounds when both are available.
+    """)

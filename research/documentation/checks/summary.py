@@ -11,7 +11,7 @@ sys.path.insert(0,str(ROOT/'bench'))
 import combine as old
 
 def load_proposal():
-    h=help_text(['help_bench'])
+    h=help_text(['help_bench','help_models'])
     r=reports(h.edits)
     mod=types.ModuleType('proposal')
     exec(compile(r.edits['bench/combine.py'],'bench/combine.py','exec'),mod.__dict__)
@@ -140,6 +140,18 @@ def controls(sample,new):
     proposed=new.shape(parsed,'before','after')
     assert '0.46% and 13.10% of rows spilled' in proposed
     print('Same measurements, shape paragraph now shows 0.46% and 13.10% instead of 0% and 13%.')
+    import ab
+    damaged=copy.deepcopy(jobs)
+    one=damaged[0]
+    assert ab.passed(one)
+    one['runs'][0]['orjson_split_parity_ok']=False
+    ab.checks(one)
+    assert not ab.passed(one) and not one['gz_split_parity_ok']
+    for mod in old,new:
+        failed=mod.paired([r for j in damaged for r in mod.rounds_of(j)])
+        cells=table_rows('\n'.join(mod.render_gz(failed)))[0][-1]
+        assert cells[1:]==['passed']*4,cells
+    print('One orjson failure. Aggregate gz flag false. All four displayed split checks pass in both renderers.')
     bad=[(0,),(1,),(0,1),()]
     for indices in bad:
         jobs1=copy.deepcopy(jobs)

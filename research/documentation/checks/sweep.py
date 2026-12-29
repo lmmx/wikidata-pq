@@ -54,6 +54,8 @@ def verify(d,full,tmp,lib):
                 assert r['split_wall']==next(s['wall_s'] for s in result['stages'] if s['stage']=='split')
             else:
                 log=(d/f"r0-{r['arm']}.split.log").read_text()
+                assert log.index('Routed: main: 17,000 entities in 2 chunks')<log.index('route.done exists: the release is already routed')
+                print('Fresh split routed both sets. Separate route command found route.done.')
                 assert r['split_parity_ok'] and r['same_as_first']
                 assert r['split_manifests_sha256']==a['split_manifests_sha256']
                 assert r['split_wall_total']==round(r['split_wall']+r['route_wall'],2)

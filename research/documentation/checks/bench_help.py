@@ -10,7 +10,7 @@ from propose import help_text,reports
 def main(work,store):
     bench=work/'bench'
     shutil.copytree(ROOT/'bench',bench,ignore=shutil.ignore_patterns('__pycache__','.venv','results'))
-    f=help_text(['help_bench','help_full'])
+    f=help_text(['help_bench','help_full','help_models'])
     for p,s in (f.edits|reports(f.edits).edits).items():
         (work/p).write_text(s)
     env={k:v for k,v in os.environ.items() if not k.startswith(('GITHUB_','GH_','BENCH_','WIKIDATA_','GIT_'))}

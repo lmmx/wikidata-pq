@@ -57,6 +57,15 @@ class Archive(unittest.TestCase):
                                                             for t in tables.values()))
         self.assertEqual(data["published_from_groups"]["total"]["matched_bytes"], 0)
 
+    def test_reconstruction(self):
+        from evidence import QUICK, TIMES, reconcile
+
+        proof = json.loads((DATA / "reconstruction.json").read_text())
+        self.assertEqual(proof["byte_source"], QUICK)
+        self.assertEqual(proof["timing_sha256"], hashlib.sha256(TIMES.read_bytes()).hexdigest())
+        self.assertEqual(len(proof["comparison"]), 24)
+        self.assertEqual(proof["comparison"], reconcile())
+
     def test_bounds(self):
         with gzip.open(DATA / "bounds.jsonl.gz") as f:
             self.assertEqual(f.read(), subprocess.check_output([sys.executable, Path(__file__).with_name("bounds.py")]))

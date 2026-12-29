@@ -1,0 +1,177 @@
+{
+  "byte_source": "f971eace9367b8917690d111225435b4c65ddea3:runs/quick/4b0ce7d173058587b3a41c2dd34551ae13ee011c.json",
+  "quick_sha256": "173ad488c25c36e0e4ec5c087486b130645b141b5dfd50ba129aa7fbcf986537",
+  "identical_vectors": 6,
+  "timing_source": "docs/journal/2026-12-28-group-merger-on-ci/ci-rounds.jsonl",
+  "timing_sha256": "0f7494ec750dafba4a883490bcdcbf12ab292edc0eecb6bc4008d5cf11be23c4",
+  "comparison": [
+    {
+      "round": "1f",
+      "rate": 7,
+      "archived": 36238,
+      "reconstructed": 36238.407,
+      "delta": 0.407
+    },
+    {
+      "round": "1f",
+      "rate": 30,
+      "archived": 17153,
+      "reconstructed": 17152.799,
+      "delta": -0.201
+    },
+    {
+      "round": "1f",
+      "rate": 60,
+      "archived": 15728,
+      "reconstructed": 15727.759,
+      "delta": -0.241
+    },
+    {
+      "round": "1f",
+      "rate": 120,
+      "archived": 15474,
+      "reconstructed": 15473.42,
+      "delta": -0.58
+    },
+    {
+      "round": "1r",
+      "rate": 7,
+      "archived": 37683,
+      "reconstructed": 37682.867,
+      "delta": -0.133
+    },
+    {
+      "round": "1r",
+      "rate": 30,
+      "archived": 19754,
+      "reconstructed": 19754.151,
+      "delta": 0.151
+    },
+    {
+      "round": "1r",
+      "rate": 60,
+      "archived": 18459,
+      "reconstructed": 18458.604,
+      "delta": -0.396
+    },
+    {
+      "round": "1r",
+      "rate": 120,
+      "archived": 18299,
+      "reconstructed": 18298.42,
+      "delta": -0.58
+    },
+    {
+      "round": "2f",
+      "rate": 7,
+      "archived": 36219,
+      "reconstructed": 36218.867,
+      "delta": -0.133
+    },
+    {
+      "round": "2f",
+      "rate": 30,
+      "archived": 17118,
+      "reconstructed": 17117.609,
+      "delta": -0.391
+    },
+    {
+      "round": "2f",
+      "rate": 60,
+      "archived": 15658,
+      "reconstructed": 15657.938,
+      "delta": -0.062
+    },
+    {
+      "round": "2f",
+      "rate": 120,
+      "archived": 15379,
+      "reconstructed": 15378.42,
+      "delta": -0.58
+    },
+    {
+      "round": "2r",
+      "rate": 7,
+      "archived": 35733,
+      "reconstructed": 35732.674,
+      "delta": -0.326
+    },
+    {
+      "round": "2r",
+      "rate": 30,
+      "archived": 16242,
+      "reconstructed": 16242.017,
+      "delta": 0.017
+    },
+    {
+      "round": "2r",
+      "rate": 60,
+      "archived": 14610,
+      "reconstructed": 14610.25,
+      "delta": 0.25
+    },
+    {
+      "round": "2r",
+      "rate": 120,
+      "archived": 14180,
+      "reconstructed": 14179.42,
+      "delta": -0.58
+    },
+    {
+      "round": "3f",
+      "rate": 7,
+      "archived": 36690,
+      "reconstructed": 36689.934,
+      "delta": -0.066
+    },
+    {
+      "round": "3f",
+      "rate": 30,
+      "archived": 17966,
+      "reconstructed": 17965.961,
+      "delta": -0.039
+    },
+    {
+      "round": "3f",
+      "rate": 60,
+      "archived": 16585,
+      "reconstructed": 16584.831,
+      "delta": -0.169
+    },
+    {
+      "round": "3f",
+      "rate": 120,
+      "archived": 16363,
+      "reconstructed": 16362.42,
+      "delta": -0.58
+    },
+    {
+      "round": "3r",
+      "rate": 7,
+      "archived": 36299,
+      "reconstructed": 36298.91,
+      "delta": -0.09
+    },
+    {
+      "round": "3r",
+      "rate": 30,
+      "archived": 17262,
+      "reconstructed": 17261.761,
+      "delta": -0.239
+    },
+    {
+      "round": "3r",
+      "rate": 60,
+      "archived": 15866,
+      "reconstructed": 15865.693,
+      "delta": -0.307
+    },
+    {
+      "round": "3r",
+      "rate": 120,
+      "archived": 15633,
+      "reconstructed": 15632.42,
+      "delta": -0.58
+    }
+  ]
+}

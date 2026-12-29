@@ -71,8 +71,12 @@ No inference of live service throughput or CI qualification.
 and [link.json](2026-12-29-release-path/link.json), the common finalise_link_bytes
 of all six after jobs in bench-results at f971eace, runs/quick/4b0ce7d173058587b3a41c2dd34551ae13ee011c.json.
 That is a separate master campaign. Use its identical byte inputs only.
-The 24 reconstructed baseline walls agree with the archived model within two
-seconds (rounded inputs). Run with Python to reproduce [grid.csv](2026-12-29-release-path/grid.csv).
+The [24 reconstructed baseline walls](2026-12-29-release-path/reconstruction.json)
+agree with the archived model to within 0.58 seconds (rounded inputs).
+The [input check](../../bench/full/pathlab/evidence.py) reads the local
+[benchmark object](https://github.com/lmmx/wikidata-pq/blob/f971eace9367b8917690d111225435b4c65ddea3/runs/quick/4b0ce7d173058587b3a41c2dd34551ae13ee011c.json)
+and requires parity and the identical byte vector in every job.
+Run model.py with Python to reproduce [grid.csv](2026-12-29-release-path/grid.csv).
 
 Model seconds, means across jobs. Positions 0 and 5 mean claims first and last.
 The gate is the other set's outstanding GB. The writer's own bound stays 64 GB.

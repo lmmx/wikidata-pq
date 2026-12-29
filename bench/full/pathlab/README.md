@@ -275,3 +275,9 @@ pairs (h1–h3) at actual sample sizes, one original-order diagnostic,
 and three individual fine replays (f1). Both private arms move the same
 publication bytes. The end-of-run work tree count is sampled after the
 timed stages and includes the local stand-in.
+
+The optional `python "$lab/evidence.py"` verifies all six byte vectors
+against the original benchmark object if the local clone already has
+bench-results at f971eace. It disables git lazy fetching. The checked-in
+reconstruction includes SHA-256 of the two distinct source records.
+The standard archive tests need only the files in this checkout.

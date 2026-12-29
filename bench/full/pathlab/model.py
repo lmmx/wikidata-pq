@@ -71,7 +71,7 @@ def schedule(r, rate, store="remote", main=0, scholar=0, gate=32, reuse=0, trace
                     t = min(c for _, c, _ in live)
                 if store == "remote" or (store == "spill" and key == ("scholar", "claims")):
                     t += GROUP[key] / 75e6
-                elif read_mbps:
+                if read_mbps and store != "remote":
                     t += GROUP[key] / (read_mbps * 1e6)
                 share = r["finalise_claims_share"]
                 t += r["finalise_eta"] * GROUP[key] * (

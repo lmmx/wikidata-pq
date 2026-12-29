@@ -102,6 +102,11 @@ if __name__ == "__main__":
         raise SystemExit("checks require normal Python mode")
     out, arm, rate, dest = sys.argv[1:]
     record = collect(Path(out), arm, int(rate))
-    with gzip.open(dest, "xt") as f:
+    dest = Path(dest)
+    if dest.exists():
+        raise FileExistsError(dest)
+    tmp = dest.with_suffix(".part")
+    with gzip.open(tmp, "wt") as f:
         json.dump(record, f, separators=(",", ":"))
+    tmp.replace(dest)
     print(json.dumps(record["summary"]))

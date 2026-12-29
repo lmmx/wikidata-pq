@@ -1,0 +1,123 @@
+{
+  "published_digest": "84bed6c7e81d1a7ffbc5f0eef5bf8706c919c56fe73bb4eb4dac433e3ba17c97",
+  "per_repo": {
+    "wikidata-aliases": {
+      "group_files": 500,
+      "group_bytes": 646437,
+      "published_files": 276,
+      "published_bytes": 408483,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-claims": {
+      "group_files": 2,
+      "group_bytes": 30901978,
+      "published_files": 1,
+      "published_bytes": 30810824,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-descriptions": {
+      "group_files": 539,
+      "group_bytes": 3079555,
+      "published_files": 302,
+      "published_bytes": 2425544,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-entities": {
+      "group_files": 2,
+      "group_bytes": 629802,
+      "published_files": 1,
+      "published_bytes": 626798,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-labels": {
+      "group_files": 667,
+      "group_bytes": 2027603,
+      "published_files": 349,
+      "published_bytes": 1643979,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-links": {
+      "group_files": 240,
+      "group_bytes": 379577,
+      "published_files": 160,
+      "published_bytes": 312573,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-scholar-aliases": {
+      "group_files": 13,
+      "group_bytes": 23557,
+      "published_files": 7,
+      "published_bytes": 19592,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-scholar-claims": {
+      "group_files": 4,
+      "group_bytes": 53810355,
+      "published_files": 1,
+      "published_bytes": 53880994,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-scholar-descriptions": {
+      "group_files": 292,
+      "group_bytes": 8231380,
+      "published_files": 75,
+      "published_bytes": 6708855,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-scholar-entities": {
+      "group_files": 4,
+      "group_bytes": 597861,
+      "published_files": 1,
+      "published_bytes": 571734,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-scholar-labels": {
+      "group_files": 99,
+      "group_bytes": 3741463,
+      "published_files": 43,
+      "published_bytes": 3640061,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-scholar-links": {
+      "group_files": 5,
+      "group_bytes": 6318,
+      "published_files": 2,
+      "published_bytes": 3512,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-claims_labels": {
+      "published_files": 136,
+      "published_bytes": 199121,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    },
+    "wikidata-scholar-claims_labels": {
+      "published_files": 34,
+      "published_bytes": 209812,
+      "file_match_bytes": 0,
+      "chunk_match_bytes": 0
+    }
+  },
+  "total": {
+    "group_files": 2367,
+    "group_bytes": 104075886,
+    "published_files": 1388,
+    "published_bytes": 101461882,
+    "file_match_bytes": 0,
+    "chunk_match_bytes": 0
+  },
+  "elapsed_s": 5.5434526629999255,
+  "cpu_s": 3.400779758
+}

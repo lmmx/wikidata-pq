@@ -158,3 +158,24 @@ separately at 7. All use actual sample byte counts. Reproduce the order
 with [campaign.py](../../bench/full/pathlab/campaign.py). Reject on any mismatch
 of dump SHA, counts, Parquet path/hash digest or whole build-branch digest.
 No scaling of the observed durations to release size.
+
+## Can the sorted artifacts reuse the group's bytes?
+
+[reuse.py](../../bench/full/pathlab/reuse.py) over the first disk arm's preserved
+private and public trees. [Counts](2026-12-29-release-path/reuse.json) from
+2,367 group files against 1,388 final Parquets. Even granting a perfect
+global index and arbitrary rearrangement, **zero final file bytes and zero
+complete compressed column-chunk bytes matched**. The second test uses the
+dictionary offset (otherwise the first data page) and total compressed size
+from the footer, SHA over the actual extent, ignoring surrounding metadata.
+Reject reusing the existing group uploads by file copy or compressed column
+assembly on this evidence. Does not test smaller page fragments or reuse
+across consecutive releases. No credit for a second run on identical input.
+
+Follow-up independent review accepted 0cdb34b for offline qualification,
+confirmed the two pilot digests and found that spill also rehashes downloaded
+scholar claims. The cold-read stress now includes that pass. At 75 MB/s
+extra reads, spill loses about 11 minutes at 60 and 120. Treat it as a
+slow-uplink storage trade-off only. Receipts now appear by atomic rename.
+After a failed case, move the failed output directory aside before restarting
+the campaign with the same arguments. Never mix modes on a work tree.

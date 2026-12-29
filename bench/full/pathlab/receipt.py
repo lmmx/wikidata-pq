@@ -15,6 +15,7 @@ def verify_arm(r, arm, spans):
     observed = {}
     for name in ("main", "scholar"):
         cfg = r["config"][name]
+        assert cfg["FINALISE_CROSS_RUN"] == (store != "lean")
         assert cfg["FINALISE_CROSS_RUN_BYTES"] == gate * 10**9
         assert cfg["KEEP_GROUP_FILES"] == (store == "keep")
         expected = TABLES.copy()
@@ -64,6 +65,11 @@ def collect(out, arm, rate):
         assert not any(c["bytes"] for c in down if c["kind"] == "snapshot")
     if ARMS[arm][0] == "disk":
         assert not any(c["kind"] == "group" for c in up) and len(restored) == 12
+    elif arm == "lean":
+        assert len(restored) == 6
+        assert {c["set"] for c in up if c["kind"] == "group"} == {"scholar"}
+        assert sum(c["bytes"] for c in up if c["kind"] == "group") == sum(
+            c["bytes"] for c in down if c["kind"] == "snapshot")
     elif arm == "spill":
         assert len(restored) == 11
         sent = [c for c in up if c["kind"] == "group"]
@@ -83,6 +89,11 @@ def collect(out, arm, rate):
         private["hash_bytes"] = sum(c["bytes"] for c in hashes)
         private["hash_cpu_s"] = sum(c["cpu"] for c in hashes)
         placed = [c for c in log("placed") if Path(c["path"]).is_relative_to(checkpoint)]
+        if arm == "lean":
+            private["reclaimed"] = rows("hub_reclaimed")
+            assert sum(c["files"] for c in private["reclaimed"]) == len(placed)
+            assert not list(checkpoint.rglob("*.parquet"))
+            placed = []
         for entry in placed:
             st = Path(entry["path"]).stat()
             assert (st.st_ino, st.st_size, st.st_mtime_ns) == (entry["ino"], entry["size"], entry["mtime_ns"])

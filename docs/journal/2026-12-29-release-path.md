@@ -213,3 +213,21 @@ scratch, not disk guarantees. At 7 MB/s, maxima over six jobs in decimal GB
 The spill saving can vanish when claims link. A machine with 300 GB free
 cannot count on these candidates fitting. Keep the default there. The fake
 remote is on the same filesystem, so sample scratch alone cannot price this.
+
+## Trading overlap for a smaller machine
+
+Screen a separate lean arm after qualification. Checkpoint only main.
+Send all 63.23 GB of scholarly groups on the shared link. Restore serial
+finalise runs (including the existing early main run). After that first
+run returns successfully and joins its committers, reclaim the main
+private checkpoints with a per-table sort-done guard. This is after
+verification and before scholar finalise. Re-entry tolerates already
+removed files. Nothing is removed from the fake remote branch.
+
+Model with the same 30 evenly spaced scholarly closes and no cross-run
+overlap. Mean wall 31,508 / 17,822 / 15,758 / 15,171 seconds. Disk scenarios
+at 7 come down to 272–282 GB. The hoped-for reduction at 7 is 83 minutes.
+Reject as a universal default, especially at 30 where disabling overlap
+costs about four minutes overall. A full serialized read of the main
+checkpoints, or bursts rather than uniform closes, could cost more.
+The fault test now exercises refusal before done and idempotent reclamation.

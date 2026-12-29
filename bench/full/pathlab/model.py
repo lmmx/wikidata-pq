@@ -28,7 +28,7 @@ OTHER = sum(GROUP.values()) - CLAIMS
 
 
 def spill_window(ready, remote, rate):
-    """Only the scholarly claims groups travel. 30 evenly spaced closes as in CI."""
+    """Only scholarly groups travel. 30 evenly spaced closes as in CI."""
     finish = 0
     for i in range(1, 31):
         finish = max(finish, ready * i / 30) + remote / (30 * rate * 1e6)
@@ -37,16 +37,20 @@ def spill_window(ready, remote, rate):
 
 def schedule(r, rate, store="remote", main=0, scholar=0, gate=32, reuse=0, trace=None, read_mbps=0):
     """One writer and FIFO link like overlap.finalise_link. Times absolute from dump start."""
-    if store in ("disk", "spill"):
+    if store in ("disk", "spill", "lean"):
         t = free = max(r["release_compute_end_modelled"], r["release_split_end_modelled"])
     else:
         t = r[f"release_finalise_start_link_{rate}_modelled"]
         free = max(t, r[f"release_uploads_end_link_{rate}_modelled"])
     if store == "spill":
         free = spill_window(t, GROUP["scholar", "claims"], rate)
+    if store == "lean":
+        free = spill_window(t, sum(b for (s, _), b in GROUP.items() if s == "scholar"), rate)
     groups_done = free
     done, pending, ends = {}, [], []
     for i, (s, pos) in enumerate([("main", main), ("scholar", scholar), ("main", None)]):
+        if store == "lean" and i:
+            t = max(t, ends[-1])
         if i == 1:
             t = max(t, groups_done)
         if i == 2:
@@ -71,9 +75,10 @@ def schedule(r, rate, store="remote", main=0, scholar=0, gate=32, reuse=0, trace
                         break
                     t = min(c for _, c, _ in live)
                 begin = t
-                if store == "remote" or (store == "spill" and key == ("scholar", "claims")):
+                if (store == "remote" or (store == "lean" and s == "scholar")
+                        or (store == "spill" and key == ("scholar", "claims"))):
                     t += GROUP[key] / 75e6
-                if read_mbps and store != "remote":
+                if read_mbps and store != "remote" and not (store == "lean" and s == "scholar"):
                     t += GROUP[key] / (read_mbps * 1e6)
                 share = r["finalise_claims_share"]
                 t += r["finalise_eta"] * GROUP[key] * (

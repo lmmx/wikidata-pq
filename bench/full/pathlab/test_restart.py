@@ -10,6 +10,34 @@ from case import environment
 
 
 class Restart(unittest.TestCase):
+    def test_reclaim(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+            os.environ, environment("lean", 0) | {"WIKIDATA_RELEASE": "20261221", "WIKIDATA_SCHOLAR": ""}
+        ):
+            import test_sink
+            from pathlab.lean import reclaim_after_finalise
+            from wikidata import compact, config, sort_by_id
+
+            hub = test_sink.Sink(Path(tmp) / "fakehub")
+            repo = config.REPO_TARGET.format(hf_user=config.HF_USER, tbl=config.Table.LABEL)
+            name = "en/chunks-00000-00000.parquet"
+            path = hub.checkpoints._dir(repo, config.HUB_REVISION) / name
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"sample")
+            main = SimpleNamespace(SCHOLAR=False, FINALISE_CROSS_RUN=False, HfApi=lambda: hub)
+            with (patch.object(compact, "kept_files", return_value={name: [6, "sample"]}),
+                  patch.object(sort_by_id, "last_stage", return_value="written") as stage):
+                main.finalise = lambda: None
+                reclaim_after_finalise(main)
+                with self.assertRaisesRegex(RuntimeError, "unverified"):
+                    main.finalise()
+                self.assertTrue(path.exists())
+                stage.return_value = "done"
+                main.finalise()
+                self.assertFalse(path.exists())
+                main.finalise()
+                self.assertEqual(len((hub.logs / "reclaimed.jsonl").read_text().splitlines()), 1)
+
     def test_restart(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(
             os.environ, environment("both", 0) | {"WIKIDATA_RELEASE": "20261221", "WIKIDATA_SCHOLAR": ""}

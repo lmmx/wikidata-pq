@@ -5,7 +5,8 @@ from model import GROUP, PUB, RATES, RUNS, schedule
 from release import RELEASE_DUMP_BYTES
 
 ARMS = {"base": ("remote", 0, 0, 32), "local": ("disk", 0, 0, 32),
-        "both": ("disk", 5, 0, 64), "spill": ("spill", 5, 0, 64)}
+        "both": ("disk", 5, 0, 64), "spill": ("spill", 5, 0, 64),
+        "lean": ("lean", 0, 0, 32)}
 
 
 def disk(trace, arm):
@@ -18,6 +19,8 @@ def disk(trace, arm):
     retained = set(GROUP) if arm != "base" else set()
     if arm == "spill":
         retained.remove(("scholar", "claims"))
+    if arm == "lean":
+        retained = {k for k in GROUP if k[0] == "main"}
     fixed = RELEASE_DUMP_BYTES + sum(GROUP[k] for k in retained)
     peaks = []
     for i, event in enumerate(trace):
@@ -32,8 +35,11 @@ def disk(trace, arm):
                 usage += PUB[key] + GROUP.get(key, PUB[key])
                 if key in retained:
                     shared += GROUP[key]
-            elif key[1] != "claims":
-                usage += PUB[key]
+            else:
+                if key[1] != "claims":
+                    usage += PUB[key]
+                if arm == "lean" and key in retained and (k[0] == "scholar" or k[1] == "claims_labels"):
+                    usage -= GROUP[key]
         peaks.append((usage - shared, usage))
     return [round(max(v) / 1e9, 1) for v in zip(*peaks)]
 
@@ -43,6 +49,8 @@ def evaluate(r, rate, arm):
     wall = schedule(r, rate, *ARMS[arm], trace=trace)
     source = max(r["release_compute_end_modelled"], r["release_split_end_modelled"])
     group = {"base": sum(GROUP.values()), "spill": GROUP["scholar", "claims"]}.get(arm, 0)
+    if arm == "lean":
+        group = sum(v for (s, _), v in GROUP.items() if s == "scholar")
     service = sum(PUB.values()) / (rate * 1e6)
     floor = max(source + service, service + group / (rate * 1e6), source + r["finalise_eta"] + 300)
     assert wall >= floor - 1

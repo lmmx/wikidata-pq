@@ -14,6 +14,7 @@ ARMS = {
     "local": ("disk", "first", 32),
     "order": ("remote", "asymmetric", 64),
     "both": ("disk", "asymmetric", 64),
+    "lean": ("lean", "first", 32),
     "spill": ("spill", "asymmetric", 64),
     "last": ("disk", "last", 64),
 }
@@ -25,6 +26,7 @@ def environment(arm, rate):
            if not k.startswith(("WIKIDATA_", "PATHLAB_", "BENCH_FULL_", "HF_"))}
     env.update(PATHLAB_RATE=str(rate), PATHLAB_STORE=store, PATHLAB_ORDER=order,
                PYTHONPATH=str(FULL), POLARS_MAX_THREADS="4", RAYON_NUM_THREADS="4",
+               WIKIDATA_FINALISE_CROSS_RUN=str(int(store != "lean")),
                WIKIDATA_FINALISE_WORKERS="3", WIKIDATA_FINALISE_MEMORY_GB="9",
                WIKIDATA_GROUP_SOURCE_GB=".016", WIKIDATA_KEEP_GROUP_FILES=str(int(store == "keep")),
                WIKIDATA_FINALISE_CLAIMS_LAST=str(int(order == "last")),

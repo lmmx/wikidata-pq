@@ -48,9 +48,11 @@ class Sink(LocalHub):
         super().__init__(root)
         self.up = float(os.environ["PATHLAB_RATE"])
         self.store = os.environ["PATHLAB_STORE"]
-        self.checkpoints = Checkpoints(self.logs / "groups") if self.store in ("disk", "spill") else None
+        self.checkpoints = Checkpoints(self.logs / "groups") if self.store in ("disk", "spill", "lean") else None
 
     def private(self, repo_id):
+        if self.store == "lean":
+            return _set(repo_id) == "main"
         spill = self.store == "spill" and (_set(repo_id), _table(repo_id)) == ("scholar", "claims")
         return self.checkpoints is not None and not spill
 
@@ -113,7 +115,11 @@ def configure(main):
     """Use the production switches per set and recheck restored bytes on restart."""
     if os.environ.get("PATHLAB_ORDER") == "asymmetric":
         main.FINALISE_CLAIMS_LAST = not main.SCHOLAR
-    if os.environ["PATHLAB_STORE"] in ("disk", "spill"):
+    lean = os.environ["PATHLAB_STORE"] == "lean" and not main.SCHOLAR
+    if lean:
+        from pathlab.lean import reclaim_after_finalise
+        reclaim_after_finalise(main)
+    if lean or os.environ["PATHLAB_STORE"] in ("disk", "spill"):
         from wikidata import compact
         from wikidata.config import STATE_DIR, Table
 

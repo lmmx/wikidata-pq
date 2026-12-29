@@ -1,0 +1,142 @@
+{
+  "group": {
+    "main": {
+      "descriptions": 4500617,
+      "claims": 45780669,
+      "aliases": 2527910,
+      "links": 6153454,
+      "entities": 270958,
+      "labels": 7566774
+    },
+    "scholar": {
+      "entities": 278014,
+      "aliases": 41207,
+      "descriptions": 4710404,
+      "labels": 1764998,
+      "links": 10578,
+      "claims": 25451436
+    }
+  },
+  "published": {
+    "main": {
+      "claims_labels": 3018413,
+      "descriptions": 4377505,
+      "claims": 45814771,
+      "aliases": 2683700,
+      "links": 6458059,
+      "entities": 287194,
+      "labels": 7563903
+    },
+    "scholar": {
+      "entities": 269683,
+      "claims_labels": 887107,
+      "aliases": 35335,
+      "descriptions": 3846745,
+      "labels": 1787015,
+      "links": 13266,
+      "claims": 25493961
+    }
+  },
+  "sample": {
+    "main": 51213436,
+    "scholar": 25252181
+  },
+  "kept": false,
+  "pending": 64000000000,
+  "early": true,
+  "cross_run": 32000000000,
+  "shape": {
+    "tables_at_once": 7,
+    "committers": 2,
+    "max_adds": 250,
+    "max_ops": 2000
+  },
+  "counts": {
+    "groups": {
+      "main": 2,
+      "scholar": 3
+    },
+    "group_files": {
+      "main": {
+        "descriptions": 704,
+        "claims": 2,
+        "aliases": 695,
+        "links": 913,
+        "entities": 2,
+        "labels": 854
+      },
+      "scholar": {
+        "entities": 3,
+        "aliases": 23,
+        "descriptions": 215,
+        "labels": 112,
+        "links": 9,
+        "claims": 3
+      }
+    },
+    "push_weights": {
+      "main": [
+        15.0,
+        21.913096570672636
+      ],
+      "scholar": [
+        10.0,
+        14.608731047115091
+      ]
+    },
+    "commits": {
+      "main": {
+        "claims": 1,
+        "labels": 3,
+        "descriptions": 2,
+        "aliases": 2,
+        "entities": 1,
+        "links": 4,
+        "claims_labels": 3
+      },
+      "scholar": {
+        "claims": 1,
+        "labels": 1,
+        "aliases": 1,
+        "descriptions": 1,
+        "links": 1,
+        "entities": 1,
+        "claims_labels": 2
+      }
+    },
+    "published_files": {
+      "main": {
+        "claims_labels": 518,
+        "descriptions": 442,
+        "claims": 1,
+        "aliases": 489,
+        "links": 827,
+        "entities": 1,
+        "labels": 564
+      },
+      "scholar": {
+        "entities": 1,
+        "claims_labels": 430,
+        "aliases": 12,
+        "descriptions": 77,
+        "labels": 77,
+        "links": 8,
+        "claims": 1
+      }
+    },
+    "finalise_weights": {
+      "main": [
+        2.75,
+        1.2185080928923293
+      ],
+      "scholar": [
+        2.75,
+        1.2185080928923293
+      ]
+    }
+  },
+  "overheads": {
+    "c0": 5.0,
+    "q": 0.2
+  }
+}

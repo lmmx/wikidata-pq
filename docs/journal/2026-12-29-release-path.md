@@ -34,3 +34,36 @@ MB/s upload, 75 MB/s return and compare unpaced. Keep the model separate.
 Screen first, then repeat paired runs in alternating order. Aim for at least
 15 minutes modelled at 7 MB/s and check fast-link reversals, CPU and space.
 No inference of live service throughput or CI qualification.
+
+## Replaying the release
+
+[model.py](../../bench/full/pathlab/model.py) consumes #268's six after rows
+and [link.json](2026-12-29-release-path/link.json), the common finalise_link_bytes
+of all six after jobs in bench-results at f971eace, runs/quick/4b0ce7d173058587b3a41c2dd34551ae13ee011c.json.
+That is a separate master campaign. Use its identical byte inputs only.
+The 24 reconstructed baseline walls agree with the archived model within two
+seconds (rounded inputs). Run with Python to reproduce [grid.csv](2026-12-29-release-path/grid.csv).
+
+Model seconds, means across jobs. Positions 0 and 5 mean claims first and last.
+The gate is the other set's outstanding GB. The writer's own bound stays 64 GB.
+
+| Group store | Main / scholar | Gate | 7 | 30 | 60 | 120 MB/s |
+|---|---|---:|---:|---:|---:|---:|
+| Remote | 0 / 0 | 32 | 36477 | 17582 | 16151 | 15887 |
+| Remote | 0 / 0 | 64 | 35322 | 17114 | 16148 | 15887 |
+| Remote plus local | 0 / 0 | 32 | 35854 | 16384 | 14769 | 14288 |
+| Disk only | 0 / 0 | 32 | 28037 | 16384 | 14769 | 14288 |
+| Disk only | 5 / 0 | 32 | 28722 | 17037 | 15405 | 14654 |
+| Disk only | 5 / 5 | 64 | 25718 | 15999 | 15122 | 14683 |
+| Disk only | 5 / 0 | 64 | 25568 | 15671 | 14706 | 14288 |
+
+The 216 schedules share the CI assumptions. Group uploads total 121.5 GB,
+published 124.7 GB, scaled separately by set from 44.7 and 49.5 GB of sources.
+Return at 75 MB/s. Split and pipeline CPU unchanged, no disk penalty yet.
+At 7 MB/s the baseline main writer starts at 12272 s with the link busy to
+17481 s. Removing the group trip starts it at 7137 s but leaves the link idle
+during claims. Put smaller main tables first and the scholar claims first
+to start sending sooner without delaying the dependent builds. At 32 GB the
+main claims commit instead stalls the scholar writer. Reject changing order
+alone. Gate expansion costs disk, and the FIFO model approximates two
+committers, their in-order completion, refs and synchronous waits.

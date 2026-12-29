@@ -220,3 +220,11 @@ Preserve all field names and numbers. The following copy is for new reports. Lea
 | Linked files changed | “Last placements with changed inode, size or modification time among destinations still present.” |
 | Streaming | “Input file growth, MB/s over ten sampling intervals. First split-manifest entry observed. Latest manifest counts sampled by download end.” |
 | `compare` final sentence | “Stream minus local elapsed {extra} s. With {download} s spent on the download stage, 1 − difference / download = {fraction}. This can fall outside 0–100%. It doesn’t isolate time waiting for bytes.” |
+
+### bench/dumpslice.py, opening and orjson_path
+
+> Turn stored rows back into JSON lines for the split benchmark. Supply rows in file order. The bz2 and gz variants use the dump’s framing, escapes and number conventions. The orjson variant shares the rebuilt objects. It uses orjson’s spelling for comparison. Since bench 18, both put a snak’s datavalue before its datatype. An old estimate labelled 10 describes how to scale this timing. For the original input bytes use the corresponding revision.
+>
+> Split parity checks the reconstructed sample. For byte fidelity against an original line see `bench/test_dumpslice.py`. The input is a benchmark corpus. The float formatter assumes a literal string consisting of NUL, F, a numeric token and NUL never occurs in the data.
+
+> `orjson_path(dst)` returns the sibling bz2 path for the split in orjson’s spelling, timed separately. The object order follows the current builder.

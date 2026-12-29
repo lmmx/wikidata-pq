@@ -1,0 +1,8 @@
+Q52734216 before and after: same decoded object, only after reproduces the exact line
+c0 shard 0 {'rows': 10000, 'different': 10000, 'both': 1493774, 'main_precision': 79, 'main_latitude': 103, 'main_longitude': 103}
+r50 shard 3 {'rows': 7000, 'different': 6907, 'both': 103561, 'main_precision': 1}
+s30 shard 2 {'rows': 7301, 'different': 7301, 'both': 902667}
+s90 shard 7 {'rows': 8919, 'different': 8919, 'both': 1069626}
+whole quick input {'rows': 33220, 'different': 33127, 'both': 3569628, 'main_precision': 80, 'main_latitude': 103, 'main_longitude': 103}
+constructed NUL F123 NUL label after re-escaping {'v': 123}
+same counterexample through the actual row and slice builder

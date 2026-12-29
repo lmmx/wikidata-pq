@@ -79,6 +79,8 @@ def collect(out, arm, rate):
         assert not restored and any(c["kind"] == "group" for c in up)
     checkpoint = hub / ".bench/groups"
     private = {}
+    if restored:
+        assert checkpoint.is_dir()
     if checkpoint.exists():
         def log(kind):
             return [json.loads(line) for line in (checkpoint / ".bench" / (kind + ".jsonl")).read_text().splitlines()]
@@ -92,6 +94,11 @@ def collect(out, arm, rate):
         if arm == "lean":
             private["reclaimed"] = rows("hub_reclaimed")
             assert sum(c["files"] for c in private["reclaimed"]) == len(placed)
+            assert {c["repo"]: c["files"] for c in private["reclaimed"]} == {
+                c["repo"]: c["files"] for c in restored if c["files"]}
+            first_scholar = min(s["t0"] for s in rows("spans")
+                                if s["set"] == "scholar" and s["fn"] == "compact_table")
+            assert max(c["t"] for c in private["reclaimed"]) < first_scholar
             assert not list(checkpoint.rglob("*.parquet"))
             placed = []
         for entry in placed:

@@ -32,7 +32,17 @@ class Restart(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "unverified"):
                     main.finalise()
                 self.assertTrue(path.exists())
+                stage.side_effect = lambda state, t: "written" if t == config.Table.ENTITIES else "done"
+                with self.assertRaisesRegex(RuntimeError, "unverified"):
+                    main.finalise()
+                self.assertTrue(path.exists())
+                stage.side_effect = None
                 stage.return_value = "done"
+                path.parent.with_name("linked").symlink_to(path.parent, target_is_directory=True)
+                with self.assertRaisesRegex(RuntimeError, "outside"):
+                    main.finalise()
+                self.assertTrue(path.exists())
+                path.parent.with_name("linked").unlink()
                 main.finalise()
                 self.assertFalse(path.exists())
                 main.finalise()

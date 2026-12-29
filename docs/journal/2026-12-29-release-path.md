@@ -231,3 +231,10 @@ Reject as a universal default, especially at 30 where disabling overlap
 costs about four minutes overall. A full serialized read of the main
 checkpoints, or bursts rather than uniform closes, could cost more.
 The fault test now exercises refusal before done and idempotent reclamation.
+
+The lean review accepted the candidate for offline tests, with two
+follow-ups. Reclamation now preflights every table and path before the first
+unlink, refuses directory aliases and has tests for late-table refusal and
+symlinked parents. Receipts require the checkpoint tree and per-repo
+reclamation counts with timestamps before scholar's first compaction.
+[Reproduction](../../bench/full/pathlab/README.md) covers all arms.

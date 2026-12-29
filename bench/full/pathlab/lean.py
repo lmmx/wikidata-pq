@@ -1,4 +1,5 @@
 """For limited disk, retire the main set's checkpoints before starting scholar finalise."""
+import time
 from functools import wraps
 
 from pathlab.sink import Sink
@@ -18,6 +19,7 @@ def reclaim_after_finalise(main):
         api = main.HfApi()
         if not isinstance(api, Sink) or api.store != "lean" or main.FINALISE_CROSS_RUN or main.SCHOLAR:
             raise RuntimeError("reclamation requires the serial offline main run")
+        retire = {}
         for table in Table:
             if table == Table.CLAIMS_LABELS:
                 continue
@@ -29,15 +31,20 @@ def reclaim_after_finalise(main):
             if expected is None:
                 raise RuntimeError("no verified inventory")
             # Enumerate the private tree, never take deletion paths from the ledger.
+            if folder.resolve() != folder.absolute():
+                raise RuntimeError("unexpected checkpoint directory link")
             files = list(folder.glob("*/chunks-*.parquet"))
             for p in files:
-                if not p.resolve().is_relative_to(api.checkpoints.root.resolve()):
+                if p.resolve() != p.absolute() or not p.resolve().is_relative_to(folder.resolve()):
                     raise RuntimeError("checkpoint outside the private tree")
                 if str(p.relative_to(folder)) not in expected:
                     raise RuntimeError(f"{p}: unknown checkpoint")
+            retire[repo] = files
+        for repo, files in retire.items():
+            for p in files:
                 p.unlink()
             if files:
-                api._log("reclaimed", dict(repo=repo, files=len(files)))
+                api._log("reclaimed", dict(repo=repo, files=len(files), t=time.time()))
         return result
 
     main.finalise = finalise

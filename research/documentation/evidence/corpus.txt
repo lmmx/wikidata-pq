@@ -1,0 +1,20 @@
+inputs e8c97e1d2b5f66c296e1b880deb66d31b4aeb006 SHA256SUMS ae83fc382e62853fb9f09bbef18cac6016d4dfd5988b3da389ed54f22d24ca57
+file, bytes, rows, statements, P31 hits, P31-classified scholarly, Q42 stats separately
+Q42 source statements 354 after en/mul text rule 354 alias language counts {'ar': 5, 'az': 1, 'be-tarask': 2, 'bho': 2, 'bn': 1, 'el': 1, 'eo': 2, 'he': 2, 'hy': 1, 'ja': 1, 'ko': 2, 'la': 2, 'ml': 2, 'mrj': 1, 'nqo': 2, 'pa': 2, 'ru': 3, 'tok': 2, 'uk': 2, 'ur': 1, 'vep': 1, 'zh': 1, 'zh-tw': 1, 'mul': 3, 'lt': 1}
+Q42 P31 P106 P569 P27 P2048 P1477 [('P31', 1), ('P106', 8), ('P569', 1), ('P27', 1), ('P2048', 1), ('P1477', 1)]
+c0.parquet 48805288 10000 619789 9757 0
+r10.parquet 4547753 6541 98454 5889 0
+r30.parquet 1403301 2699 23738 2685 0
+r50.parquet 2408148 7000 45546 6833 0
+r70.parquet 1468474 3764 35917 3749 0
+r90.parquet 400849 1081 6511 1074 0
+s10.parquet 3393579 3459 69458 3459 3459
+s30.parquet 10592554 7301 211105 7301 7301
+s50.parquet 2229155 3000 42569 3000 3000
+s70.parquet 6159272 6236 110270 6236 6236
+s90.parquet 14659627 8919 298672 8919 8919
+quick {'rows': 33220, 'claims': 1175112, 'p31': 32810, 'labels': 618660, 'aliases': 175831, 'descriptions': 1349626, 'sitelinks': 421957, 'nonvalue': 463, 'bytes': 76465617, 'scholar': 16220} main [10000, 7000] scholar [3000, 10000, 3220] cycles 1 pipeline parts 5 nominal group 5
+Statements/entity 35.37 c0 61.98
+full {'rows': 60000, 'claims': 1562029, 'p31': 58902, 'labels': 708524, 'aliases': 185421, 'descriptions': 1863727, 'sitelinks': 424962, 'nonvalue': 523, 'bytes': 96068000, 'scholar': 28915} main [10000, 10000, 10000, 1085] scholar [8915, 10000, 10000] cycles 6 pipeline parts 42 nominal group 14
+Pool model, four workers, per 8 {'main': 1524, 'scholar': 1360} total 2884
+Pool model, four workers, per 32 {'main': 384, 'scholar': 340} total 724

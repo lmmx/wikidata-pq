@@ -1,0 +1,14 @@
+Reorder staging only: ['labels/en'] pass True
+Change metadata on second final file: pass. Polars reads both, schema hash comes from first.
+Changed schema metadata on first final file, reordered final rows and changed language rejected. file_size change accepted.
+src/wikidata/dump.py PR extra sections ['split_gz', 'misfit', 'evolve']
+src/wikidata/main.py PR extra sections ['overlap']
+src/wikidata/compact.py PR extra sections []
+bench/dumpslice.py PR extra sections ['split_gz', 'misfit']
+src/wikidata/config.py PR extra sections ['split_gz', 'overlap']
+reshape/src/claims_arrow.rs PR extra sections ['split_gz', 'misfit', 'evolve']
+bench/combine.py PR extra sections []
+PR forced via label and separate body line. Lock entry differing in checksum alone activates misfit and evolve.
+Ratios 2 and 0.5. Comment geometric 1.0, dashboard arithmetic 1.25. A missing reverse gives no paired point.
+Last successful PR-tier step at +480 s. One failed step removes this latency.
+Unrun gz supplementary check absent. Split parity false fails status.

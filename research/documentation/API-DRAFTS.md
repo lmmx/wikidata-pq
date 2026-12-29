@@ -153,3 +153,23 @@ These replacements qualify the opening help, including the relevant inline comme
 | space/data.js, opening and hubBuffer | The first request asks for the last MiB. The reader can reuse the returned URL and cached byte ranges. On a refused response it tries once more at the original URL. A supplied expiry comes from the URL. Otherwise allow 30 minutes before the one-minute margin. Read all of features and classes and use statistics for lookups on the other tables. |
 | space/data.js, members, search and items | A failed member read also returns an empty list. Name matches are ranked within the row groups visited. A later group can contain another exact match. On id lookup read overlapping groups and then filter on id. |
 | space/data.js, neighbours | Find Q ids in the lists of the heaviest eligible features. Sum products of the seed’s weights and the stored normalised weights, then divide by the seed’s full norm. The helper defaults to twelve features and thirty results. The page supplies its own limits. The shared-feature bit mask has 32 bits. |
+
+## Text generated for the benchmark
+
+### bench/record.py, module and HEAD
+
+Module opening, before “Usage”.
+
+> Append a summary to records.jsonl and write the supplied results to runs/<tier>/<after-sha>.json. A repeat replaces that JSON file at this revision. Rebuild RECORDS.md from the summaries. Keep the historical store commit to recover the corresponding inputs. From bench 17.15.0 include job times when setup was reported.
+
+Opening of the generated view, in place of the paragraph under Records.
+
+> One row per recorded comparison. Look up its base, head, run and harness version together. Eligible pushes to master use the quick workload. Manual runs with the full workload and full checks can also appear. The table headings give configured chunks and group settings. The split can change both counts.
+>
+> Speed is the mean of the rounds’ speeds for `wall`, processing through the group close. The `±` gives their sample standard deviation. Since 17.1.0 each round’s speed is the geometric mean of before / after times measured within each job. Dividing the two columns of mean times needn’t reproduce it. The current workflow summary includes finalisation in its headline when available. [Worked comparison and earlier scoring rules](https://github.com/lmmx/wikidata-pq/blob/master/bench/RECORDS.md).
+
+### .github/workflows/bench.yml, dispatch input descriptions
+
+* `before` — “Baseline commit. Defaults to the candidate’s first parent. Use a revision compatible with this harness.”
+* `tier` — “Workload. Quick takes four source files (five parts), full takes eleven and cycles the seven parts six times.”
+* `suite` — “Checks. Full runs all sections inline. PR reports the core and native decoder first, then any extras selected by the changes.”

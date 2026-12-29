@@ -1,0 +1,26 @@
+6090f4f 2026-10-23 full 1.543734334650629 0.007109312348473083 -35.22201472403504 URL https://github.com/lmmx/wikidata-pq/actions/runs/40042033399
+wall 103.34667 66.95667 ratio of means 1.54349 change -35.212 % mean paired after/before 0.6477889974699195 inverse 1.5437125420556956 as score (1.543734334650629, 0.007109312348473083)
+close_cpu 15.70000 14.13333 ratio of means 1.11085 change -9.979 % mean paired after/before 0.8945154136643497 inverse 1.1179237212956863 as score (1.1201766431496605, 0.06056264447325611)
+partition_cpu 176.63333 34.76667 ratio of means 5.08054 change -80.317 % mean paired after/before 0.19757458066823683 inverse 5.061379842577924 as score (5.062294991150027, 0.08374613462028445)
+peak_sum_rss_mb 12589.66667 7034.33333 ratio of means 1.78975 change -44.126 % mean paired after/before 0.5587767981506332 inverse 1.7896233403206254 as score (1.7897002783474794, 0.014366819681740778)
+c69dcac 2026-10-24 full 1.8686218966105936 0.10509137086864132 -46.4846258189603 URL https://github.com/lmmx/wikidata-pq/actions/runs/40042031069
+wall 205.90333 109.28000 ratio of means 1.88418 change -46.927 % mean paired after/before 0.5362627664707226 inverse 1.8647574706356111 as score (1.8686218966105936, 0.10509137086864132)
+close_cpu 373.06667 14.60000 ratio of means 25.55251 change -96.086 % mean paired after/before 0.0421661811743251 inverse 23.715688073951025 as score (25.302162022703822, 8.243813052920927)
+partition_cpu 194.46667 192.13333 ratio of means 1.01214 change -1.200 % mean paired after/before 0.9876608570272182 inverse 1.0124932995825324 as score (1.0125383245352453, 0.008286545051817742)
+peak_sum_rss_mb 12924.33333 12618.33333 ratio of means 1.02425 change -2.368 % mean paired after/before 0.978692088854917 inverse 1.0217718232197153 as score (1.024863409837928, 0.07026877193421954)
+4b0ce7d 2026-12-29 quick 1.1691076367035056 0.01978519872968214 -14.464676424519208 URL https://github.com/lmmx/wikidata-pq/actions/runs/52493037719
+wall 2.56667 2.19167 ratio of means 1.17110 change -14.610 % mean paired after/before 0.855515926414136 inverse 1.1688853113365916 as score (1.1691076367035056, 0.01978519872968214)
+total_wall 35.23000 16.44833 ratio of means 2.14186 change -53.312 % mean paired after/before 0.4663080493727348 inverse 2.1445051213359356 as score (2.1447147659397583, 0.026060285019611377)
+measured_wall 39.31667 20.60333 ratio of means 1.90827 change -47.596 % mean paired after/before 0.5234853329731938 inverse 1.910273195851329 as score (1.9104020016171301, 0.01926503479466418)
+close_cpu 1.81667 1.40000 ratio of means 1.29762 change -22.936 % mean paired after/before 0.7698412391795045 inverse 1.2989691239011802 as score (1.3017707129317528, 0.07279344755899729)
+partition_cpu 0.23333 0.21667 ratio of means 1.07692 change -7.143 % mean paired after/before 0.9388321936425754 inverse 1.0651530771650466 as score (1.0749149571305296, 0.1297565119969217)
+peak_sum_rss_mb 1105.66667 1080.66667 ratio of means 1.02313 change -2.261 % mean paired after/before 0.9794000253837364 inverse 1.0210332592223412 as score (1.0220513242030544, 0.03931117864942624)
+Pinned f971eace9367b8917690d111225435b4c65ddea3 manifest ae83fc382e62853fb9f09bbef18cac6016d4dfd5988b3da389ed54f22d24ca57
+Verified all rows against 783 raw jobs. {'quick': 132, 'full': 4} {'arms': 35, 'arithmetic': 53, 'geometric': 48}
+Summary speeds differ from ratio of means to 4 decimal places 125
+Rows with at least one pair on different CPU models 123
+Before differs from first parent 1 durations checked 32
+Job-level flags (true, remaining absent or null) {'parity_ok': 783, 'gz_split_parity_ok': 534, 'misfit_parity_ok': 270, 'evolve_parity_ok': 234, 'bz2native_parity_ok': 210}
+Actual (tier, parts, group) frequencies by arm {('quick', 4, 4): 678, ('full', 66, 22): 36, ('quick', 5, 4): 240, ('quick', 5, 5): 612}
+CPU counts by job {'AMD EPYC 7763 64-Core Processor': 363, 'AMD EPYC 9V45 96-Core Processor': 138, 'AMD EPYC 9V74 80-Core Processor': 160, 'Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz': 33, 'INTEL(R) XEON(R) PLATINUM 8573C': 53, 'Intel(R) Xeon(R) 6973P-C': 24, 'Intel(R) Xeon(R) 6975P-C': 12}
+Rebuilt RECORDS.md byte-for-byte in a temporary copy.

@@ -1,0 +1,118 @@
+{
+  "events": [
+    {
+      "cmd": "split-dump",
+      "scholar": false,
+      "rc": 0
+    },
+    {
+      "cmd": "process-wikidata",
+      "scholar": false,
+      "rc": 91,
+      "persisted": {
+        "first": 0,
+        "last": 3,
+        "stage": "pushed"
+      }
+    },
+    {
+      "cmd": "process-wikidata",
+      "scholar": false,
+      "rc": 0
+    },
+    {
+      "cmd": "process-wikidata",
+      "scholar": true,
+      "rc": 0
+    },
+    {
+      "cmd": "finalise-wikidata",
+      "scholar": false,
+      "rc": 91,
+      "persisted": {
+        "table": "labels",
+        "stage": "downloaded"
+      }
+    },
+    {
+      "cmd": "finalise-release-runs",
+      "scholar": false,
+      "rc": 0
+    },
+    {
+      "cmd": "finalise-release-runs",
+      "scholar": false,
+      "rc": 0
+    }
+  ],
+  "post": {
+    "placed_files": 1388,
+    "placed_copies": 0,
+    "placed_checked": 1388,
+    "placed_changed": 0,
+    "published": {
+      "main": {
+        "aliases": {
+          "files": 276,
+          "bytes": 408483
+        },
+        "claims": {
+          "files": 1,
+          "bytes": 30810824
+        },
+        "claims_labels": {
+          "files": 136,
+          "bytes": 199121
+        },
+        "descriptions": {
+          "files": 302,
+          "bytes": 2425544
+        },
+        "entities": {
+          "files": 1,
+          "bytes": 626798
+        },
+        "labels": {
+          "files": 349,
+          "bytes": 1643979
+        },
+        "links": {
+          "files": 160,
+          "bytes": 312573
+        }
+      },
+      "scholar": {
+        "aliases": {
+          "files": 7,
+          "bytes": 19592
+        },
+        "claims": {
+          "files": 1,
+          "bytes": 53880994
+        },
+        "claims_labels": {
+          "files": 34,
+          "bytes": 209812
+        },
+        "descriptions": {
+          "files": 75,
+          "bytes": 6708855
+        },
+        "entities": {
+          "files": 1,
+          "bytes": 571734
+        },
+        "labels": {
+          "files": 43,
+          "bytes": 3640061
+        },
+        "links": {
+          "files": 2,
+          "bytes": 3512
+        }
+      }
+    },
+    "published_digest": "84bed6c7e81d1a7ffbc5f0eef5bf8706c919c56fe73bb4eb4dac433e3ba17c97"
+  },
+  "all_files": "eb4d46d0290a7f0d39b8fd64a93b1d0db34a4e1f4475606e5bbbf750af3d70ff"
+}

@@ -485,3 +485,12 @@ and paired estimates using distinct test ratios for each rate. It also
 identified the need for an explicit calibration guard. Reject a paced or
 already profiled fine reference, missing set parts, incorrect entity
 counts or any publication difference from the clean stock receipt.
+
+## Process recovery result
+
+[Real-data checkpoint recovery](2026-12-29-release-path/recovery.json)
+passed. The first main group (0–3) resumed from pushed. Main labels
+resumed from downloaded. The full three-run command then succeeded
+twice, with both done markers, no changed placements and both stock
+digests. The killed processes returned 91 at the two intended ledger
+rows. The measurements above never include these artificial exits.

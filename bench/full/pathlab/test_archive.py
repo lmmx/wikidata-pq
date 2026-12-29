@@ -23,6 +23,19 @@ class Archive(unittest.TestCase):
                     stock["post"]["published_digest"], stock["all_files"])
         self.assertEqual(observed, identity(read(DATA / "raw/p1-base-7.json.gz")))
 
+    def test_recovery(self):
+        r = json.loads((DATA / "recovery.json").read_text())
+        events = r["events"]
+        self.assertEqual([e["rc"] for e in events], [0, 91, 0, 0, 91, 0, 0])
+        self.assertEqual(events[1]["persisted"], {"first": 0, "last": 3, "stage": "pushed"})
+        self.assertEqual(events[4]["persisted"], {"table": "labels", "stage": "downloaded"})
+        self.assertEqual([e["cmd"] for e in events[-2:]], ["finalise-release-runs"] * 2)
+        stock = json.loads((DATA / "stock.json").read_text())
+        self.assertEqual(r["post"]["placed_changed"], 0)
+        for key in ("published", "published_digest"):
+            self.assertEqual(r["post"][key], stock["post"][key])
+        self.assertEqual(r["all_files"], stock["all_files"])
+
     def test_reports(self):
         for script, wanted in [("model", "grid"), ("sensitivity", "stress")]:
             result = subprocess.check_output([sys.executable, Path(__file__).with_name(script + ".py")])

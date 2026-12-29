@@ -1,0 +1,11 @@
+# Evidence ledger
+
+Paths below are relative to the review base. Python modules without a directory are under src/wikidata, tests under scripts unless otherwise stated. Each heading identifies the original surface. Each row records the claim or preserved distinction, finding and proposed change, then the discriminating evidence. An unchanged source digest gives provenance only. Of 45 page/file rows in the existing checksum blocks, 32 differ and 13 match (evidence/stamps.tsv). Several new modules had no row.
+
+## Release entry points and publication
+
+| ID and original | Decision for the draft | Evidence and boundary |
+|---|---|---|
+| R1 docs/index.md diagram, guide/release §3–4 | Replace mandatory extra route and serial seven-command account. Split ends in route. Distinguish default cross-run, serial opt-out, overlap and promotion. | Justfile recipes split-dump, route-release, overlap-release, release and pyproject.toml project.scripts. A successful overlap alone never invokes promote-release. |
+| R2 guide/setup software, reference/config | Replace required lbzip2, add native build and activated environment. Separate minimums from locks. | reshape/Cargo.toml, reshape/Cargo.lock, reshape/pyproject.toml, dump.py:154–232, Justfile direct commands. pq-glue lock 0.4.0. A journal about 0.5.0 does not upgrade it. |
+| R3 guide/release promotion, reference/hub | Retain per-set guard. Correct unconditional old tagging, atomicity and cleanup. | hub.py:23–106. A new repo with only README has no previous data. Release tag already present skips even branch removal. 1,001 operations require two commits. |

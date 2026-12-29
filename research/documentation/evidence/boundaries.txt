@@ -1,0 +1,9 @@
+native: threads 0, lbzip2 backend, count 0 and read-only destination rejected. Two lines then None
+get_next_chunk default returns PROCESS before later INIT
+nullable input to prepare_for_partition: 2 entities, 0 claims. Main bypasses the helper for both
+5 rows, artificial 10-byte file target: 4 parts, counts [2, 2, 1, -1]
+4 requested parts, bucket rows 1,1,100,1 yield [[0, 1], [2], [3]]
+[claims_labels] 1 refs sidecars of 1 claims rows, 1 in the sorted claims
+[claims_labels] 2 refs sidecars of 2 claims rows, 1 in the sorted claims
+stray sidecar for 1 row substitutes P99 for P31. Both together cause fallback
+hub_audit.routed: main 0, scholar 0. Actual numbered manifests: main 1, scholar 1

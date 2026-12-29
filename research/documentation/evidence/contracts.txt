@@ -1,0 +1,4 @@
+10 installed console entry points load and bind without Python arguments
+34 distinct WIKIDATA_* names match configuration tables
+299 publicly named top-level definitions and methods, excluding private classes
+Justfile executed against logging stubs: default, serial, overlap, early off, split and invalid set

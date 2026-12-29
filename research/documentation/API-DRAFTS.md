@@ -1,0 +1,108 @@
+# Proposed text for help and docstrings
+
+These edits are separate from the Markdown overlay. Each block replaces the named description or the indicated passage, leaving the signature and executable code alone. Paths without a directory start at `src/wikidata/`. [Signature inventory](evidence/api.tsv) lists the command entry points, re-exports, named module definitions and native extension. Merely being callable in Python doesn’t establish a stable external API.
+
+## Entry points
+
+The ten installed commands load callables which can all be called without Python arguments. Except for the gate parsed by `finalise-release-runs`, use the configuration and recipes. For instance a positional date to `split-dump` doesn’t set `WIKIDATA_RELEASE`. `just split-dump DATE` sets it. Don’t probe these commands with `--help` on a working tree containing data. A function that doesn’t parse arguments may simply start work.
+
+| Command | Function | Context or effect |
+|---|---|---|
+| latest-dump | dump.run_latest | queries the dated listings for the selected format |
+| download-dump | dump.run_download | retrieves and checks one dump |
+| split-dump | dump.run_split | writes both sets’ inputs and ordinarily finishes routing |
+| process-wikidata | main.run | processes and pushes one set, also finalising in the older mode |
+| finalise-wikidata | main.finalise | compacts, sorts, commits and can finish by pushing cards |
+| finalise-release-runs | cross_run.run | starts main, scholar and main, with optional `--after FILE` |
+| promote-release | hub.run_promote | updates release refs and main, set by set |
+| download-wikidata | main.download | requests local snapshots of the target repos |
+| card-stats | card_stats.update_stats | recomputes stale figures for configured sample tables |
+| render-cards | main.render_cards | writes local Markdown from templates and figures |
+
+## Release processing
+
+**dump.py, module opening on split** (lines 8–20)
+
+> For bz2 the default split uses the in-process mibz2 decoder. The worker request defaults to the available physical core count capped at four, with a logical-core fallback. Select lbzip2 separately. For gz the split looks for igzip, pigz or gzip.
+>
+> Each batch supplies up to two parts, one per set. The logical columns are id and JSON for labels, descriptions, aliases, sitelinks, claims and entity. A part can store only id. Look for built tables next to it and use the part’s manifest entry to tell which columns remain to decode. The four term and sitelink columns are built or left together.
+
+**process.py, process**, replace the data_dir and output_dir entries
+
+> data_dir: Directory containing release parts and companion tables, or the parent of the older build’s huggingface_hub mirror.
+>
+> output_dir: One subdirectory per selected table. A release has seven, including entities. The release’s per-chunk claims_labels is a placeholder until finalise. The older source has six and supplies label maps in claims. A built table with no rows can have an index alone.
+
+**partitioning/transforms.py, prepare_map_record and prepare_for_partition**
+
+> Expand a sitelink map. Unnest the value’s fields, including badges where present, and discard the map key.
+>
+> Prepare a lazy frame for the partition sink. The release entities branch retains rows with null fields. Other branches drop input rows with top-level nulls before the table-specific transformation. Nested fields can remain. The normal chunk loop places the already shaped claims and entities directly.
+
+**push/core.py, push_group**, replace the first sentence
+
+> Upload this group’s files from each populated table’s staging directory with upload_folder, selecting the group by pattern. A retry after a partial success can call upload_folder again for a table that already returned.
+
+**push/groups.py, chunk_range_name**
+
+> Return chunks-FIRST-LAST with both indices zero-padded to the larger of five and the number of digits in last_chunk. When following a split, last_chunk is the highest number known at that point. Crossing 99,999 during the run could change the width.
+
+**main.py, download**
+
+> Request a snapshot of each selected table repo, at HUB_REVISION, under hub_dir/table. Snapshot reuse is up to the installed client. This function neither compares a manifest with the downloaded files nor removes unrelated files.
+
+## Sorting and refs
+
+**sort_by_id.py, cell**
+
+> Take the first SORT_CELL_CHARS characters, or the whole id if shorter. With seven characters, Q123456, Q1234567 and Q12345679 all give Q123456. In string order the rows of a cell form one interval, so a cut between cells can’t separate equal ids.
+
+**sort_by_id.py, KeyPlan.part_rows and KeyPlan.pack**
+
+> part_rows uses the ceiling of rows divided by parts, taking at most the remaining count at each offset. It assumes those offsets don’t pass the end of the key. Tiny targets can violate that assumption.
+>
+> pack groups consecutive buckets at the nearest cumulative row counts to the desired cuts. It drops duplicate cuts and cuts at the end. The result can have fewer groups than requested even when there are enough buckets.
+
+**claims_refs.py, last paragraph of module description**
+
+> A nonempty list of sidecars is used when the sum of the recorded statement counts equals the sorted claims row count. A mismatch sends us back to the sorted files. This assumes the sidecars belong to this set and release. A stray file can offset a missing one with the same number of statements.
+
+**cards.py, push_card**
+
+> Use the configured build branch when it exists, otherwise the default branch. Upload README.md only if the text differs. Return whether an upload was made. Branch absence alone doesn’t establish promotion.
+
+## Earlier pull and operator scripts
+
+**pull/core.py, pull_chunk** (also replace the module’s idempotence claim)
+
+> Take INIT and interrupted PULL rows for one chunk. Compare sizes initially under root_data_dir, and after requesting files under root_data_dir/huggingface_hub/repo_id/data. Those are different directories. A loose file can suppress the request. Mark files PULL before the batch call.
+
+**pull/download.py, comment above TRANSIENT_ERRORS**
+
+> Retry the listed exception classes, including the client’s wrapper for an incomplete snapshot. The HTTP exception test doesn’t distinguish status codes, so this can also retry a persistent denial.
+
+**scripts/release_eta.py, module introduction and steps**
+
+> Check progress in a fixed display order. Stop checking at the first incomplete step and print the remaining steps with dots. Estimate a rate between distinct recent events. A gap between them counts, a gap after the last doesn’t. A run can be working on several other steps. Promotion is never checked.
+>
+> Refs and claims_labels have ledger stages. Per-file refs and language group files supply counts on some paths. Reusing sidecars and writing sorted parts directly can bypass those counts.
+
+**scripts/hub_audit.py, routed**
+
+> Sum the older route log only. Parts already routed while splitting are recorded in the split and per-set manifests and can be absent here. Don’t use these totals as the entity check on such a run.
+
+**scripts/bench_workers.py, module caution**
+
+> Historical trial for self-contained source chunks. setup_trial links only the numbered parts. The pipeline can require their built tables and indexes too. The trial still overrides the group close, but the threshold functions it assigns no longer choose a group. Its source MB count uses just the parts.
+
+## Native boundary
+
+**reshape/src/bz2_py.rs, Bz2Decoder** (class help)
+
+> Pass a positive thread count. The only in-process backend is native. Slots default to twice the request. A feeder can write compressed bytes while a reader drains the decoder. Close ends input. The context manager closes input on exit. Cancel and join are separate operations. Use readinto with a writable contiguous byte buffer for raw output, or lines with a positive count for batches of dump entities. End of input gives None after the last batch. A bad stream can be reported after earlier output.
+
+**reshape/src/lines.rs, Lines**
+
+> A batch retains the decoded blocks while the reshape reads from them. Indexing from Python makes a bytes object for that line. After release the count and nbytes remain available but reading the lines raises RuntimeError.
+
+The extension’s other functions accept internal plans, arrays and job descriptions. Consult their callers in claims_build.py, partitioning/fused.py and push/core.py before treating the introspected parameter lists as a wire format. See [boundary cases](evidence/boundaries.txt), [operator cases](evidence/operations.txt) and [dispatch](evidence/contracts.txt).

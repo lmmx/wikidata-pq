@@ -41,12 +41,14 @@ The first question is whether we can hold the decoded rows at once. Compressed s
 
 `sort_in_memory` reads the files, checking listed counts where available. `_sorted` computes stable Arrow indices, takes one column at a time and releases the previous buffers. `write_parts` cuts by rows, using the ceiling of rows per planned part with the remainder last. Part numbers start at zero, padded to the width of the part count, e.g. `part-0-of-2.parquet`. The writer targets about 128 MiB of decoded rows per row group.
 
+The equal-size cut assumes there are rows left for the last part. With deliberately tiny file targets, check the plan before using it. For instance five rows planned as four parts give `[2, 2, 1, -1]` in `KeyPlan.part_rows()`. This is a limitation of the current calculation. The example uses a 10-byte override, far from the default.
+
 ## Keys that do not: buckets
 
 1. Count cells in string order. A cell is the first **seven characters**, so Q12345670 and Q12345679 both give Q123456. A shorter id gives itself. Cut after the cell reaching each target cumulative count. Repeated cuts collapse. A bucket can be larger than planned. Equal ids can’t be separated by this cut.
 2. Decide which buckets should read each source row group directly. If 99 of 100 rows belong to one bucket, it can read the group and keep its 99. The other row goes to a fragment. With a 50/50 split both buckets can read the group. With 20 equal shares all spill. `_direct` considers the largest shares down to 1/16, charging one read per direct bucket and, if anything remains, one read plus twice the spilled fraction. It chooses the lowest cost, including spill-all, preferring more direct reads on a tie.
 3. Store spill fragments as LZ4-compressed Arrow IPC streams. Within a bucket, visit sources and row groups in order, interleaving their direct selections and fragment slices. Sorting that sequence stably now preserves input order even where equal ids came from different files.
-4. Plan consecutive buckets per part near equal cumulative row counts. A single bucket can write the part itself. Otherwise each writes with the final settings and `_pack_file` glues the encoded row groups as soon as all the part’s buckets are ready. A short last row group from one bucket stays short.
+4. Plan consecutive buckets per part near equal cumulative row counts. Two targets can select the same boundary. Asking for four parts from buckets of 1, 1, 100 and 1 rows yields three parts. A single bucket can write the part itself. Otherwise each writes with the final settings and `_pack_file` glues the encoded row groups as soon as all the part’s buckets are ready. A short last row group from one bucket stays short.
 
 ## Checks
 

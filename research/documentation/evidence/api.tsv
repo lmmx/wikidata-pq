@@ -1,0 +1,335 @@
+interface	path	line	name	parameters	docstring
+module	src/wikidata/card_stats.py	57	read_metadata		—
+module	src/wikidata/card_stats.py	62	read_stats		—
+module	src/wikidata/card_stats.py	67	inputs_digest	table: Table, keys: dict[str, dict[str, int]]	yes
+module	src/wikidata/card_stats.py	79	current	table: Table, metadata: dict, stats: dict	yes
+module	src/wikidata/card_stats.py	180	compute_stats	table: Table, hub_dir: Path=HUB_COPY_DIR	yes
+card-stats	src/wikidata/card_stats.py	195	update_stats	tables=tuple(SAMPLES), hub_dir: Path=HUB_COPY_DIR	yes
+module	src/wikidata/cards.py	203	render_card	table: Table, metadata: dict | None=None, stats: dict | None=None	yes
+module	src/wikidata/cards.py	249	write_cards		yes
+module	src/wikidata/cards.py	276	push_card	repo_id: str, card: str, api: HfApi | None=None	yes
+module	src/wikidata/claims_build.py	159	current		yes
+module	src/wikidata/claims_build.py	200	claims_arrays	ids: pl.Series, text: pa.Array, rows: pa.Array | None=None, at: tuple | None=None	yes
+module	src/wikidata/claims_build.py	230	Built	(class)	yes
+module	src/wikidata/claims_build.py	243	reshape_built	lines: list[bytes] | Lines, terms: bool=False	yes
+module	src/wikidata/claims_build.py	266	write_built	ids: pl.Series, claims: pa.ChunkedArray, dst: Path, version: int=0, schema: pa.Schema | None=None	yes
+module	src/wikidata/claims_build.py	284	text_of	part: pl.DataFrame	yes
+module	src/wikidata/claims_build.py	306	write_statements	table: pa.Table, dst: Path	yes
+module	src/wikidata/claims_build.py	320	RowGroups	(class)	yes
+module	src/wikidata/claims_build.py	332	RowGroups.add	self, table: pa.Table	—
+module	src/wikidata/claims_build.py	354	RowGroups.close	self, dst: Path	yes
+module	src/wikidata/claims_build.py	370	write_claims	ids: pl.Series, text: pa.Array, rows: pa.Array | None, dst: Path	yes
+module	src/wikidata/claims_build.py	415	Budget	(class)	yes
+module	src/wikidata/claims_build.py	424	Budget.hold	self, cost: int	—
+module	src/wikidata/claims_labels.py	112	last_stage	state_dir: Path	—
+module	src/wikidata/claims_labels.py	120	record_stage	state_dir: Path, stage: str	—
+module	src/wikidata/claims_labels.py	152	file_refs	path: Path	yes
+module	src/wikidata/claims_labels.py	176	collect_refs	claims_dir: Path	yes
+module	src/wikidata/claims_labels.py	312	build_language	refs_path: Path, label_dirs: list[Path], lang: str, group_dst: Path, in_memory_bytes: int, file_bytes: int	yes
+module	src/wikidata/claims_labels.py	410	build_batch	refs_path: Path, batch: list[tuple[str, list[Path], Path]], in_memory_bytes: int, file_bytes: int	yes
+module	src/wikidata/claims_labels.py	472	write_groups	refs_path: Path, labels_dirs: list[Path], out_dir: Path, group: str, direct: bool=False, batched: bool=True, only: Container[str] | None=None	yes
+module	src/wikidata/claims_labels.py	591	collect_refs_stage	state_dir: Path	yes
+module	src/wikidata/claims_labels.py	611	labels_dirs		yes
+module	src/wikidata/claims_labels.py	640	remove_build		yes
+module	src/wikidata/claims_labels.py	645	build_claims_labels	repo_id: str, state_dir: Path, last_chunk: int, api: HfApi	yes
+module	src/wikidata/claims_numeric.py	40	NotExact	(class)	yes
+module	src/wikidata/claims_numeric.py	45	canonical_coordinates	table: pa.Table	yes
+module	src/wikidata/claims_refs.py	79	with_id	refs: pl.DataFrame	yes
+module	src/wikidata/claims_refs.py	115	table_refs	t: pa.Table	yes
+module	src/wikidata/claims_refs.py	128	sidecar_dir	claims_file: Path	yes
+module	src/wikidata/claims_refs.py	168	Refs	(class)	yes
+module	src/wikidata/claims_refs.py	180	Refs.add	self, table: pa.Table	—
+module	src/wikidata/claims_refs.py	191	Refs.table	self	yes
+module	src/wikidata/claims_refs.py	209	write_refs	refs: 'Refs | pa.Table', claims_file: Path	yes
+module	src/wikidata/claims_refs.py	230	write_with_refs	table: pa.Table, tmp: Path, claims_file: Path	yes
+module	src/wikidata/claims_refs.py	257	with_refs	writer	yes
+module	src/wikidata/claims_refs.py	267	union	paths: list[Path], every: int=4000000	yes
+module	src/wikidata/claims_refs.py	283	sidecar_refs	sidecars: Path, claims_dir: Path	yes
+module	src/wikidata/claims_refs.py	297	remove	sidecars: Path	—
+module	src/wikidata/claims_schema.py	15	n_ids	fr: pl.DataFrame | pl.LazyFrame	yes
+module	src/wikidata/claims_schema.py	20	check_ids	total: int, fr: pl.DataFrame | pl.LazyFrame, *, table: str	yes
+module	src/wikidata/claims_schema.py	122	stored_claims_schema		yes
+module	src/wikidata/claims_schema.py	127	promoted_schema	stored: pl.Schema, promoted: list[dict]	yes
+module	src/wikidata/compact.py	82	record_stage	state_dir: Path, table: Table, stage: str	—
+module	src/wikidata/compact.py	90	last_stage	state_dir: Path, table: Table	—
+module	src/wikidata/compact.py	116	download	table: Table, repo_id: str	yes
+module	src/wikidata/compact.py	130	kept_files	table: Table, state_dir: Path	yes
+module	src/wikidata/compact.py	141	source_group_files	table: Table, repo_id: str, state_dir: Path	yes
+module	src/wikidata/compact.py	329	read_files	table: Table	yes
+module	src/wikidata/compact.py	523	read_manifest	table: Table	—
+module	src/wikidata/compact.py	536	rewrite_table	table: Table, last_chunk: int	yes
+module	src/wikidata/compact.py	628	replace_text	path: Path, text: str	yes
+module	src/wikidata/compact.py	637	write_metadata	table: Table	yes
+module	src/wikidata/compact.py	654	keep_as_hub_copy	table: Table	yes
+module	src/wikidata/compact.py	681	compact_table	table: Table, repo_id: str, state_dir: Path	yes
+module	src/wikidata/config.py	27	set_name	scholar: bool	yes
+module	src/wikidata/config.py	75	chunk_glob	chunk_idx: int | None=None	yes
+module	src/wikidata/config.py	81	Table	(class)	—
+module	src/wikidata/cross_run.py	61	state_dir	scholar: bool, root: Path=Path('.')	—
+module	src/wikidata/cross_run.py	65	hold	state: Path	yes
+module	src/wikidata/cross_run.py	80	alive	state: Path	yes
+module	src/wikidata/cross_run.py	95	mark_written	state: Path	yes
+module	src/wikidata/cross_run.py	106	other_pending	state: Path	yes
+module	src/wikidata/cross_run.py	117	wait_labels	other: Path	yes
+module	src/wikidata/cross_run.py	132	Committer	(class)	yes
+module	src/wikidata/cross_run.py	157	Committer.wait_for_other	self, table: Table	yes
+module	src/wikidata/cross_run.py	174	run_release	start: Callable[[int, str, bool], subprocess.Popen], root: Path=Path('.'), after: Path | None=None, poll: float=POLL	yes
+finalise-release-runs	src/wikidata/cross_run.py	217	run		yes
+module	src/wikidata/dump.py	175	bz2_decoder		yes
+module	src/wikidata/dump.py	191	physical_cores		yes
+module	src/wikidata/dump.py	208	bz2_threads		yes
+module	src/wikidata/dump.py	214	dump_name	release: str, fmt: str=DUMP_FORMAT	—
+module	src/wikidata/dump.py	218	dump_path	release: str, fmt: str=DUMP_FORMAT	—
+module	src/wikidata/dump.py	222	decoder	fmt: str	yes
+module	src/wikidata/dump.py	232	latest_release	base: str=DUMPS_URL	yes
+module	src/wikidata/dump.py	251	download	base: str | None=None	yes
+module	src/wikidata/dump.py	297	failed_mark	path: Path	yes
+module	src/wikidata/dump.py	530	entity_row	entity: dict, mismatched: list[int], fields: dict	yes
+module	src/wikidata/dump.py	551	reshape	lines: list[bytes]	—
+module	src/wikidata/dump.py	613	shard_of	entity_id: str	yes
+module	src/wikidata/dump.py	618	chunk_census	ids: pl.Series	yes
+module	src/wikidata/dump.py	704	split_census	entries: list[dict] | None=None	yes
+module	src/wikidata/dump.py	751	write_chunk	index: int, lines: list[bytes] | Lines, data_dir: Path, scholar_dir: Path	yes
+module	src/wikidata/dump.py	787	DownloadFailed	(class)	yes
+module	src/wikidata/dump.py	964	split	workers: int | None=None	yes
+module	src/wikidata/dump.py	1060	route_chunk	entry: dict, data_dir: Path, scholar_dir: Path	yes
+module	src/wikidata/dump.py	1067	route_parts	frame: pl.DataFrame, entry: dict, data_dir: Path, scholar_dir: Path, *, arrays: dict[str, pa.Array] | None=None	yes
+module	src/wikidata/dump.py	1265	route	workers: int=ROUTE_WORKERS	yes
+module	src/wikidata/dump.py	1373	split_manifest		yes
+module	src/wikidata/dump.py	1385	wait_dropped		yes
+module	src/wikidata/dump.py	1399	SetManifest	(class)	yes
+module	src/wikidata/dump.py	1410	SetManifest.update	self	—
+module	src/wikidata/dump.py	1423	chunk_sizes		yes
+module	src/wikidata/dump.py	1434	check_chunk	chunk_idx: int, state_dir: Path, entry: dict | None=None	yes
+download-dump	src/wikidata/dump.py	1482	run_download		—
+split-dump	src/wikidata/dump.py	1486	run_split		—
+module	src/wikidata/dump.py	1490	run_route		—
+latest-dump	src/wikidata/dump.py	1494	run_latest		—
+module	src/wikidata/entities_build.py	46	entities	part: pl.DataFrame	yes
+module	src/wikidata/entities_build.py	51	write_entities	part: pl.DataFrame, dst: Path	yes
+module	src/wikidata/handover.py	34	sha256	path: Path	—
+module	src/wikidata/handover.py	39	hash_files	paths: Iterable[Path]	yes
+module	src/wikidata/handover.py	57	write_json	path: Path, record: dict	—
+module	src/wikidata/handover.py	64	record_pulled	audit_dir: Path, name: str, split: dict[str, str | None] | None	yes
+module	src/wikidata/handover.py	76	record_partitioned	audit_dir: Path, name: str, files: list[tuple[str, str, Path]]	yes
+module	src/wikidata/handover.py	90	check_partitioned	audit_dir: Path, chunks: Iterable[int], table: str, paths: Iterable[Path]	yes
+module	src/wikidata/handover.py	105	reading	audit_dir: Path, chunks: Iterable[int], table: str, paths: Iterable[Path]	yes
+module	src/wikidata/handover.py	120	ChangedOnDisk	(class)	—
+module	src/wikidata/hub.py	31	ensure_build_branch	repo_id: str, api: HfApi	yes
+module	src/wikidata/hub.py	51	promote	previous: str | None, hf_user: str=HF_USER, api: HfApi | None=None	yes
+promote-release	src/wikidata/hub.py	97	run_promote		—
+module	src/wikidata/initial.py	15	setup_state	state_dir: Path	yes
+module	src/wikidata/initial.py	28	get_all_chunk_files		yes
+process-wikidata	src/wikidata/main.py	80	run	state_dir: Path=STATE_DIR, data_dir: Path=ROOT_DATA_DIR, output_dir: Path=OUTPUT_DIR, repo_id: str=REPO_ID, hf_user: str=HF_USER, prefetch_enabled: bool=PREFETCH_ENABLED, prefetch_budget_gb: float=PREFETCH_BUDGET_GB, prefetch_max_ahead: int=PREFETCH_MAX_AHEAD, prefetch_min_free_gb: float=PREFETCH_MIN_FREE_GB, prefetch_concurrency: int=PREFETCH_CONCURRENCY, workers: int=CHUNK_WORKERS, chunks_per_worker: int=CHUNKS_PER_WORKER	yes
+finalise-wikidata	src/wikidata/main.py	235	finalise	state_dir: Path=STATE_DIR, hf_user: str=HF_USER	yes
+render-cards	src/wikidata/main.py	350	render_cards		yes
+download-wikidata	src/wikidata/main.py	355	download	hub_dir: Path=HUB_COPY_DIR, hf_user: str=HF_USER	yes
+module	src/wikidata/main.py	371	process_and_partition	chunk_idx: int, data_dir: Path, output_dir: Path, repo_id: str, state_dir: Path	yes
+module	src/wikidata/main.py	414	partition_chunk	chunk_idx: int, state_dir: Path, output_dir: Path	yes
+module	src/wikidata/parallel.py	50	shutdown_shared		yes
+module	src/wikidata/parallel.py	58	memory_budget		yes
+module	src/wikidata/parallel.py	232	in_parallel	fn: Callable[..., Any], jobs: dict[Any, tuple], desc: str, unit: str, total: int | None=None, workers: int | None=None, tasks_per_child: int | None=None, memory: dict[Any, int] | None=None	yes
+export	src/wikidata/partitioning/__init__.py	-	partition_parquet	see wikidata.partitioning.core	-
+export	src/wikidata/partitioning/__init__.py	-	place_unsplit	see wikidata.partitioning.core	-
+export	src/wikidata/partitioning/__init__.py	-	prepare_for_partition	see wikidata.partitioning.transforms	-
+export	src/wikidata/partitioning/__init__.py	-	write_stats_sidecar	see wikidata.partitioning.core	-
+module	src/wikidata/partitioning/claims.py	20	explode	df: pl.DataFrame, col: str	yes
+module	src/wikidata/partitioning/claims.py	51	claims_base	lf: pl.LazyFrame	yes
+module	src/wikidata/partitioning/claims.py	126	statements	table: pa.Table	yes
+module	src/wikidata/partitioning/core.py	20	custom_file_path	args: FileProviderArgs, source: Path, ext: str='.parquet'	yes
+module	src/wikidata/partitioning/core.py	35	file_stats	f: Path	yes
+module	src/wikidata/partitioning/core.py	72	column_encoding	schema: pa.Schema	yes
+module	src/wikidata/partitioning/core.py	93	write_arrow	lf: pl.LazyFrame, dst: Path	yes
+module	src/wikidata/partitioning/core.py	119	write_table	table: pa.Table, dst: Path	yes
+module	src/wikidata/partitioning/core.py	134	place_unsplit	src: Path, *, dst_dir: Path, log_dir: Path	yes
+module	src/wikidata/partitioning/core.py	170	write_sidecar	by: str, *, dst_dir: Path, source: Path, log_dir: Path	yes
+module	src/wikidata/partitioning/core.py	182	key_stats	by: str, lf: pl.LazyFrame	yes
+module	src/wikidata/partitioning/core.py	191	write_frame_sidecar	by: str, stats: pl.DataFrame, *, dst_dir: Path, source: Path, log_dir: Path	yes
+module	src/wikidata/partitioning/core.py	209	write_stats_sidecar	by: str, lf: pl.LazyFrame, *, dst_dir: Path, source: Path, log_dir: Path, file_bytes: int	yes
+module	src/wikidata/partitioning/core.py	236	partition_parquet	by: str, lf: pl.LazyFrame, source_name: str, dst_dir: Path, log_dir: Path, arrow: bool=False	yes
+module	src/wikidata/partitioning/fused.py	51	large_strings	column: pl.Series | pa.Array	yes
+module	src/wikidata/partitioning/fused.py	64	build_terms	ids: pa.Array, texts: dict[Table, pa.Array], rows: pa.Array | None, dsts: dict[Table, Path], *, one_file: bool=False, distinct: dict[Table, int] | None=None	yes
+module	src/wikidata/partitioning/fused.py	99	write_terms	ids: pl.Series | pa.Array, texts: dict[Table, pa.Array], rows: pa.Array | None, routed: Path, file: str	yes
+module	src/wikidata/partitioning/fused.py	128	place_built_terms	built: Path, name: str, output_dir: Path, audit_dir: Path, tables=tuple(FUSED), *, in_place: bool=False	yes
+module	src/wikidata/partitioning/fused.py	171	write_fused_partitions	frame: pl.DataFrame, name: str, output_dir: Path, audit_dir: Path, work: Path	yes
+module	src/wikidata/partitioning/fused.py	200	index_path	table_dir: Path, name: str	yes
+module	src/wikidata/partitioning/fused.py	205	write_one_file	ids: pa.Array, texts: dict[Table, pa.Array], rows: pa.Array | None, routed: Path, file: str	yes
+module	src/wikidata/partitioning/fused.py	225	write_built	terms: BuiltTerms, scholarly: bool, ids: pa.Array, routed: Path, file: str	yes
+module	src/wikidata/partitioning/fused.py	255	empty_cells	text: pa.Array, rows: pa.Array | None	yes
+module	src/wikidata/partitioning/fused.py	269	built_index	table_dir: Path, name: str	yes
+module	src/wikidata/partitioning/fused.py	275	check_built_ids	total: int, table: Table, table_dir: Path, name: str	yes
+module	src/wikidata/partitioning/fused.py	285	place_one_file	built_dir: Path, table_dir: Path, name: str	yes
+module	src/wikidata/partitioning/fused.py	310	write_built_sidecar	table: Table, table_dir: Path, name: str, audit_dir: Path	yes
+module	src/wikidata/partitioning/rowgroups.py	150	Footer	(class)	yes
+module	src/wikidata/partitioning/rowgroups.py	182	Footer.rows	self, first: int, n: int	—
+module	src/wikidata/partitioning/rowgroups.py	211	copy_row_groups	dst: Path, parts: list[tuple[Footer, int, int]]	yes
+module	src/wikidata/partitioning/rowgroups.py	262	Unsupported	(class)	yes
+module	src/wikidata/partitioning/rowgroups.py	309	Column	(class)	yes
+module	src/wikidata/partitioning/rowgroups.py	402	RowGroup	(class)	yes
+module	src/wikidata/partitioning/rowgroups.py	452	ChunkFooter	(class)	yes
+module	src/wikidata/partitioning/rowgroups.py	551	merge_row_groups	dst: Path, parts: list[tuple[ChunkFooter, int, int]], max_rows: int	yes
+module	src/wikidata/partitioning/transforms.py	22	prepare_map_string	lf: pl.LazyFrame, col: str	yes
+module	src/wikidata/partitioning/transforms.py	31	prepare_map_list_string	lf: pl.LazyFrame, col: str	yes
+module	src/wikidata/partitioning/transforms.py	36	prepare_map_record	lf: pl.LazyFrame, col: str	yes
+module	src/wikidata/partitioning/transforms.py	46	prepare_for_partition	table_file: Path, table: Table	yes
+module	src/wikidata/pool.py	40	first_group	chunks: list[int], ready: Callable[[list[int]], bool]	yes
+module	src/wikidata/pool.py	49	closable	ungrouped: set[int], unfinished: set[int]	yes
+module	src/wikidata/pool.py	116	process_chunks	chunks: list[int], ungrouped: list[int], *, workers: int, start: Callable[[int], None], work: Callable[[int], None], done: Callable[[int], None], ready: Callable[[list[int]], bool], close: Callable[[list[int]], None], chunks_per_worker: int=1, more: Callable[[], tuple[list[int], bool]] | None=None, hold: Callable[[bool], None] | None=None	yes
+module	src/wikidata/process.py	95	inferred_schema	path: Path	yes
+module	src/wikidata/process.py	102	normalise_in_schema	table: str, input_path: Path, **options	yes
+module	src/wikidata/process.py	124	evolve_in_schema	rs: release_schema.ReleaseSchema, input_path: Path, base_avro: str | None, **options	yes
+module	src/wikidata/process.py	158	normalise_map_direct	input_path: Path, output_path: Path, *, key: str, lists: bool=False	yes
+module	src/wikidata/process.py	195	normalise_sitelinks	df: pl.DataFrame	yes
+module	src/wikidata/process.py	216	atomic_sink_parquet	lf: pl.LazyFrame, dst: Path	yes
+module	src/wikidata/process.py	225	lookup_to_long	lookup: pl.DataFrame	yes
+module	src/wikidata/process.py	254	quarantine_rows	pruned: pl.DataFrame	yes
+module	src/wikidata/process.py	276	normalise_claims_direct	input_path: Path, output_path: Path, lookup_path: Path, quarantine_path: Path, total: int, *, key: str='claims'	yes
+module	src/wikidata/process.py	339	place_built	built: Path, dst: Path	yes
+module	src/wikidata/process.py	356	place_built_claims	built: Path, claim_pq: Path, lookup_pq: Path	yes
+module	src/wikidata/process.py	367	process	data_dir: Path, output_dir: Path, repo_id: str, state_dir: Path, chunk_idx: int | None=None	yes
+export	src/wikidata/pull/__init__.py	-	_hf_dl_subdir	see wikidata.pull.core	-
+export	src/wikidata/pull/__init__.py	-	pull_chunk	see wikidata.pull.core	-
+export	src/wikidata/pull/__init__.py	-	prefetch_worker	see wikidata.pull.prefetch	-
+module	src/wikidata/pull/core.py	49	pull_chunk	chunk_idx: int, state_dir: Path, root_data_dir: Path, repo_id: str	yes
+module	src/wikidata/pull/download.py	25	download_files	repo_id: str, root_data_dir: Path, allow_patterns: list[str], chunk_idx: int	—
+module	src/wikidata/pull/prefetch.py	110	prefetch_worker	current_chunk: int, state_dir: Path, root_data_dir: Path, repo_id: str, *, budget_gb: float, max_ahead: int, min_free_gb: float, concurrency: int=1	yes
+export	src/wikidata/push/__init__.py	-	GROUP_PARTITIONED	see constant	-
+export	src/wikidata/push/__init__.py	-	Group	see wikidata.push.groups	-
+export	src/wikidata/push/__init__.py	-	close_group	see wikidata.push.core	-
+export	src/wikidata/push/__init__.py	-	open_chunks	see wikidata.push.groups	-
+export	src/wikidata/push/__init__.py	-	record_partitioned	see wikidata.push.groups	-
+export	src/wikidata/push/__init__.py	-	unfinished_group	see wikidata.push.groups	-
+module	src/wikidata/push/core.py	80	staged_path	table: Table, key: str, group: Group, staging_dir: Path	—
+module	src/wikidata/push/core.py	437	merge_group	group: Group, audit_dir: Path, staging_dir: Path, results_dir: Path=OUTPUT_DIR	yes
+module	src/wikidata/push/core.py	487	push_group	group: Group, target_repos: dict[Table, str], staging_dir: Path, api: HfApi, at_once: int | None=None	yes
+module	src/wikidata/push/core.py	540	verify_group	group: Group, target_repos: dict[Table, str], staging_dir: Path, api: HfApi	yes
+module	src/wikidata/push/core.py	586	record_verified	state_dir: Path, group: Group, checked: dict[Table, dict[str, list]]	yes
+module	src/wikidata/push/core.py	595	read_verified	state_dir: Path	yes
+module	src/wikidata/push/core.py	604	keeps	table: Table	yes
+module	src/wikidata/push/core.py	611	keep_group_files	staging_dir: Path	yes
+module	src/wikidata/push/core.py	636	close_group	group: Group, *, target_repos: dict[Table, str], state_dir: Path, stage: str | None=None, audit_dir: Path=AUDIT_DIR, staging_dir: Path=STAGING_DIR, kept_dir: Path=COMPACT_DIR / 'src', api: HfApi | None=None	yes
+module	src/wikidata/push/groups.py	36	chunk_range_name	first: int, last: int, last_chunk: int	yes
+module	src/wikidata/push/groups.py	43	group_end	source_bytes: list[int], target: float=GROUP_SOURCE_GB * 1024 ** 3	yes
+module	src/wikidata/push/groups.py	58	Group	(class)	—
+module	src/wikidata/push/groups.py	64	Group.name	self	—
+module	src/wikidata/push/groups.py	68	Group.chunks	self	—
+module	src/wikidata/push/groups.py	84	record_stage	state_dir: Path, group: Group, stage: str	—
+module	src/wikidata/push/groups.py	92	unfinished_group	state_dir: Path	yes
+module	src/wikidata/push/groups.py	104	chunk_partition_bytes	chunk_idx: int, audit_dir: Path=AUDIT_DIR	yes
+module	src/wikidata/push/groups.py	112	record_partitioned	state_dir: Path, chunk_idx: int, source_bytes: int	—
+module	src/wikidata/push/groups.py	130	open_chunks	state_dir: Path	yes
+module	src/wikidata/push/turn.py	36	turn_path		yes
+module	src/wikidata/push/turn.py	43	hold_turn	on: bool	yes
+module	src/wikidata/push/turn.py	61	wait_turn	name: str	yes
+module	src/wikidata/release_schema.py	80	SchemaHalt	(class)	yes
+module	src/wikidata/release_schema.py	85	version_of	schema: pa.Schema	yes
+module	src/wikidata/release_schema.py	91	tagged	table: pa.Table, version: int	yes
+module	src/wikidata/release_schema.py	98	ReleaseSchema	(class)	yes
+module	src/wikidata/release_schema.py	112	ReleaseSchema.path	self	—
+module	src/wikidata/release_schema.py	116	ReleaseSchema.base_spec	self	yes
+module	src/wikidata/release_schema.py	122	ReleaseSchema.log	self	yes
+module	src/wikidata/release_schema.py	163	ReleaseSchema.latest	self	—
+module	src/wikidata/release_schema.py	166	ReleaseSchema.changes	self, version: int, log: dict | None=None	—
+module	src/wikidata/release_schema.py	172	ReleaseSchema.schema	self, version: int, log: dict | None=None	yes
+module	src/wikidata/release_schema.py	181	ReleaseSchema.avro	self, version: int	yes
+module	src/wikidata/release_schema.py	202	ReleaseSchema.write_schema	self, version: int	yes
+module	src/wikidata/release_schema.py	209	ReleaseSchema.file_schema	self, version: int	yes
+module	src/wikidata/release_schema.py	222	ReleaseSchema.propose	self, inferred: pl.Schema, example: str, set_name: str=SET	yes
+module	src/wikidata/release_schema.py	252	ReleaseSchema.accept	self	yes
+module	src/wikidata/release_schema.py	300	ReleaseSchema.frozen	self, set_name: str=SET	yes
+module	src/wikidata/release_schema.py	317	ReleaseSchema.check	self, schema: pa.Schema, what: str, upto: int	yes
+module	src/wikidata/release_schema.py	327	ReleaseSchema.check_file	self, path: Path, upto: int	—
+module	src/wikidata/release_schema.py	330	ReleaseSchema.conform	self, table: pa.Table, version: int	yes
+module	src/wikidata/release_schema.py	334	ReleaseSchema.upgrade_file	self, src: Path, dst: Path, version: int	yes
+module	src/wikidata/release_schema.py	368	ReleaseSchema.base_leaves	self	yes
+module	src/wikidata/release_schema.py	380	ReleaseSchema.summary	self	—
+module	src/wikidata/release_schema.py	403	evolving	table: str	yes
+module	src/wikidata/release_schema.py	408	is_evolving	table: str	yes
+module	src/wikidata/release_schema.py	417	promote	dst_dir: Path=SCHEMAS_DIR	yes
+module	src/wikidata/release_schema.py	449	main		yes
+module	src/wikidata/schema_evolution.py	47	spec	dtype: pl.DataType	yes
+module	src/wikidata/schema_evolution.py	59	dtype_of	s	—
+module	src/wikidata/schema_evolution.py	67	show	path	yes
+module	src/wikidata/schema_evolution.py	75	at	dtype: pl.DataType | None, path	yes
+module	src/wikidata/schema_evolution.py	106	canonical	dtype: pl.DataType, base: pl.DataType | None	yes
+module	src/wikidata/schema_evolution.py	121	apply	base: pl.Struct, changes: list[dict]	yes
+module	src/wikidata/schema_evolution.py	144	diff	current: pl.DataType, inferred: pl.DataType, base: pl.DataType, path=()	yes
+module	src/wikidata/schema_evolution.py	202	merge_changes	changes: list[dict]	yes
+module	src/wikidata/schema_evolution.py	224	conform_array	arr: pa.Array, t: pa.DataType	yes
+module	src/wikidata/schema_evolution.py	253	conform_table	table: pa.Table, schema: pa.Schema	yes
+module	src/wikidata/schema_evolution.py	352	complete_avro	avsc: str, target: pl.DataType, column: str='claims'	yes
+module	src/wikidata/scholarly.py	70	p31	claims: pl.Expr	yes
+module	src/wikidata/scholarly.py	75	is_scholarly	claims: pl.Expr	yes
+module	src/wikidata/sort_by_id.py	123	sort_column	table: Table	—
+module	src/wikidata/sort_by_id.py	135	record_stage	state_dir: Path, table: Table, stage: str	—
+module	src/wikidata/sort_by_id.py	143	last_stage	state_dir: Path, table: Table	—
+module	src/wikidata/sort_by_id.py	210	source_table	table: Table, repo_id: str, api: HfApi	yes
+module	src/wikidata/sort_by_id.py	244	check_compacted_copy	table: Table, keys: Container[str] | None=None	yes
+module	src/wikidata/sort_by_id.py	410	footer_size	sources: list[Path], table: Table | None=None	yes
+module	src/wikidata/sort_by_id.py	439	KeyPlan	(class)	yes
+module	src/wikidata/sort_by_id.py	449	KeyPlan.rows_for	self, nbytes: int	yes
+module	src/wikidata/sort_by_id.py	454	KeyPlan.part_rows	self	yes
+module	src/wikidata/sort_by_id.py	460	KeyPlan.pack	self, bucket_rows: list[int]	yes
+module	src/wikidata/sort_by_id.py	477	plan_key	table: Table, sources: list[Path]	yes
+module	src/wikidata/sort_by_id.py	492	plan_rows	table: Table, rows: int, decoded: int, in_memory_bytes: int | None=None, file_bytes: int | None=None	yes
+module	src/wikidata/sort_by_id.py	514	sorted_in_memory	table: Table, sources: list[Path]	yes
+module	src/wikidata/sort_by_id.py	520	decoded_bytes	data: pa.Table | pa.ChunkedArray | pa.Array	yes
+module	src/wikidata/sort_by_id.py	561	row_group_rows	t: pa.Table, nbytes: int | None=None	yes
+module	src/wikidata/sort_by_id.py	699	sort_in_memory	table: Table, key: str, sources: list[Path], plan: KeyPlan | None=None, listed: dict[str, int] | None=None	yes
+module	src/wikidata/sort_by_id.py	716	write_parts	table: Table, key: str, t: pa.Table, schema: pa.Schema, plan: KeyPlan	yes
+module	src/wikidata/sort_by_id.py	742	cell	col: str	yes
+module	src/wikidata/sort_by_id.py	944	bucket_key	table: Table, key: str, sources: list[Path], plan: KeyPlan | None=None	yes
+module	src/wikidata/sort_by_id.py	1175	sort_buckets	table: Table, key: str, sources: list[Path], buckets: dict, plan: list[list[int]], key_plan: KeyPlan | None=None	yes
+module	src/wikidata/sort_by_id.py	1354	sort_bucketed	table: Table, key: str, sources: list[Path], plan: KeyPlan | None=None	—
+module	src/wikidata/sort_by_id.py	1368	read_manifest	table: Table	—
+module	src/wikidata/sort_by_id.py	1382	write_table	table: Table	yes
+module	src/wikidata/sort_by_id.py	1436	changed_keys	table: Table	yes
+module	src/wikidata/sort_by_id.py	1447	sort_changed_again	table: Table, state_dir: Path	yes
+module	src/wikidata/sort_by_id.py	1491	commit_table	table: Table, repo_id: str, api: HfApi	yes
+module	src/wikidata/sort_by_id.py	1533	verify_table	table: Table, repo_id: str, api: HfApi	yes
+module	src/wikidata/sort_by_id.py	1546	write_metadata	table: Table	yes
+module	src/wikidata/sort_by_id.py	1563	remove_compact_src	table: Table	yes
+module	src/wikidata/sort_by_id.py	1572	replace_local_copy	table: Table	yes
+module	src/wikidata/sort_by_id.py	1589	finish_table	table: Table, state_dir: Path	yes
+module	src/wikidata/sort_by_id.py	1606	CommitterFailed	(class)	—
+module	src/wikidata/sort_by_id.py	1610	Committer	(class)	yes
+module	src/wikidata/sort_by_id.py	1688	Committer.pending	self	—
+module	src/wikidata/sort_by_id.py	1692	Committer.submit	self, table: Table, repo_id: str	yes
+module	src/wikidata/sort_by_id.py	1709	Committer.reap	self	yes
+module	src/wikidata/sort_by_id.py	1733	Committer.wait_for_room	self	yes
+module	src/wikidata/sort_by_id.py	1740	Committer.wait_done	self, tables	yes
+module	src/wikidata/sort_by_id.py	1745	Committer.join	self	yes
+module	src/wikidata/sort_by_id.py	1752	Committer.close	self	yes
+module	src/wikidata/sort_by_id.py	1759	sort_table	table: Table, repo_id: str, state_dir: Path, api: HfApi | None=None, committer: Committer | None=None	yes
+module	src/wikidata/state.py	12	Step	(class)	—
+module	src/wikidata/state.py	30	update_state	source: Path, step: Step, state_dir: Path	yes
+module	src/wikidata/state.py	38	get_all_state	state_dir: Path, pattern: str='*'	yes
+module	src/wikidata/state.py	46	get_chunk_state	state_dir: Path, chunk_idx: int	yes
+module	src/wikidata/state.py	58	last_chunk	state_dir: Path	yes
+module	src/wikidata/state.py	73	init_files	files: list[Path], state_dir: Path	yes
+module	src/wikidata/state.py	79	get_next_chunk	state_dir: Path, below: Step=Step.COMPLETE	yes
+module	src/wikidata/state.py	86	validate_chunk_outputs	chunk_idx: int, state_dir: Path, output_dir: Path, tables: list[str]	yes
+module	src/wikidata/state.py	111	get_file_step	filename: str, state_dir: Path	yes
+module	src/wikidata/state.py	120	file_at_or_past	filename: str, step: Step, all_state: pl.DataFrame	yes
+extension	wikidata_reshape	-	Buffer	(descriptor or type)	yes
+extension	wikidata_reshape	-	BuiltTerms	(descriptor or type)	yes
+extension	wikidata_reshape	-	BuiltTerms.write	(self, /, set, len, ids, dsts)	yes
+extension	wikidata_reshape	-	Bz2Decoder	(threads, slots=None, backend='native')	—
+extension	wikidata_reshape	-	Bz2Decoder.write	(self, /, data)	yes
+extension	wikidata_reshape	-	Bz2Decoder.close	(self, /)	yes
+extension	wikidata_reshape	-	Bz2Decoder.readinto	(self, /, buffer)	yes
+extension	wikidata_reshape	-	Bz2Decoder.lines	(self, /, count)	yes
+extension	wikidata_reshape	-	Bz2Decoder.cancel	(self, /)	yes
+extension	wikidata_reshape	-	Bz2Decoder.join	(self, /)	yes
+extension	wikidata_reshape	-	Bz2Decoder.threads	(descriptor or type)	—
+extension	wikidata_reshape	-	Bz2Decoder.kernels	(descriptor or type)	yes
+extension	wikidata_reshape	-	Bz2Decoder.backend	(descriptor or type)	—
+extension	wikidata_reshape	-	Lines	(descriptor or type)	yes
+extension	wikidata_reshape	-	Lines.release	(self, /)	yes
+extension	wikidata_reshape	-	Lines.nbytes	(descriptor or type)	yes
+extension	wikidata_reshape	-	claims_batches	(plan, data, offsets, first, rows, batch_rows, index=None)	yes
+extension	wikidata_reshape	-	entity_rows	(lines, threads=1)	yes
+extension	wikidata_reshape	-	entity_rows_built	(lines, plan, scholarly, batch_bytes, terms=False)	yes
+extension	wikidata_reshape	-	fused_partitions	(len, ids, columns, dsts, one_file=False, rows=None)	yes
+extension	wikidata_reshape	-	merge_built_keys	(paths, jobs, out_dir, group_name, max_rows, threads, keep_open)	yes
+extension	wikidata_reshape	-	rayon_threads	()	yes

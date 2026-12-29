@@ -238,3 +238,25 @@ unlink, refuses directory aliases and has tests for late-table refusal and
 symlinked parents. Receipts require the checkpoint tree and per-repo
 reclamation counts with timestamps before scholar's first compaction.
 [Reproduction](../../bench/full/pathlab/README.md) covers all arms.
+
+## Measured screen, 7 MB/s
+
+[Raw calls and stages](2026-12-29-release-path/screen/) in execution order
+below. One pass per arm. The first row repeats the candidate pilot.
+Implementation work continued during the screen (see code.describe in
+each receipt, including dirty trees). No speed ranking from these samples.
+Every input, row count and final digest agrees. RSS is the sampled process
+tree sum and can double-count shared pages.
+
+| Arm | Wall s | CPU s | Up MB | Down MB | Peak RSS MB |
+|---|---:|---:|---:|---:|---:|
+| both | 113.11 | 251.3 | 101.52 | 0 | 5696 |
+| base | 147.94 | 303.4 | 205.60 | 104.08 | 5729 |
+| local | 133.16 | 292.5 | 101.52 | 0 | 5678 |
+| keep | 127.01 | 267.0 | 205.60 | 0 | 5670 |
+| order | 147.55 | 304.3 | 205.60 | 104.08 | 5710 |
+| last | 153.83 | 317.5 | 101.52 | 0 | 6415 |
+
+Reject the symmetric last order on present evidence. The model pays for
+scholar claims just before the dependent build, and the sample shows no
+reason to prefer it. Keep-only leaves the uplink service floor intact.

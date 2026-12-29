@@ -185,6 +185,12 @@ def collect(out, arm, rate):
                    digest=r["post"]["published_digest"], all_files=all_files,
                    up=sum(c["bytes"] for c in up), down=sum(c["bytes"] for c in down),
                    local=sum(c["bytes"] for c in restored), **r["total"])
+    if marker.exists():
+        # Outside the clock. Measure final occupancy separately from
+        # the periodic peak samples. The stand-in is on this same disk.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from monitor import du
+        summary["end_work_tree_bytes"] = du(hub.parent)
     raw = {k: r[k] for k in ("config", "code", "post", "finalised", "dump", "outputs", "stages",
                              "finalise_runs", "standin_overhead")}
     if feed_path.exists():

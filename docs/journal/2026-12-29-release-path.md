@@ -654,3 +654,14 @@ every private placement to a restoration by inode, size and modification
 timestamp. Recovery checks both inventories and markers after each
 successful finalisation, so a second pass cannot mask an incomplete first
 pass. Ledger appends and the mode marker make no power-loss guarantee.
+
+## Handoff qualification plan
+
+Single intervention on the combined private arm. Three alternating
+pairs at the original 7 MB/s sample cadence, both versus retire.
+One retire-first diagnostic. Then one fine 7 replay each for both,
+retire and retire-first. Include wall, CPU, sampled peak and a separate
+walk of allocated bytes at the end outside the clock. The latter
+includes the local sink and counts each linked inode once. Removal of
+a private file name alone does not measure space released. Reject if
+a private file survives the retire arms or any stock data differs.

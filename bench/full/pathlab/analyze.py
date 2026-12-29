@@ -37,13 +37,13 @@ def report(folder, fp):
     return runs
 
 
-def paired(runs, metric, prefix="p", count=6, rate=7):
-    a, b = [[runs[f"{prefix}{i}", arm, rate]["summary"][metric] for i in range(1, count + 1)] for arm in ("base", "both")]
+def paired(runs, metric, prefix="p", count=6, rate=7, arms=("base", "both")):
+    a, b = [[runs[f"{prefix}{i}", arm, rate]["summary"][metric] for i in range(1, count + 1)] for arm in arms]
     log_ratios = [math.log(y / x) for x, y in zip(a, b)]
     m = statistics.mean(log_ratios)
     half = {3: 4.302653, 6: 2.570582}[count] * statistics.stdev(log_ratios) / math.sqrt(count)
-    return dict(base_mean=statistics.mean(a), both_mean=statistics.mean(b),
-                ratio=math.exp(m), low=math.exp(m - half), high=math.exp(m + half))
+    return {arms[0] + "_mean": statistics.mean(a), arms[1] + "_mean": statistics.mean(b),
+            "ratio": math.exp(m), "low": math.exp(m - half), "high": math.exp(m + half)}
 
 
 if __name__ == "__main__":

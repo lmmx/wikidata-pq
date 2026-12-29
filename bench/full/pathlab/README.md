@@ -264,3 +264,14 @@ tail add up to observed wall. The clock is anchored at the first data
 request. Group and commit reservations exclude the card calls. A service
 gap can include compute, non-data activity and scheduling overhead.
 The chart requires all six pairs at 7 MB/s.
+
+```sh
+python "$lab/handoff.py" "$root/handoff" --cache "$root/cache"
+python "$lab/handoff.py" "$root/handoff" > "$root/handoff/runs.csv" 2> "$root/handoff/intervals.json"
+```
+
+This compares the retained and retired private checkpoints, with three
+pairs (h1–h3) at actual sample sizes, one original-order diagnostic,
+and three individual fine replays (f1). Both private arms move the same
+publication bytes. The end-of-run work tree count is sampled after the
+timed stages and includes the local stand-in.

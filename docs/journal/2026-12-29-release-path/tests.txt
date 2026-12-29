@@ -1,7 +1,10 @@
+test_bounds (test_archive.Archive.test_bounds) ... ok
 test_calls (test_archive.Archive.test_calls) ... ok
 test_fragments (test_archive.Archive.test_fragments) ... ok
+test_reconstruction (test_archive.Archive.test_reconstruction) ... ok
 test_recovery (test_archive.Archive.test_recovery) ... ok
 test_reports (test_archive.Archive.test_reports) ... ok
+test_service (test_archive.Archive.test_service) ... ok
 test_stock (test_archive.Archive.test_stock) ... ok
 test_bad_length (test_pipe.Pipe.test_bad_length) ... ok
 test_calls (test_pipe.Pipe.test_calls) ... ok
@@ -41,6 +44,6 @@ test_shared (test_sink.TestSink.test_shared) ... ok
 test_tree (test_sink.TestSink.test_tree) ... ok
 
 ----------------------------------------------------------------------
-Ran 23 tests in 11.140s
+Ran 26 tests in 4.291s
 
 OK

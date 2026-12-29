@@ -88,8 +88,9 @@ class Archive(unittest.TestCase):
         for script, wanted in [("model", "grid"), ("sensitivity", "stress"), ("retention", "retention")]:
             result = subprocess.check_output([sys.executable, Path(__file__).with_name(script + ".py")])
             self.assertEqual(result, (DATA / f"{wanted}.csv").read_bytes())
-        for directory in (DATA, DATA / "replay"):
-            p = subprocess.run([sys.executable, Path(__file__).with_name("analyze.py"), directory / "raw"],
+        for directory in (DATA, DATA / "replay", DATA / "fine"):
+            options = ["--pairs-only"] if directory.name == "fine" else []
+            p = subprocess.run([sys.executable, Path(__file__).with_name("analyze.py"), directory / "raw", *options],
                                check=True, capture_output=True)
             self.assertEqual(p.stdout, (directory / "runs.csv").read_bytes())
             saved = json.loads((directory / "intervals.json").read_text())

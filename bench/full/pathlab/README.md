@@ -160,6 +160,24 @@ The first command uses only the standard library and the checkout. It
 checks the regenerated scenario grids, paired intervals, call accounting,
 digest identities and reservation intervals for each archived case.
 
+## Paired checkpoint
+
+The archived fine series stops after its 16 paired runs. Reproduce these
+results without requesting any unpaired diagnostics or running a release.
+
+```sh
+d=docs/journal/2026-12-29-release-path
+lab=bench/full/pathlab
+python "$lab/analyze.py" "$d/fine/raw" --pairs-only
+python "$lab/test_archive.py"
+```
+
+To continue the full fine protocol later, use a fresh output directory
+with copies of fine/raw and fine/clock.json. Pass the archived
+fine/calibration.json.gz as the reference to replay.py. The driver
+checks the existing paired receipts and skips those runs. Do not
+reuse an incomplete work tree.
+
 ## Change only the fixture's group cadence
 
 To test the coarse first upload, start a separate calibration and replay.

@@ -51,7 +51,7 @@ if __name__ == "__main__":
     if (folder / "r1-base-7.json.gz").exists():
         from replay import report as replay_report
 
-        order = replay_report(folder)
+        order = replay_report(folder, paired_only="--pairs-only" in sys.argv[2:])
         results = {(f"r{i}", arm, rate): read(folder / f"r{i}-{arm}-{rate}.json.gz") for i, arm, rate in order}
         stats = {k: paired(results, k, "r", 3) for k in METRICS}
         if ("r3", "base", 30) in results:

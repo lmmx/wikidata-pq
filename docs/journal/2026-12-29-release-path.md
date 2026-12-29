@@ -3,6 +3,36 @@
 Starting at d5caf136 (#267 and #268). Offline experiments only, no change to the
 release default, no new remote API, no promotion. [Records](2026-12-29-release-path/).
 
+## Paired checkpoint · 16:05 UTC
+
+**The roughly 35% reduction repeated under imposed 7 MB/s release
+traffic.** With 60 closes the paired reductions were 34.8%, 36.4%
+and 36.5%. Geometric reduction 35.9% (95% interval 33.4–38.3%).
+Compare the earlier six-close 36.4%. This is elapsed time on a real
+offline pipeline under a synthetic traffic budget. No live release
+or fast-link improvement established. The unscaled 7 MB/s sample
+does not establish a wall improvement either.
+
+[All 16 paired runs](2026-12-29-release-path/fine/runs.csv) ·
+[Intervals](2026-12-29-release-path/fine/intervals.json) ·
+[Calls and checks](2026-12-29-release-path/fine/raw/) ·
+[26 passing tests](2026-12-29-release-path/tests.txt).
+At 60 MB/s the single pair was 311.37 to 311.55 s, at 120 it was
+282.17 to 293.89 s. The three 30 MB/s pairs were neutral. All sixteen
+match both stock digests, both completion markers and the publication
+inventory. No changed placement. The checks for verified data,
+corruption, restart, guarded deletion and idempotent cleanup remain.
+
+**Paused at the paired boundary.** Measured code a4bd9f8. No jobs
+remain running or scheduled. The first unpaired keep diagnostic was
+stopped and excluded. The other three fine diagnostics, physical pipe
+campaign, additional kill-marker matrix and real table-retirement runs
+have no result here. Their protocols below are plans. The retained
+candidate passed real process recovery and the lean screen verified
+cleanup. Per-table retirement has unit checks and a disk model only.
+No production change or deployment. Resume from a fresh work directory
+with the cached mix and [instructions](../../bench/full/pathlab/README.md).
+
 ## Current State
 
 **Keep the published format. Avoid transmitting the intermediate groups.**

@@ -56,7 +56,7 @@ def run(cache, root, reference):
             raise ValueError(f"parity failure in {name}")
 
 
-def report(raw):
+def report(raw, paired_only=False):
     reference = None
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(["round", "arm", "rate", "measured_wall", "cpu", "source_end", "split_end",
@@ -64,6 +64,8 @@ def report(raw):
                      "down_service", "first_group", "last_group", "first_commit", "gate_s", "peak_rss_mb", "peak_work_bytes"])
     profile = json.loads((raw.parent / "clock.json").read_text())
     order = plan(profile)
+    if paired_only:
+        order = [entry for entry in order if entry[1] in ("base", "both")]
     for i, arm, rate in order:
         with gzip.open(raw / f"r{i}-{arm}-{rate}.json.gz") as f:
             r = json.load(f)

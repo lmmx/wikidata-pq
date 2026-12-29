@@ -1,0 +1,9 @@
+fetch 20261019 full - -
+run 20261019 full local overlap
+fetch 20261019 windows24x25m - -
+run 20261019 windows24x25m local overlap
+run 20261019 windows24x25m stream overlap
+comparison parsed
+fetch 20261012 custom-quick - -
+run 20261012 custom-quick local serial
+compared retained results with report.py: Streaming took +36.2 s against local; its download took 86.7 s, so 58% of the download was hidden behind the processing (1 - extra wall / download wall).

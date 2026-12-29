@@ -1,0 +1,5 @@
+8f7720b543af7cbaf0b063114551abccc8b46619 v17.12.0 Counter({('AMD EPYC 7763 64-Core Processor', 4): 4, ('AMD EPYC 9V45 96-Core Processor', 4): 1, ('AMD EPYC 9V74 80-Core Processor', 4): 1})
+split [11858, 14047, 12446, 8265, 13328, 11923] after mean 11977.83 median 12184.5 report constant 12000
+pipeline [5873, 6459, 6164, 3769, 5857, 5521] after mean 5607.17 median 5865.0 report constant 5700
+finalise [8432, 8459, 8272, 5282, 8510, 8382] after mean 7889.5 median 8407.0 report constant 7980
+No inference of a different aggregation method or runner selection in the original research.

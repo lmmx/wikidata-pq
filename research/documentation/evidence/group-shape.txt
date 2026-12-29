@@ -1,0 +1,5 @@
+as shipped group 1 natural target 188544 applied 188544 file counts 7 32 all rows and order equal, x3 files identical True
+as shipped group 2 natural target 280954 applied 280954 file counts 7 23 all rows and order equal, x3 files identical False
+as shipped group 5 natural target 558667 applied 558667 file counts 7 13 all rows and order equal, x3 files identical False
+target of the 1-chunk group everywhere group 2 natural target 280954 applied 188544 file counts 7 32 all rows and order equal, x3 files identical True
+target of the 1-chunk group everywhere group 5 natural target 558667 applied 188544 file counts 7 32 all rows and order equal, x3 files identical True

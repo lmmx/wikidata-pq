@@ -183,6 +183,12 @@ Each workflow job runs one internal round, retaining that round’s outputs for 
 
 Before each arm the harness reads the inputs, imports packages and touches 3 GiB of memory. These steps are in the job’s core duration and outside the stage measurements. They don’t guarantee identical cache states.
 
+### Does grouping change the published files?
+
+Give [the group test](../scripts/test_group_rule.py) the quick inputs. It varies how many chunks close together and compares each output file byte for byte, in the ordinary finalise and in the run on three times the rows. With the four quick inputs, groups of 1, 2 and 5 gave the same files in both comparisons.
+
+For a different input check the file target as well. On four synthetic chunks the first pass wrote seven files every time. The triple pass wrote 32, 23 and 13. The rows for each key still compared equal in order. Why? The triple pass sets a target from the **mean compressed size of a claims group file**. Closing larger groups changed that mean. Holding the target fixed at the first run’s 188,544 bytes in a diagnostic copy gave 32 identical files every time. The production release has a separately configured target. A failed file comparison is worth investigating even if the rows match.
+
 ## The pull request comment
 
 | Event | Before and after | Workload and checks | Destination |

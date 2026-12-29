@@ -173,3 +173,50 @@ Opening of the generated view, in place of the paragraph under Records.
 * `before` — “Baseline commit. Defaults to the candidate’s first parent. Use a revision compatible with this harness.”
 * `tier` — “Workload. Quick takes four source files (five parts), full takes eleven and cycles the seven parts six times.”
 * `suite` — “Checks. Full runs all sections inline. PR reports the core and native decoder first, then any extras selected by the changes.”
+
+### bench/full/run.py, module description used by the parser
+
+> Measure the work of the release pipeline on one machine with a local directory in place of the Hub. See bench/full/README.md for the samples and disk requirements.
+>
+> ```text
+> run.py fetch  --release R [--prefix-gb N | --windows K --window-mb W | --custom NAME --file PATH]
+> run.py run    --release R [--prefix-gb N | --windows K --window-mb W | --custom NAME]
+>               [--source local|stream] [--orchestration overlap|serial] [...]
+> run.py report OUT_DIR [OTHER_OUT_DIR]
+> ```
+>
+> `fetch` prepares a bz2 file and metadata. An existing pair is reused without checking the bytes again. A fresh whole fetch checks md5 and compares sha1 when available. Prefixes and windows keep a digest of the sample. Use a new custom name for a new local file.
+>
+> `run` uses the cache by default. A stream includes the time to fetch the input and lets the split follow the growing file. Custom files are local only. Overlap starts both sets alongside the split and checks them again afterwards. Serial waits for the split and processes scholar then main. Finalise can overlap passes in either mode. No promotion.
+>
+> `report` regenerates reports from raw records in existing result directories. A comparison is descriptive. Check inputs and settings first. For two directories containing only result.json use `python bench/full/report.py A B` instead.
+
+For `--keep-dump` use “Move a successful stream into a vacant cache path. Use one file system for work and cache. A whole dump then needs fetch to supply metadata.” For `--connections` use “Connections for a scaled stream (1 to 3). The whole download uses WIKIDATA_DUMP_CONNECTIONS.” For `--prefix-gb` use “Sample an initial range of the bz2 file in decimal GB. Leave room at the end and include both sets.”
+
+### Justfile above bench-full
+
+> Time a local or streaming bz2 input through finalise with an on-disk stand-in for Hub calls. A stream includes download time. For local runs fetch first using the same date and scale. An existing cache pair is trusted. See bench/full/README.md for checksums, defaults and disk requirements.
+
+### bench/full/standin.py, opening description
+
+> In place of each supported remote operation use files below `root/{owner}__{repo}/{revision}`. Prefer hard links for file paths. Copy on link failure. Byte uploads may be written directly. The placement log records the new destination’s inode, size and modification time. At the end compare those attributes for the last placement at each surviving path. The optional published digest covers Parquet paths and bytes separately.
+>
+> Log calls, files and logical bytes. No Hub transfers take place. The local work, including hashing, contributes to the run’s time. When a caller asks for a file’s SHA256, reuse a cached result keyed by device, inode, size and modification time where possible. The hash log records work done on misses. It doesn’t time the other costs of this substitute.
+
+### bench/full/report.py, generated headings and sentences
+
+Preserve all field names and numbers. The following copy is for new reports. Leave the archived summaries with the runs that produced them.
+
+| Output or location | Replacement text around the existing values |
+|---|---|
+| `CI_MODEL.what` | “Fixed comparison from the October 2026 bench 17.12 investigation. The three assumed stage times are 12,000, 5,700 and 7,980 seconds for four cores and a 103,488,697,311-byte dump.” |
+| Dump line | “Input, with checksums where recorded. A missing value means the record supplies no value.” |
+| Time to first processed chunk | “First sample with a split-manifest entry. First sample of a numbered part in each set.” |
+| Peak RSS, every process at once | “Peak sampled sum of RSS in the monitored trees (shared pages may count more than once).” |
+| Other work on the machine | “Estimated busy CPU beyond the measured stages, including the monitor and sampling error.” |
+| Stage headings | “Peak sampled tree RSS (MB)”, “bound heuristic”. For finalise runs, “largest process (MiB)”. |
+| Transfers | “Logical bytes handled by the stand-in. No Hub link timed.” For the scenarios use “at an assumed 7 MB/s” and “at an assumed 60 MB/s”. |
+| The stand-in’s own cost | “Time spent computing file hashes in the stand-in.” |
+| Linked files changed | “Last placements with changed inode, size or modification time among destinations still present.” |
+| Streaming | “Input file growth, MB/s over ten sampling intervals. First split-manifest entry observed. Latest manifest counts sampled by download end.” |
+| `compare` final sentence | “Stream minus local elapsed {extra} s. With {download} s spent on the download stage, 1 − difference / download = {fraction}. This can fall outside 0–100%. It doesn’t isolate time waiting for bytes.” |

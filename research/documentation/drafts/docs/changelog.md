@@ -1,6 +1,6 @@
 # Changelog
 
-These are selected changes by date. The commands, timings and defaults in an entry belong to that date. The benchmark has its own versions and [history](guide/bench-history.md).
+These are selected changes by date. The Python project declares 0.1.0. Dataset releases are identified by dump date. Commands, timings and defaults in a dated entry belong to that date. The benchmark has its own versions and [history](guide/bench-history.md).
 
 ## Through 2026-12-29
 
@@ -15,12 +15,17 @@ There is a [known failure](reference/process.md#the-older-reference-layout) when
 
 - **The entities table kept every entity again.** Partitioning dropped rows with a null
   field, and an item's `datatype` is always null, so release 20260928's entities had only
-  the properties (13,929 rows in the main set, 1 in the scholarly). Entities are no longer
+  the properties in the [recorded counts](https://github.com/lmmx/wikidata-pq/blob/master/docs/journal/2026-10-06-entities-dropped.md) (13,929 rows in the main set, 1 in the scholarly). Entities are no longer
   filtered, and partitioning now stops if it writes fewer entities rows than it was given.
-  `scripts/rebuild_entities.py` makes the table again from the dump without touching the
-  other tables; `scripts/hub_audit.py` reports the rows of every table on the Hub.
-- Dataset cards go to `main` once a release is promoted (its branch deleted), not only to
-  the release's branch.
+  The [repair script](reference/scripts.md) for this release could rebuild the entities
+  from the dump and reset their ledgers. `scripts/hub_audit.py` reports rows from Parquet footers.
+
+  For example, start with the item Q31 and the property P31. Before October 3 the entities
+  schema had no place for the property's datatype. Adding the column made the difference
+  between the rows visible. P31 has a value there. Q31 has a null. At the time we dropped
+  every row with any null before partitioning, leaving P31 alone. From October 6 we keep
+  both rows and check the count.
+- Dataset cards go to the release branch while it exists and to `main` if the branch is gone. Branch absence alone doesn’t establish promotion.
 - Dataset cards show a sample value that is not a string as JSON: a sitelink with no
   badges (`null`) or with some (`["Q17437796"]`). Writing the cards had stopped on the
   links sample of a release dump, whose `badges` is a list.
@@ -44,11 +49,13 @@ There is a [known failure](reference/process.md#the-older-reference-layout) when
   sorted files. Release 20260928's claims went up twice (45 GB, about 1.8 h each time). A
   release's claims_labels is built straight into compaction's input instead of being
   uploaded and downloaded again. See [Compaction](reference/compact.md).
-- **claims_labels' refs take about 2 s a claims file instead of about 50 s.** Only each
-  snak's property, value id and unit are read, and pyarrow takes the qualifier and
-  reference snaks out of their lists without copying, instead of Polars exploding them
-  (29 of the 30 s that remained). Same refs, 7 GiB instead of 22. Measured with
-  `scripts/refs_bench.py`.
+- **Collecting the refs for claims_labels.** On the [529 MB part tested](https://github.com/lmmx/wikidata-pq/blob/master/docs/journal/2026-10-05-sort-speed.md)
+  the time fell from 46 s to 29 s when we read just the property, value id and unit of
+  each snak. Of those 29 s, about one went on reading. That left the work of getting
+  the snaks out of the nested arrays, converting to Polars and collecting the unique refs.
+  Flattening in PyArrow first brought the total to about 2 s. All four methods in
+  `scripts/refs_bench.py` gave the same 871,948 refs. The first peaked at 22.3 GiB,
+  the last at 6.8 GiB.
 - **Finalise's other loops run in worker processes** (`WIKIDATA_FINALISE_WORKERS`, default
   6, replacing `WIKIDATA_SORT_WORKERS`): claims_labels' refs (a claims file a job, 2 at once
   kept as they finish), compaction (an output file a job), the sort of keys
@@ -103,9 +110,10 @@ There is a [known failure](reference/process.md#the-older-reference-layout) when
 - **Releases from the official dumps.** `WIKIDATA_RELEASE` selects a dump by date:
   `download-dump`, `split-dump`, per-release working directories, and a build branch per
   repo with `promote-release` to `main`.
-- **Every field of the dump is kept.** Snak types and hashes, statement ids, types and
-  qualifier order, reference hashes and snak order, sitelink badges, datavalue types, and
-  a seventh table, `entities`.
+- **More of the dump is kept.** Snak types and hashes, statement ids, types and
+  qualifier order, reference hashes and snak order, sitelink badges, datavalue types,
+  and a seventh table, `entities`. See October 3 and October 6 for the datatype and
+  item-row corrections.
 - A release's claims_labels is built at finalise from its sorted claims and labels.
 - Dataset cards for releases.
 - Requests to dumps.wikimedia.org carry a descriptive User-Agent.
@@ -123,22 +131,22 @@ There is a [known failure](reference/process.md#the-older-reference-layout) when
 
 ## 2026-09-29
 
-- **Compaction.** Each key's group files are rewritten into files of about 500 MB on the
-  Hub.
+- **Compaction.** Each key's group files are rewritten with a target of 500 MiB.
+  Splits are between groups. A single source can be bigger than the target.
 
 ## 2026-09-27
 
 - **Quarantine.** Snaks on deleted properties are pruned from claims with polars-genson's
-  `prune` (about 3× faster than before) and kept in `quarantine/`.
+  `prune` and kept in `quarantine/`.
 - A main snak collapsed to a bare property id is handled.
-- Downloads retry transient Hub errors for about three hours.
+- Downloads retry selected Hub errors with up to 3 h 3 min 30 s of sleeps. Time spent in the attempts is extra.
 - Parquet outputs are written atomically.
 - Dataset cards for the six tables.
 
 ## 2026-09-26
 
 - **Grouped push with post-check.** Partitioned chunks are merged and uploaded in groups,
-  verified by sha256, and the run continues through every chunk.
+  checked for size and LFS SHA-256 or Git blob id, then cleaned up before continuing.
 - **claims_labels**: the label maps repeated in every claim are moved to their own table,
   split by language.
 - **Claims are not split by language**: one row per statement, in one folder `all`.

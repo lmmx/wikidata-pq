@@ -1,0 +1,7 @@
+Historical source locations 77 entries 14
+dac9803 datatype column False after partition preparation ['Q31', 'P31']
+52bf22c datatype column True after partition preparation ['P31']
+386b392 datatype column True after partition preparation ['Q31', 'P31']
+d5caf13 datatype column True after partition preparation ['Q31', 'P31']
+same 43 routing ids
+original retry sleeps only 11010 s

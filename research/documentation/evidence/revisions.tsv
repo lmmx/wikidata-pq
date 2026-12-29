@@ -1,0 +1,78 @@
+docs/changelog.md	heading	tree	author_date	source	line	key
+7	2026-10-06	386b392eba1807ff94afa126c14c52ee04d4ca46	2026-10-06	src/wikidata/partitioning/transforms.py	54	no row is
+7	2026-10-06	771cdb94ebcb3232b65a5afff656f9c32b3445e7	2026-10-06	src/wikidata/main.py	339	tbl == Table.ENTITIES
+7	2026-10-06	771cdb94ebcb3232b65a5afff656f9c32b3445e7	2026-10-06	scripts/rebuild_entities.py	27	def
+7	2026-10-06	f53dff834c4aa96f7cb20b55172cc6905733ad28	2026-10-06	scripts/hub_audit.py	12	def
+7	2026-10-06	771cdb94ebcb3232b65a5afff656f9c32b3445e7	2026-10-06	src/wikidata/cards.py	260	def _card_revision
+7	2026-10-06	aeb99e593b37361e4332e8a816626b19e7376214	2026-10-06	src/wikidata/cards.py	161	json.dumps
+21	2026-10-05	c328137996f6f21be6ae1d20ebe3befaa0281d8e	2026-10-05	src/wikidata/push/groups.py	33	max(4,
+21	2026-10-05	c328137996f6f21be6ae1d20ebe3befaa0281d8e	2026-10-05	src/wikidata/compact.py	95	def _chunk_range
+21	2026-10-05	24ffa5aded7690346333df01881ae0bdcc445ab2	2026-10-05	scripts/release_eta.py	20	def
+21	2026-10-05	a739602b095e056909ec6e79863351b5257032cc	2026-10-05	src/wikidata/compact.py	495	def keep_as_hub_copy
+21	2026-10-05	d68f28d7a16d255c38ef612dd1e3bc2f80f2e9be	2026-10-05	src/wikidata/claims_labels.py	50	"""staged"""
+21	2026-10-05	d68f28d7a16d255c38ef612dd1e3bc2f80f2e9be	2026-10-05	src/wikidata/config.py	125	FINALISE_WORKERS =
+21	2026-10-05	610127265b82b88a48371088a75a993a324a36f6	2026-10-05	src/wikidata/claims_labels.py	119	def _refs_leaves
+21	2026-10-05	b8a8129571c67c4c8cb6ee75432f4b181a897a4f	2026-10-05	src/wikidata/claims_labels.py	141	list_flatten
+21	2026-10-05	b8a8129571c67c4c8cb6ee75432f4b181a897a4f	2026-10-05	scripts/refs_bench.py	18	def
+21	2026-10-05	dc5cb66054975e6dd59dd273349db3d081d21878	2026-10-05	src/wikidata/sort_by_id.py	240	def _additive_exprs
+21	2026-10-05	dc5cb66054975e6dd59dd273349db3d081d21878	2026-10-05	src/wikidata/config.py	177	SORT_BUCKET_WRITE_BYTES =
+21	2026-10-05	362c379c8fdae5308f3706e87bddc52ce323d345	2026-10-05	src/wikidata/sort_by_id.py	130	def _in_parallel
+21	2026-10-05	362c379c8fdae5308f3706e87bddc52ce323d345	2026-10-05	src/wikidata/config.py	177	SORT_WORKERS =
+21	2026-10-05	56f9ac658f5de5831ae9508bf041de8bc249e601	2026-10-05	src/wikidata/parallel.py	22	def
+64	2026-10-04	0a1c720e1776e4921bfe0769ec21e1246ab196d0	2026-10-04	src/wikidata/pool.py	22	def closable
+64	2026-10-04	0a1c720e1776e4921bfe0769ec21e1246ab196d0	2026-10-04	src/wikidata/state.py	45	def get_chunk_state
+64	2026-10-04	6243a2cde830b04716cb4b1db49d7eb09be11bc3	2026-10-04	src/wikidata/config.py	120	CHUNK_WORKERS =
+64	2026-10-04	f9a0532ef7093c7e647e7f45fe31d14e4c39a3a8	2026-10-04	scripts/bench_workers.py	28	def
+64	2026-10-04	0a1c720e1776e4921bfe0769ec21e1246ab196d0	2026-10-04	scripts/test_pool.py	19	def
+75	2026-10-03	f2172dd41a9d0d889229a6b4a739d3b9deb29e1c	2026-10-03	Justfile	57	release release previous
+75	2026-10-03	f2172dd41a9d0d889229a6b4a739d3b9deb29e1c	2026-10-03	src/wikidata/hub.py	55	FINALISE_DONE
+75	2026-10-03	f2172dd41a9d0d889229a6b4a739d3b9deb29e1c	2026-10-03	src/wikidata/main.py	178	FINALISE_DONE =
+75	2026-10-03	52bf22c130730f590c6ce9a6d365bacc4ba13ffc	2026-10-03	src/wikidata/process.py	41	"""datatype"": pl.String,"
+75	2026-10-03	4d592e64634454d877ae37a80b3d99b33a9c7df8	2026-10-03	src/wikidata/process.py	373	def _narrower
+75	2026-10-03	4d592e64634454d877ae37a80b3d99b33a9c7df8	2026-10-03	pyproject.toml	15	polars-genson
+75	2026-10-03	f262b28072eb4099bac1bfdf093702220793e27c	2026-10-03	pyproject.toml	15	polars-genson
+75	2026-10-03	2b50cd60c2a38d5731b0153e5d95a0a7dbcd8a11	2026-10-04	uv.lock	2505	0.9.6
+75	2026-10-03	daedfc0cbdc68439befaafa74d9bf2b6c074d597	2026-10-03	scripts/release_eta.py	22	def
+88	2026-10-02	a276b127d2e1dfc87a2d55d7f5dfe63ae701d8ca	2026-10-02	src/wikidata/scholarly.py	13	SCHOLARLY_CLASSES =
+88	2026-10-02	a276b127d2e1dfc87a2d55d7f5dfe63ae701d8ca	2026-10-02	src/wikidata/dump.py	357	def route
+88	2026-10-02	5876d22e60ee1ad78ada0bb122b9225b3d343f17	2026-10-02	scripts/p31_survey.py	32	def
+94	2026-10-01	9a45924db69293b65991f73fd659bd2fc0c3e011	2026-10-01	src/wikidata/config.py	16	RELEASE =
+94	2026-10-01	0355ad1b1af29f8405f039d7dec40f5387a6f887	2026-10-01	src/wikidata/config.py	105	HUB_REVISION =
+94	2026-10-01	0355ad1b1af29f8405f039d7dec40f5387a6f887	2026-10-01	pyproject.toml	33	promote-release
+94	2026-10-01	dac980365345edeed33bc9ac14a58ca76cb9a1f1	2026-10-01	src/wikidata/dump.py	195	def entity_row
+94	2026-10-01	dac980365345edeed33bc9ac14a58ca76cb9a1f1	2026-10-01	src/wikidata/process.py	34	"SITELINK_FIELDS[""badges""]"
+94	2026-10-01	dac980365345edeed33bc9ac14a58ca76cb9a1f1	2026-10-01	src/wikidata/process.py	37	ENTITY_SCHEMA =
+94	2026-10-01	1694e1a9fb9e0fd97a613c6764ff1ef4409daed2	2026-10-01	src/wikidata/claims_labels.py	31	STAGES =
+94	2026-10-01	7a5b8b594af687586ce29cf2a623da89149d39fb	2026-10-01	src/wikidata/dump.py	45	USER_AGENT =
+94	2026-10-01	32e9351a328f6f9bf97cccee8c611b0adfd79659	2026-10-01	sae/train.py	10	Matryoshka
+108	2026-09-30	d9c530c1f34f93b654b35c5831df0f05f549bd81	2026-09-30	src/wikidata/sort_by_id.py	8	part-
+108	2026-09-30	bc0e4afe93e8bbe38c3640ad2f37aba2b2bad2b0	2026-09-30	pyproject.toml	27	download-wikidata
+108	2026-09-30	cdaa99332f4149abcb18e62d964e20ee66d57558	2026-09-30	src/wikidata/cards.py	23	def
+108	2026-09-30	55eda3e67cfb994ca99b50b4ddf8d47d32554fc5	2026-09-30	src/wikidata/cards.py	208	run card-stats
+117	2026-09-29	0f00e150f48b5321d128d0160de33ad85326afb2	2026-09-29	src/wikidata/config.py	97	COMPACT_FILE_BYTES =
+122	2026-09-27	62217dbded6911c3f7d8b80a9cc8ebd2bcc0ecc8	2026-09-27	src/wikidata/process.py	298	prune=
+122	2026-09-27	fd4385e1ce9849cba2502acaa42edc85426eeda3	2026-09-27	src/wikidata/config.py	22	QUARANTINE_DIR =
+122	2026-09-27	7b25bd117c97258e95ec945331f2c9cc4b865588	2026-09-27	src/wikidata/process.py	164	"""mainsnak__string"":"
+122	2026-09-27	bc82a5782e00a78778911626d3d82476a1166fe4	2026-09-27	src/wikidata/pull/download.py	22	RETRY_DELAYS_S =
+122	2026-09-27	8e3aff250cd96edd1c6dc9e485a2f0688b4933b4	2026-09-27	src/wikidata/process.py	111	tmp.replace(dst)
+131	2026-09-26	6a71990246516518b8d8718a67e2576d7fe5d058	2026-09-26	src/wikidata/push/core.py	148	info.lfs.sha256
+131	2026-09-26	6a71990246516518b8d8718a67e2576d7fe5d058	2026-09-26	src/wikidata/push/core.py	130	def verify_group
+131	2026-09-26	9103ecd8cecbb8c539a9cfed0f5699eeaa2227ea	2026-09-26	src/wikidata/partitioning/transforms.py	55	CLAIMS_LABELS
+131	2026-09-26	1f7aeac87d66dd459a78801e8fc36f50aaa78430	2026-09-26	src/wikidata/config.py	51	UNSPLIT_KEY =
+131	2026-09-26	1f7aeac87d66dd459a78801e8fc36f50aaa78430	2026-09-26	src/wikidata/partitioning/claims.py	18	".explode(""value"""
+131	2026-09-26	96f67b7ea92d8455693754d3d48a2f238ac9bab0	2026-09-26	src/wikidata/main.py	163	ctx.Process(
+131	2026-09-26	f507feca5b186c9dc0503ad0e2ae9992fde99814	2026-09-26	src/wikidata/process.py	166	claims_schema
+131	2026-09-26	189fe95dd8266401e9abe90361a822a92350ad2b	2026-09-26	src/wikidata/process.py	93	"""sitelinks"": ""map"""
+131	2026-09-26	244fee7b807db06a1e5fab4067c647ac4eaa5edd	2026-09-26	src/wikidata/process.py	112	def check_ids
+144	2026-09-25	144f654f63e7d40d099bfc59163aab44915d22a8	2026-09-25	src/wikidata/process.py	46	decode=maps
+144	2026-09-25	144f654f63e7d40d099bfc59163aab44915d22a8	2026-09-25	src/wikidata/process.py	60	normalise_from_parquet(
+148	2026-01-14 to 2026-01-17	c394f642fb27c34d80864376c51bbfce2651f76a	2026-01-17	src/wikidata/process.py	34	def _map_schema
+148	2026-01-14 to 2026-01-17	208f55be29589d156d3b6fb4a89f90ac5f378a6f	2026-01-14	src/wikidata/process.py	86	DV_SCHEMA =
+148	2026-01-14 to 2026-01-17	e75b24c53333f02a233376281a6b637487fbdacf	2026-01-15	src/wikidata/process.py	115	longitude
+148	2026-01-14 to 2026-01-17	95affb827ff25c030cd2f474c4aed275cb803915	2026-01-16	src/wikidata/state.py	56	Step.
+148	2026-01-14 to 2026-01-17	365568a71f9a56f124f90c472fb74985e49ed50c	2026-01-16	src/wikidata/main.py	21	partition
+154	2025-10-08	11cc8914311021347cd0a3b18cf84e847b2ad312	2025-10-08	src/wikidata/process.py	60	normalise_from_parquet(
+158	2025-08-05 to 2025-08-12	cf736321c29c3946987ee880beb6ae9737c9338a	2025-08-10	src/wikidata/state.py	19	def update_state
+158	2025-08-05 to 2025-08-12	a4122c303e86af7690769d4635bf226fc945f121	2025-08-11	src/wikidata/pull/core.py	184	path.stat().st_size
+158	2025-08-05 to 2025-08-12	15235f48b2fad50e20a731aeba16b390238d8ddb	2025-08-09	testing_area/make_partitions.py	13	parquet
+158	2025-08-05 to 2025-08-12	f22599c8760bab1ecb5e2ab01ae8937edbf6c5cd	2025-08-12	src/wikidata/main.py	1	ThreadPoolExecutor

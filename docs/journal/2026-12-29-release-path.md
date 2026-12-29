@@ -711,3 +711,24 @@ removing the round trip, with material memory and disk costs.
 The three combined runs saw 16–18% machine steal versus 10–12%
 in baseline. Do not infer a stable CPU cost from these few pairs.
 No scaling of measured wall to a release.
+
+## Check the apparent 30 MB/s gain
+
+The single coarse replay had looked favourable at 30. Three fine pairs
+(BA, AB, BA) fail to establish any wall advantage. The preceding actual
+sample pair also lost. [All the paired calls](2026-12-29-release-path/fine/raw/).
+
+| At 30 | Base | Both | Paired ratio [95%] |
+|---|---:|---:|---:|
+| Wall s | 334.72 | 334.07 | 0.999 [0.897, 1.112] |
+| CPU s | 450.4 | 462.4 | 1.025 [0.778, 1.350] |
+| Peak tree RSS MB | 5,506 | 5,606 | 1.018 [0.939, 1.103] |
+| Peak work tree MB | 375.0 | 457.6 | 1.220 [1.197, 1.244] |
+
+Groups need 63.30 s of service, below 111.52 s to supply the source.
+Finalise started at 124.7–126.2 s in base and 120.6–122.5 s with both.
+Little wall gained before finalise. The base uplink has 172.52 s in gaps
+between data calls. Even the private arm has 110.93 s of gaps. Local
+processing, file counts and scheduler differences can dominate. Baseline
+and candidate gate waits were below 0.03 s per case. Do not use the
+model's 30 MB/s estimate to justify deployment on a fast link.

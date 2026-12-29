@@ -180,3 +180,17 @@ driver alternates three pairs per rate at 7 and 30 MB/s, one per rate
 at 60 and 120, then four single-arm interventions at 7. The analyzer
 reports paired intervals at 7 and 30 (suffix _30). Keep each series in
 its own directory so the clocks and expected group counts cannot mix.
+
+## Check smaller reusable fragments
+
+```sh
+python "$lab/fragments.py" "$root/series/p1-both-7" "$root/buckets/both"
+```
+
+Requires cc for the existing October offline Xet boundary code. Compare
+SHA-256 and length of every chunk against a perfect index across all
+repos. The first tree must still have both its private and final files.
+Measure the intermediate-to-final overlap and then final-to-multipart
+overlap for exactly the same entities. Separately count repetitions in
+each target. The two counts can overlap. No client or server is involved.
+The code loads one sample Parquet file at a time.

@@ -1,0 +1,319 @@
+{
+  "input": "5f00fb444fe63a2d3393dfc7e76fe9997148d149a4b094a467f2ec121b1d7c3e",
+  "chunker_sha256": "52c0ca16f5fcabd06fbb740391a3e40138f3893eba66b7f0dbd5e822341b28cf",
+  "groups": {
+    "total": {
+      "files": 2367,
+      "chunks": 3875,
+      "bytes": 104075886,
+      "matched_bytes": 0,
+      "repeated_bytes": 2006454
+    },
+    "repos": {
+      "permutans__wikidata-aliases": {
+        "files": 500,
+        "chunks": 500,
+        "bytes": 646437,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-claims": {
+        "files": 2,
+        "chunks": 476,
+        "bytes": 30901978,
+        "matched_bytes": 0,
+        "repeated_bytes": 136456
+      },
+      "permutans__wikidata-descriptions": {
+        "files": 539,
+        "chunks": 561,
+        "bytes": 3079555,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-entities": {
+        "files": 2,
+        "chunks": 11,
+        "bytes": 629802,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-labels": {
+        "files": 667,
+        "chunks": 680,
+        "bytes": 2027603,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-links": {
+        "files": 240,
+        "chunks": 240,
+        "bytes": 379577,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-aliases": {
+        "files": 13,
+        "chunks": 13,
+        "bytes": 23557,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-claims": {
+        "files": 4,
+        "chunks": 882,
+        "bytes": 53810355,
+        "matched_bytes": 0,
+        "repeated_bytes": 1869998
+      },
+      "permutans__wikidata-scholar-descriptions": {
+        "files": 292,
+        "chunks": 342,
+        "bytes": 8231380,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-entities": {
+        "files": 4,
+        "chunks": 14,
+        "bytes": 597861,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-labels": {
+        "files": 99,
+        "chunks": 151,
+        "bytes": 3741463,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-links": {
+        "files": 5,
+        "chunks": 5,
+        "bytes": 6318,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      }
+    }
+  },
+  "published_from_groups": {
+    "total": {
+      "files": 1388,
+      "chunks": 2962,
+      "bytes": 101461882,
+      "matched_bytes": 0,
+      "repeated_bytes": 3672576
+    },
+    "repos": {
+      "permutans__wikidata-aliases": {
+        "files": 276,
+        "chunks": 276,
+        "bytes": 408483,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-claims": {
+        "files": 1,
+        "chunks": 513,
+        "bytes": 30810824,
+        "matched_bytes": 0,
+        "repeated_bytes": 678977
+      },
+      "permutans__wikidata-claims_labels": {
+        "files": 136,
+        "chunks": 136,
+        "bytes": 199121,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-descriptions": {
+        "files": 302,
+        "chunks": 316,
+        "bytes": 2425544,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-entities": {
+        "files": 1,
+        "chunks": 9,
+        "bytes": 626798,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-labels": {
+        "files": 349,
+        "chunks": 366,
+        "bytes": 1643979,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-links": {
+        "files": 160,
+        "chunks": 160,
+        "bytes": 312573,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-aliases": {
+        "files": 7,
+        "chunks": 7,
+        "bytes": 19592,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-claims": {
+        "files": 1,
+        "chunks": 859,
+        "bytes": 53880994,
+        "matched_bytes": 0,
+        "repeated_bytes": 605029
+      },
+      "permutans__wikidata-scholar-claims_labels": {
+        "files": 34,
+        "chunks": 37,
+        "bytes": 209812,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-descriptions": {
+        "files": 75,
+        "chunks": 183,
+        "bytes": 6708855,
+        "matched_bytes": 0,
+        "repeated_bytes": 2388570
+      },
+      "permutans__wikidata-scholar-entities": {
+        "files": 1,
+        "chunks": 9,
+        "bytes": 571734,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-labels": {
+        "files": 43,
+        "chunks": 89,
+        "bytes": 3640061,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-links": {
+        "files": 2,
+        "chunks": 2,
+        "bytes": 3512,
+        "matched_bytes": 0,
+        "repeated_bytes": 0
+      }
+    },
+    "digest": "84bed6c7e81d1a7ffbc5f0eef5bf8706c919c56fe73bb4eb4dac433e3ba17c97"
+  },
+  "multipart_from_published": {
+    "total": {
+      "files": 1396,
+      "chunks": 2897,
+      "bytes": 102250001,
+      "matched_bytes": 30046647,
+      "repeated_bytes": 3210935
+    },
+    "repos": {
+      "permutans__wikidata-aliases": {
+        "files": 276,
+        "chunks": 276,
+        "bytes": 408483,
+        "matched_bytes": 408483,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-claims": {
+        "files": 4,
+        "chunks": 477,
+        "bytes": 30906201,
+        "matched_bytes": 7917457,
+        "repeated_bytes": 237273
+      },
+      "permutans__wikidata-claims_labels": {
+        "files": 136,
+        "chunks": 136,
+        "bytes": 199121,
+        "matched_bytes": 199121,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-descriptions": {
+        "files": 302,
+        "chunks": 316,
+        "bytes": 2425544,
+        "matched_bytes": 2425544,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-entities": {
+        "files": 1,
+        "chunks": 9,
+        "bytes": 626798,
+        "matched_bytes": 626798,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-labels": {
+        "files": 349,
+        "chunks": 366,
+        "bytes": 1643979,
+        "matched_bytes": 1643979,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-links": {
+        "files": 160,
+        "chunks": 160,
+        "bytes": 312573,
+        "matched_bytes": 312573,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-aliases": {
+        "files": 7,
+        "chunks": 7,
+        "bytes": 19592,
+        "matched_bytes": 19592,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-claims": {
+        "files": 6,
+        "chunks": 830,
+        "bytes": 54573736,
+        "matched_bytes": 5359126,
+        "repeated_bytes": 585092
+      },
+      "permutans__wikidata-scholar-claims_labels": {
+        "files": 34,
+        "chunks": 37,
+        "bytes": 209812,
+        "matched_bytes": 209812,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-descriptions": {
+        "files": 75,
+        "chunks": 183,
+        "bytes": 6708855,
+        "matched_bytes": 6708855,
+        "repeated_bytes": 2388570
+      },
+      "permutans__wikidata-scholar-entities": {
+        "files": 1,
+        "chunks": 9,
+        "bytes": 571734,
+        "matched_bytes": 571734,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-labels": {
+        "files": 43,
+        "chunks": 89,
+        "bytes": 3640061,
+        "matched_bytes": 3640061,
+        "repeated_bytes": 0
+      },
+      "permutans__wikidata-scholar-links": {
+        "files": 2,
+        "chunks": 2,
+        "bytes": 3512,
+        "matched_bytes": 3512,
+        "repeated_bytes": 0
+      }
+    },
+    "digest": "c8da5ac83b039b07da657acf4834e892be0fbbf5f51d352d251deb3b9804e2da"
+  }
+}

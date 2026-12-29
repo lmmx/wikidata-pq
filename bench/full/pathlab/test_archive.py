@@ -1,4 +1,5 @@
 """Verify receipts, timings and model against frozen evidence without a dump or services."""
+import hashlib
 import json
 import subprocess
 import sys
@@ -35,6 +36,25 @@ class Archive(unittest.TestCase):
         for key in ("published", "published_digest"):
             self.assertEqual(r["post"][key], stock["post"][key])
         self.assertEqual(r["all_files"], stock["all_files"])
+
+    def test_fragments(self):
+        data = json.loads((DATA / "fragments.json").read_text())
+        code = DATA.parent / "2026-10-26-xet-dedup/xetchunk.c"
+        self.assertEqual(data["chunker_sha256"], hashlib.sha256(code.read_bytes()).hexdigest())
+        standard, multi = read(DATA / "raw/p1-both-7.json.gz"), read(DATA / "buckets/both.json.gz")
+        self.assertEqual(data["input"], standard["dump"]["sha256"])
+        self.assertEqual(data["groups"]["total"]["bytes"], standard["summary"]["local"])
+        for kind in ("groups", "published_from_groups", "multipart_from_published"):
+            info = data[kind]
+            for key, n in info["total"].items():
+                self.assertEqual(sum(row[key] for row in info["repos"].values()), n)
+            if kind != "groups":
+                ref = standard if kind == "published_from_groups" else multi
+                self.assertEqual(info["digest"], ref["post"]["published_digest"])
+                for key in ("files", "bytes"):
+                    self.assertEqual(info["total"][key], sum(t[key] for tables in ref["post"]["published"].values()
+                                                            for t in tables.values()))
+        self.assertEqual(data["published_from_groups"]["total"]["matched_bytes"], 0)
 
     def test_reports(self):
         for script, wanted in [("model", "grid"), ("sensitivity", "stress")]:

@@ -509,3 +509,29 @@ cannot close until recovery. Remove just the fixture wait in the
 deliberate first-group worker kill. Retain it on the rerun and in
 every other scenario. Production pool and all digest and state
 requirements unchanged. This affects no timed case.
+
+## Can smaller fragments be reused?
+
+[Chunk inventory](2026-12-29-release-path/fragments.json) on the actual
+p1-both groups and publication, then the forced multipart publication.
+[fragments.py](../../bench/full/pathlab/fragments.py) cuts each file
+using the existing [Xet v1.6.0 port](2026-10-26-xet-dedup.md). Compare
+length and SHA-256 of every resulting chunk, granting perfect knowledge
+across all repos and ignoring range restrictions. No Xet client calls.
+
+* Zero of 101,461,882 final bytes matched the 3,875 group chunks, even
+  at these smaller boundaries. Uploading the groups gave no head start
+  on the final transfer for this sample.
+* Within each collection, ideal repeated bytes after first occurrence
+  were 2,006,454 group and 3,672,576 final. These are separate ceilings,
+  without any previous release, and the real client may achieve less.
+* With the same ordered values and a different part layout, 30,046,647
+  of 102,250,001 multipart bytes matched the original publication.
+  For claims, 7.92 of 30.91 MB main and 5.36 of 54.57 MB scholar.
+  The remaining tables account for 16.77 MB of the matches. Even an
+  unchanged input does not preserve most claims chunks across this
+  layout change. Do not vary part boundaries to chase a small gain
+  without measuring the next release too.
+
+These are exact file-fragment comparisons on one sample. They give no
+estimate of cross-week hits. The model's reuse scenarios remain separate.

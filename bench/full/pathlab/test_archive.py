@@ -1,4 +1,5 @@
 """Verify receipts, timings and model against frozen evidence without a dump or services."""
+import gzip
 import hashlib
 import json
 import subprocess
@@ -55,6 +56,22 @@ class Archive(unittest.TestCase):
                     self.assertEqual(info["total"][key], sum(t[key] for tables in ref["post"]["published"].values()
                                                             for t in tables.values()))
         self.assertEqual(data["published_from_groups"]["total"]["matched_bytes"], 0)
+
+    def test_bounds(self):
+        with gzip.open(DATA / "bounds.jsonl.gz") as f:
+            self.assertEqual(f.read(), subprocess.check_output([sys.executable, Path(__file__).with_name("bounds.py")]))
+
+    def test_service(self):
+        from service import split
+
+        for arm, group in (("both", 0), ("base", 271.283)):
+            for i in (1, 2, 3):
+                r = read(DATA / f"replay/raw/r{i}-{arm}-7.json.gz")
+                stats, segments = split(r)
+                self.assertAlmostEqual(stats[1], group, places=3)
+                self.assertAlmostEqual(stats[2], 278.248, places=3)
+                self.assertAlmostEqual(sum(stats[:5]), r["summary"]["wall_s"])
+                self.assertGreater(len(segments), 1)
 
     def test_reports(self):
         for script, wanted in [("model", "grid"), ("sensitivity", "stress"), ("retention", "retention")]:

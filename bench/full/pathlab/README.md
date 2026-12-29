@@ -248,3 +248,19 @@ python "$lab/restart_case.py" "$root/cache" "$root/retire-restart" "$d/raw/p1-ba
 This third exit interrupts the first verified table's cleanup after
 one file. Require all remaining private files to be retired during
 recovery and every published path and byte to match.
+
+## Uplink use
+
+After both replay series, point the service analysis at their common
+parent. The subdirectories must be named replay and fine.
+
+```sh
+python "$lab/service.py" "$d" > "$root/service.csv"
+python "$lab/service.py" "$d" --svg > "$root/service.svg"
+```
+
+Each row's lead, group service, publication service, intervening gaps and
+tail add up to observed wall. The clock is anchored at the first data
+request. Group and commit reservations exclude the card calls. A service
+gap can include compute, non-data activity and scheduling overhead.
+The chart requires all six pairs at 7 MB/s.

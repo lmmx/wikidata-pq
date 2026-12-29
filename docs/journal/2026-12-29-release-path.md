@@ -639,3 +639,9 @@ private Parquets. The recovery test adds a third process exit after
 one unlink, checking sourced and the count left on disk. This is an
 offline mode marker only. Production still needs its own admission
 and recovery path.
+
+Reconcile the uplink from recorded events with [service.py](../../bench/full/pathlab/service.py).
+The data service intervals are monotonic within a run. Partition wall
+into lead, group sends, final sends, gaps and tail. This avoids adding
+overlapping waits across processes. Use all three pairs per cadence for
+the visual comparison, including the slowest cases.

@@ -1,0 +1,6 @@
+Annotated ready peeled. Later ready moved, removed or unavailable, command recorder still ran on first target.
+Early hold, second hold, timeout, wrong ancestry. No command. Only second hold after checkout.
+Failure retained marker. Same entry refused in same state directory, allowed with another. Relative state root fell back to HOME.
+Ladder called directly. Recipe.label runs submit with comma-separated arguments.
+Queue exit 0 on held, absent and refused. Exit 1 after failed command. 10 passes with changing entries. Failed final merge did not affect result.
+A 3.6-second window allowed no 300-second polls. No suspension, live repository or service.

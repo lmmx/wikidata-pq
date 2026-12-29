@@ -1,0 +1,5 @@
+8 workflows and 18 inputs. Parsed YAML differs only in input descriptions. Queue note agrees with d284b127 lock.
+Nine PR gate fixtures. wIp: and [WIP] excluded. WIP_rework and a leading space before wip accepted. Store conditions match.
+18 fetch/run argument vectors passed the shipped parser for local, stream, three input sizes and both schedules.
+Two thread cases with and without explicit rounds. Group override reaches full only. Example arguments accepted by fetch and run.
+Mock run signals. Invalid names and ids refused. Moved ready detected. Failed clear and remaining ready can still exit zero.

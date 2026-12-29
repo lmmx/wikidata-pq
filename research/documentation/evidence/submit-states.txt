@@ -1,0 +1,6 @@
+Notice failure left one archive with matching SHA-256. No notice. Original retained.
+Retry used same archive, submitted once to recorder 219. Environment line included. Further retry skipped both.
+Rename identical archive only. New path treated as another run. Internal directory no longer matched. Fallback 97.
+First pr field malformed or nonpositive, even with later valid line. Fallback 97.
+One byte below 95 MiB reached gzip test. Exactly 95 MiB stopped at size test.
+Same directory repacked. Second tarball replaced first. Symbolic link omitted.

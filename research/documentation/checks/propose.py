@@ -96,7 +96,7 @@ class Proposal:
                 options=self.helps.get(p,{})
                 assert without_docs(p,self.before(p),options)==without_docs(p,s,options),(p,'non-docstring change')
                 compile(s,p,'exec')
-            if p.endswith(('.just','.sh')) or p=='Justfile':
+            if p.endswith(('.just','.sh')) or p in ('Justfile','bench/workstation-queue.txt','bench/i9-ladder.tsv'):
                 code=lambda t:[l.split('  # ',1)[0] for l in t.splitlines() if l.strip() and (not l.lstrip().startswith('#') or l.lstrip().startswith('#!'))]
                 assert code(self.before(p))==code(s),p
             if p.endswith(('.rs','.js')):
@@ -249,6 +249,20 @@ def help_text(which,start=None):
         importlib.import_module(mod).populate(proposal)
     proposal.validate()
     return proposal
+def workflows():
+    """Optional text for manual Actions inputs. Never write the workflow paths."""
+    import yaml,workflow_copy
+    proposal=Proposal()
+    workflow_copy.populate(proposal)
+    for key,s in proposal.edits.items():
+        before,after=[yaml.load(t,Loader=yaml.BaseLoader) for t in [original(key),s]]
+        for k,v in workflow_copy.fields.get(Path(key).stem,{}).items():
+            args=before['on']['workflow_dispatch']['inputs']
+            assert args[k]['description']!=v
+            args[k]['description']=v
+        assert before==after,key
+    return proposal
+
 if __name__=='__main__':
     r=renderer()
     print('renderer coverage',len(r.patch()),'characters')

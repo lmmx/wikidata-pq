@@ -176,9 +176,9 @@ Opening of the generated view, in place of the paragraph under Records.
 
 ### .github/workflows/bench.yml, dispatch input descriptions
 
-* `before` — “Baseline commit. Defaults to the candidate’s first parent. Use a revision compatible with this harness.”
-* `tier` — “Workload. Quick takes four source files (five parts), full takes eleven and cycles the seven parts six times.”
-* `suite` — “Checks. Full runs all sections inline. PR reports the core and native decoder first, then any extras selected by the changes.”
+See [the dispatch text](fragments/workflow_copy.py) for all 18 inputs across five forms and the site workflow comments. These are separate review suggestions. The workflow files in this branch are unchanged.
+
+For the reader choosing between them, [the benchmark guide](drafts/bench/README.md#two-tiers) gives both workload and suite. To run on a dump follow [the compute benchmark](drafts/bench/full/README.md). For a thread sweep read [the separate workflow section](drafts/bench/README.md#the-native-decoders-threads-bz2threadspy).
 
 ### bench/full/run.py, module description used by the parser
 

@@ -30,6 +30,8 @@ just bench-full report local stream
 
 Use fresh result directories. The harness appends samples and step spans and reads matching finalise records already there. A previous overlap can leave three extra finalise records in a serial report. `report` rebuilds `result.json` and `summary.md` in each directory from its raw records. Keep them if you want to do this. A failure can leave just some of the records, including `run.log` and `meta.json`. Check the exit status, `ok` and **both** entries in `finalised`.
 
+The [Compute benchmark workflow](../../.github/workflows/bench-full.yml) exposes the same choices on manual dispatch. This is separate from the full workload and full suite in [Benchmark](../README.md#two-tiers). The `scale` input is empty for a whole dump. For a smaller one, `--windows 24 --window-mb 25` passes to both fetch and run in local mode. In stream mode only run is called. The job always requests artifact upload, including on failure. Check which files were actually produced. Its timeout setting doesn’t guarantee your chosen runner can finish.
+
 For a local control you already have, for instance a bz2 slice made by [dumpslice.py](../dumpslice.py), use a new name for each distinct input.
 
 ```sh

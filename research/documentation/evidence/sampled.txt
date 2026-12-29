@@ -1,0 +1,8 @@
+Known process chain. /proc/PID/stat confirms all parent ids.
+Native task children file present False of three processes observed 1
+children hidden monitor and timeline processes 1 pipeline processes 1
+known child ids supplied monitor and timeline processes 3 pipeline processes 2
+Without children, omitted at least 0.09 live CPU seconds from the span counter.
+wait4 still sees CPU and a largest process over 48 MiB.
+Manifest newline counts on partial line, append, same-size replacement and shorter replacement: 1 2 2 1 (true 1 2 1 1).
+Two hard links to one regular file contribute allocated blocks once.

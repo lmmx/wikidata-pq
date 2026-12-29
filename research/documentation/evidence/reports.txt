@@ -1,0 +1,10 @@
+Archived 7/7 recomputed, all data rows unchanged. Same cells for all 42 ordered comparisons.
+Stream minus local elapsed +36.2 s. For a download of 86.7 s, 1 − difference / download gives 58%. It can fall outside 0–100%. Zero is used for a missing or zero duration. Check inputs and settings before inferring an overlap.
+Store, same 21 tables, headings and 136 rows as original. Intro changed.
+quick-serial rebuild equal apart from two what strings, sampled split tree MB 9 maxrss MiB 2361.4
+quick-overlap rebuild equal apart from two what strings, sampled split tree MB 9 maxrss MiB 2422.6
+named-serial rebuild equal apart from two what strings, sampled split tree MB 9 maxrss MiB 378.6
+named-overlap rebuild equal apart from two what strings, sampled split tree MB 9 maxrss MiB 379.9
+Parser and report regeneration from two complete raw records passed
+Stale tail records and appended spans. Finalise records 3 to 6 calls 47 to 142 stage CPU unchanged at 242.8
+Parsed 5 proposed help pages including all three compute benchmark subcommands

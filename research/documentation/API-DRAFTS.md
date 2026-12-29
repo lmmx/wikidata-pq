@@ -160,11 +160,13 @@ These replacements qualify the opening help, including the relevant inline comme
 
 ## Text generated for the benchmark
 
+These are reading copies. The staged strings for the compute benchmark and the records introduction are in [help_full.py](fragments/help_full.py) and [report_copy.py](fragments/report_copy.py). The latter asks the reader to check the byte count for streamed inputs. It changes descriptions in new reports. See [the comparisons](evidence/reports.txt).
+
 ### bench/record.py, module and HEAD
 
 Module opening, before “Usage”.
 
-> Append a summary to records.jsonl and write the supplied results to runs/<tier>/<after-sha>.json. A repeat replaces that JSON file at this revision. Rebuild RECORDS.md from the summaries. Keep the historical store commit to recover the corresponding inputs. From bench 17.15.0 include job times when setup was reported.
+> Append a summary to records.jsonl and write the supplied results to `runs/<tier>/<after-sha>.json`. A repeat replaces that JSON file at this revision. Rebuild RECORDS.md from the summaries. Keep the historical store commit to recover the corresponding inputs. From bench 17.15.0 include job times when setup was reported.
 
 Opening of the generated view, in place of the paragraph under Records.
 

@@ -1,5 +1,9 @@
-releases/20261012/dump/wikidata-20261012-all.json.bz2 exists; checking it
 loopback whole-input path, 1 MiB pieces, no cards, md5 accepted. Published digest agrees with custom local.
 At interval 0.2 the first "10s" sample spans about 2 s. No net.jsonl or cached SHA comparison on this first run.
 Keep-dump retained the input, work removed. No full metadata sidecar.
+releases/20261012/dump/wikidata-20261012-all.json.bz2 exists; checking it
 Local reuse failed on the missing sidecar. Fresh fetch checked existing md5 and recorded an unverified sha1 with no sha256.
+wikidata-20261012-all.json.bz2 from 127.0.0.1, 3 connection(s)
+Wrote releases/20261012/dump/wikidata-20261012-all.json.bz2
+Different stream after a valid same-date cache fill: input 17804337 bytes, denominator 367196 cached bytes, ok true.
+CPU seconds per GB inflated by 48.487 times by this constructed mismatch.

@@ -40,9 +40,19 @@ def without_docs(path,s,helps=()):
         if x.args and isinstance(x.args[0],ast.Constant) and x.args[0].value in helps:
             flag=x.args[0].value
             k,=[a.value for a in x.keywords if a.arg=='help']
-            assert isinstance(k,ast.Constant) and k.value in helps[flag] and flag not in seen
+            assert flag not in seen
+            if isinstance(k,ast.JoinedStr):
+                # Restrict the change to the literal part of this f-string.
+                assert flag=='--disk-factor'
+                assert ast.get_source_segment(s,k)[2:-1] in helps[flag]
+                before,field,after=k.values
+                assert isinstance(field,ast.FormattedValue)
+                assert isinstance(before,ast.Constant) and isinstance(after,ast.Constant)
+                before.value=after.value='<help>'
+            else:
+                assert isinstance(k,ast.Constant) and k.value in helps[flag]
+                k.value='<help>'
             seen.add(flag)
-            k.value='<help>'
     assert seen==set(helps),(seen,helps)
     return ast.dump(t)
 def lines(s,lo,hi):
@@ -133,6 +143,45 @@ def renderer():
         else:assert y.value.value==card_copy.NO_MUL_TEXT
     assert changed==names
     compile(pr.edits[p],p,'exec')
+    return pr
+def reports(start=None):
+    """Validate the optional generated-text overlay separately from help."""
+    import report_copy
+    pr=Proposal(start)
+    report_copy.populate(pr)
+    for p,s in pr.edits.items():
+        compile(s,p,'exec')
+        a,b=(tree(p,t) for t in (pr.before(p),s))
+        targets={'HEAD'} if p=='bench/record.py' else {'CI_MODEL','build','summary','compare'}
+        changed=set()
+        for left,right in zip(a.body,b.body,strict=True):
+            if ast.dump(left)==ast.dump(right):continue
+            key=left.targets[0].id if isinstance(left,ast.Assign) else left.name
+            assert key in targets,key
+            changed.add(key)
+            for node in (left,right):
+                if key=='HEAD':
+                    assert isinstance(node.value,ast.Constant) and node.value.value.startswith('# Records')
+                    node.value.value=''
+                elif key in ('CI_MODEL','build'):
+                    seen=[]
+                    for d in ast.walk(node):
+                        if isinstance(d,ast.Dict):
+                            for k,v in zip(d.keys,d.values,strict=True):
+                                if isinstance(k,ast.Constant) and k.value=='what':
+                                    assert isinstance(v,ast.Constant) and isinstance(v.value,str)
+                                    v.value=''
+                                    seen.append(v)
+                    assert len(seen)==1
+                else:
+                    # Keep each interpolated expression, field name, format,
+                    # comparison and numerical literal in its original place.
+                    for x in ast.walk(node):
+                        if not isinstance(x,ast.Constant) or not isinstance(x.value,str):continue
+                        if any(c in x.value for c in (' ','#','·','–')) and not x.value.isspace():
+                            x.value='<text>'
+            assert ast.dump(left)==ast.dump(right),key
+        assert changed==targets
     return pr
 def help_text(which,start=None):
     proposal=Proposal(start)

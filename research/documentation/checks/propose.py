@@ -33,7 +33,7 @@ def without_docs(path,s):
     t=tree(path,s)
     for x in ast.walk(t):
         if isinstance(x,(ast.Module,ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)) and ast.get_docstring(x) is not None:
-            x.body[0].value.value='<docstring>'
+            del x.body[0]
     return ast.dump(t)
 def lines(s,lo,hi):
     assert 0<lo<=hi<=len(s.splitlines())

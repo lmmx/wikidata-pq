@@ -1,6 +1,6 @@
 # Proposed text for help and docstrings
 
-These edits are separate from the Markdown overlay. Each block replaces the named description or the indicated passage, leaving the signature and executable code alone. Paths without a directory start at `src/wikidata/`. [Signature inventory](evidence/api.tsv) lists the command entry points, re-exports, named module definitions and native extension. Merely being callable in Python doesn’t establish a stable external API.
+This is a reading guide to the proposed patches. The exact text is in [fragments](fragments). The help changes keep the signatures and executable statements intact. Generated sentences and labels are separate. Paths without a directory start at `src/wikidata/`. [Signature inventory](evidence/api.tsv) lists the command entry points, re-exports, named module definitions and native extension. Merely being callable in Python doesn’t establish a stable external API.
 
 ## Entry points
 
@@ -18,6 +18,10 @@ The ten installed commands load callables which can all be called without Python
 | download-wikidata | main.download | requests local snapshots of the target repos |
 | card-stats | card_stats.update_stats | recomputes stale figures for configured sample tables |
 | render-cards | main.render_cards | writes local Markdown from templates and figures |
+
+### Recipe help
+
+The two columns of [help as seen in the listing](evidence/just.tsv) are the replacement guide for `Justfile` and `.just/submit.just`. Just 1.60.0 uses the last contiguous comment line above a recipe. In the original `overlap-release` appeared with “run has ended with 0”. [Revised output](evidence/just.txt) and [full comments](fragments/help_commands.py) describe the default path and which commands have external effects. They also flag the historical cap experiment against this checkout’s lock. The guards and command bodies are unchanged.
 
 ## Release processing
 

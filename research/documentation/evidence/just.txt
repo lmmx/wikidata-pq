@@ -1,0 +1,47 @@
+just 1.60.0 - parsed recipes, bodies, defaults and dependencies identical
+40 recipes, descriptions before and after 24 40
+bash -n on both versions of bench/bz2cap.sh, bench/i9.sh, bench/i9-ladder.sh
+Available recipes:
+    accept-schema release                       # Accept pending claims additions as a new version when allowed
+    # Run the version-gated cap experiment and bundle its evidence locally
+    bench-bz2-cap release="20261019" threads="auto,6,8,9" rounds="8"
+    bench-bz2-teams release="20261019"          # Compare auto and eight requested threads for eight rounds on cached windows
+    # Compare native decoder thread requests through the split
+    bench-bz2-threads threads="auto,2,4,6,8,10" out="bench-bz2-threads" *args
+    # Compare decoder requests on a cached input through finalise
+    bench-bz2-threads-full release threads="auto,4" scale="--windows 24 --window-mb 25" out="bench-bz2-threads-full" *args
+    bench-full *args                            # Time a release pipeline with an on-disk stand-in for Hub operations
+    bench-i9 pr base=""                         # Run a workstation comparison and bundle the results locally
+    bench-i9-ladder *steps                      # Run the version ladder and submit bundles and notices
+    card-stats                                  # Refresh card figures whose stored input digest is missing or stale
+    cards                                       # Render cards locally using the metadata and figures
+    default-run run                             # Move a listed SAE run to the end of runs.json and upload that file
+    download                                    # Request local snapshots of the configured dataset repos
+    download-dump release                       # Download one dated dump and check its MD5
+    download-split release                      # Download and split one dated dump concurrently
+    finalise                                    # Compact and sort the configured set. Can commit tables and upload cards
+    finalise-release release set="main"         # Run one finalise pass for a set, including commits where ready
+    flake                                       # Run flake8 on src/wikidata
+    fmt                                         # Run ruff format in place on src/wikidata
+    gdb-run                                     # Run the configured pipeline under GDB with memory sampling and log output
+    latest-dump                                 # Look up the latest dated dump listing for the selected format
+    lint                                        # Check types and run flake8
+    loop-mergeable                              # Replace .claude/loop.md with the instructions leaving releases pending
+    loop-mode                                   # Show the first line of .claude/loop.md if available
+    loop-releasable                             # Replace .claude/loop.md with the coordinator instructions allowing releases
+    mkdocs command="serve"                      # Serve the docs or run another MkDocs command with docs/docs-packages.txt
+    overlap-release release                     # Follow a split with both uploads and by default finalise, without promotion
+    promote-release release previous set="main" # Promote one finalised set to main and update release tags
+    promote-schema release                      # Write claims additions into src/wikidata/schemas and show the diff stat
+    release release previous                    # Process and finalise both sets, then promote them
+    route-release release                       # Finish numbering the parts or route chunks from an older split
+    run                                         # Process and push the configured set. Can also finalise the earlier build
+    run-release release set="main"              # Process one set and upload its tables in groups
+    show-schema release                         # Show the release's claims schema summary
+    split-dump release                          # Split one dump for both sets and normally finish routing
+    submit recipe *args                         # Run a recipe, then archive its new bundle and post a notice
+    submit-bundle tarball                       # Submit a saved bundle without running the measurement again
+    submit-when-ready entry branch *args        # Wait for a signal, check out the entry, run and submit it, then normally suspend
+    t                                           # Run the type check with concise output
+    ty *args                                    # Run ty check with optional arguments
+    workstation-queue *args                     # Run and submit eligible queue entries, change checkout and normally suspend

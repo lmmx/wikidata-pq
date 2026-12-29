@@ -1,0 +1,41 @@
+recipe	old --list	proposed --list
+accept-schema	—	Accept pending claims additions as a new version when allowed
+bench-bz2-cap	stamp>, bundled at the end: `just submit bench-bz2-cap` posts it on #97	Run the version-gated cap experiment and bundle its evidence locally
+bench-bz2-teams	paired with auto. About 30 minutes on the i9. Results in bench-bz2-teams/summary.md	Compare auto and eight requested threads for eight rounds on cached windows
+bench-bz2-threads	The bench data is checked out at ./bench-data first. Results in OUT/summary.md	Compare native decoder thread requests through the split
+bench-bz2-threads-full	count a round, paired with auto, each run's published files' digest checked	Compare decoder requests on a cached input through finalise
+bench-full	Not the CI bench (bench/), which it leaves as it is	Time a release pipeline with an on-disk stand-in for Hub operations
+bench-i9	The workstation bench, for a PR labelled bench:i9: `just submit bench-i9 PR` posts it there	Run a workstation comparison and bundle the results locally
+bench-i9-ladder	Steps by name run only those (`just bench-i9-ladder 0.2.5 0.2.8`)	Run the version ladder and submit bundles and notices
+card-stats	—	Refresh card figures whose stored input digest is missing or stale
+cards	—	Render cards locally using the metadata and figures
+default-run	Make a published SAE run (e.g. v1) the Space's default, and upload runs.json	Move a listed SAE run to the end of runs.json and upload that file
+download	—	Request local snapshots of the configured dataset repos
+download-dump	—	Download one dated dump and check its MD5
+download-split	download that fails stops the split, which would otherwise wait for it	Download and split one dated dump concurrently
+finalise	—	Compact and sort the configured set. Can commit tables and upload cards
+finalise-release	Compact and sort one set's tables, build its claims_labels and push its cards	Run one finalise pass for a set, including commits where ready
+flake	—	Run flake8 on src/wikidata
+fmt	—	Run ruff format in place on src/wikidata
+gdb-run	—	Run the configured pipeline under GDB with memory sampling and log output
+latest-dump	datasets on a branch of each repo, then promoted to main (see src/wikidata/dump.py, hub.py)	Look up the latest dated dump listing for the selected format
+lint	—	Check types and run flake8
+loop-mergeable	—	Replace .claude/loop.md with the instructions leaving releases pending
+loop-mode	—	Show the first line of .claude/loop.md if available
+loop-releasable	(releasable: merges and releases; mergeable: merges only, releases left pending)	Replace .claude/loop.md with the coordinator instructions allowing releases
+mkdocs	The docs site (mkdocs.yml), with the packages the site workflow installs (docs/docs-packages.txt)	Serve the docs or run another MkDocs command with docs/docs-packages.txt
+overlap-release	run has ended with 0	Follow a split with both uploads and by default finalise, without promotion
+promote-release	Tag main's current files `previous` (20260507 the first time), then make the release main	Promote one finalised set to main and update release tags
+promote-schema	(claims.promoted.json, claims.avsc), for review as a diff: the next release starts from them	Write claims additions into src/wikidata/schemas and show the diff stat
+release	has written its last table, under its last commits	Process and finalise both sets, then promote them
+route-release	releases/{release}-scholar/data	Finish numbering the parts or route chunks from an older split
+run	—	Process and push the configured set. Can also finalise the earlier build
+run-release	Process one set's chunks and upload them in groups (deleting each chunk once processed)	Process one set and upload its tables in groups
+show-schema	version, then run again to resume	Show the release's claims schema summary
+split-dump	—	Split one dump for both sets and normally finish routing
+submit	run a workstation recipe, then submit the bundle it made as evidence	Run a recipe, then archive its new bundle and post a notice
+submit-bundle	submit a bundle already made (a retry: nothing is run again)	Submit a saved bundle without running the measurement again
+submit-when-ready	wait for the coordinator's ready/<entry> tag on origin, then run the entry once and suspend	Wait for a signal, check out the entry, run and submit it, then normally suspend
+t	—	Run the type check with concise output
+ty	—	Run ty check with optional arguments
+workstation-queue	run every ready entry in bench/workstation-queue.txt once, in order, then suspend	Run and submit eligible queue entries, change checkout and normally suspend

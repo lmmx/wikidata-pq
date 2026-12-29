@@ -286,3 +286,22 @@ baseline group transmission needs only 14.87 s against 26.8 s of split.
 The release model needs 17,362 s against 7,137 s of download and split.
 The two workloads have different bottlenecks. The spill case took 136.47 s,
 295.3 CPU s and moved 155,329,926 bytes up, 53,810,355 down.
+
+## Faster-link diagnostics
+
+[All runs](2026-12-29-release-path/runs.csv) and [intervals for the six
+pairs](2026-12-29-release-path/intervals.json). Single diagnostic pairs,
+same checks as above. All 21 qualification cases agree on both digests.
+
+| Up MB/s | Base wall s | Both wall s | Base CPU s | Both CPU s |
+|---|---:|---:|---:|---:|
+| Unpaced | 162.59 | 154.94 | 332.3 | 329.3 |
+| 30 | 243.71 | 274.55 | 476.9 | 575.9 |
+| 60 | 163.43 | 185.52 | 366.8 | 405.2 |
+| 120 | 153.49 | 161.00 | 327.3 | 350.8 |
+
+All three faster paced samples are slower for the candidate. CPU cost
+also rose. At 30 the split alone (same code) took 32.6 vs 55.6 seconds.
+One pair and variable host load cannot separate systematic costs from
+noise. Nominal service saved at 30 is only 4.86 seconds including return.
+No fast-link wall improvement established.

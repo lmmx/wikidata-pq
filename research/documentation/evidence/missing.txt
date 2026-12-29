@@ -1,0 +1,38 @@
+release False Q3 None
+prepared [('Q2', 'en', 'other')]
+key en [('Q2', 'en', 'other')]
+release False Q3 {'en': None}
+prepared [('Q2', 'en', 'other'), ('Q3', 'en', None)]
+key en [('Q2', 'en', 'other'), ('Q3', 'en', None)]
+release False Q3 {'en': ['a', None, 'b']}
+prepared [('Q2', 'en', 'other'), ('Q3', 'en', 'a'), ('Q3', 'en', None), ('Q3', 'en', 'b')]
+key en [('Q2', 'en', 'other'), ('Q3', 'en', 'a'), ('Q3', 'en', None), ('Q3', 'en', 'b')]
+release False Q3 {'en': []}
+prepared [('Q2', 'en', 'other'), ('Q3', 'en', None)]
+key en [('Q2', 'en', 'other'), ('Q3', 'en', None)]
+release False Q3 {'en': ['a', 'b']}
+prepared [('Q2', 'en', 'other'), ('Q3', 'en', 'a'), ('Q3', 'en', 'b')]
+key en [('Q2', 'en', 'other'), ('Q3', 'en', 'a'), ('Q3', 'en', 'b')]
+release False Q3 {}
+prepared [('Q2', 'en', 'other')]
+key en [('Q2', 'en', 'other')]
+release True Q3 None
+prepared [('Q2', 'en', 'other')]
+key en [('Q2', 'en', 'other')]
+release True Q3 {'en': None}
+prepared [('Q2', 'en', 'other'), ('Q3', 'en', None)]
+key en [('Q2', 'en', 'other'), ('Q3', 'en', None)]
+release True Q3 {'en': ['a', None, 'b']}
+prepared [('Q2', 'en', 'other'), ('Q3', 'en', 'a'), ('Q3', 'en', None), ('Q3', 'en', 'b')]
+key en [('Q2', 'en', 'other'), ('Q3', 'en', 'a'), ('Q3', 'en', None), ('Q3', 'en', 'b')]
+release True Q3 {'en': []}
+prepared [('Q2', 'en', 'other'), ('Q3', 'en', None)]
+key en [('Q2', 'en', 'other'), ('Q3', 'en', None)]
+release True Q3 {'en': ['a', 'b']}
+prepared [('Q2', 'en', 'other'), ('Q3', 'en', 'a'), ('Q3', 'en', 'b')]
+key en [('Q2', 'en', 'other'), ('Q3', 'en', 'a'), ('Q3', 'en', 'b')]
+release True Q3 {}
+prepared [('Q2', 'en', 'other')]
+key en [('Q2', 'en', 'other')]
+alias Q coverage {'any': 3, 'en': 3, 'mul': 0, 'mul_no_en': 0} nonempty values 1
+dump split, terms built? False group and sorted part read by Arrow [{'id': 'Q1', 'language': 'en', 'value': 'one'}, {'id': 'Q2', 'language': 'en', 'value': None}, {'id': 'Q4', 'language': 'en', 'value': ''}]

@@ -1,0 +1,8 @@
+legacy without the optional files 6 skips, success message
+legacy place_unsplit retained 11 rows, same inode, audit total agrees
+legacy 11 ordinary rows would leave no claims directory, one filled row plus one ordinary gives 1
+legacy ✓ labels OK ✓ descriptions OK ✓ aliases OK ✓ links OK ✓ claims OK ✓ claims_labels OK
+dump without the optional files 7 skips, success message
+dump place_unsplit retained 16 rows, same inode, audit total agrees
+dump 16 ordinary rows would leave no claims directory, one filled row plus one ordinary gives 1
+dump ✓ labels OK ✓ descriptions OK ✓ aliases OK ✓ links OK ✓ claims OK ✓ claims_labels OK ✓ entities OK

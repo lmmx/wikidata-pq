@@ -37,7 +37,7 @@ Two qualifications to those tests matter when you change the checkout or the inp
 ## For the philippesaade build
 
 * `eta.py` uses the older build’s audit times and archived sizes. `profile_chunk.py [N]` copies a downloaded source chunk into scratch and profiles processing. Check configured paths such as quarantine too.
-* `scripts/source_size/` holds two different listings. The old plots, `calculate_chunk_sizes.py`, `plot_file_sizes*.py`, `plot_language_hist*.py`, `check_transforms.py`, `debug_claims*.py` and `test_partitioning.py` belong to particular layouts and local files. The last even looks for a multipart source name.
+* `scripts/source_size/` holds two different listings. The old plots, `calculate_chunk_sizes.py`, `plot_file_sizes*.py`, `plot_language_hist*.py`, `check_transforms.py`, `debug_claims*.py` and `test_partitioning.py` belong to particular layouts and local files. The last looks for `chunk_0-00400-of-00546.parquet` under each `results/{table}`. Missing files are skipped even when it prints “All tables processed successfully!”. With files it exercises the [standalone partition helpers](partitioning.md#writing-partitions) on every table. For a claims file with a null column in every row this can leave no output directory to inspect.
 
 !!! warning "Two scripts that change published data"
     `rebuild_entities.py` was a repair for 20260928. It relies on the old route log and group manifests. Its build step rewrites local state, its Hub step can remove data and its promote step can move a tag. `reset_run.py` can delete **whole repositories** and local state, results, staging, audit and quarantine. It doesn’t clear every working directory. Neither is a way to retry an ordinary failure.
@@ -66,3 +66,5 @@ See `demos/` and the repository README for analyses, `sae/` for the external ide
     | `scripts/test_finalise_early.py` | `49f2d95adb87ecd0fc684c518f0b2905ed58be2f913827a9ade37dd60ba8ab2c` |
     | `scripts/test_finalise_cross_run.py` | `a9fd6dfc204ead79c443f03100622c731171cfd717ca1458dc73c24f0cc97d68` |
     | `scripts/test_overlap_restart.py` | `057880763e197fe4e81d3ae6f8cf3b7334a5b9f00335c1c4f01d2ba1e72a7c6a` |
+    | `scripts/test_partitioning.py` | `728e09b7db01e3ab0c64f41fbfd398c7b1a8d42f8fcfb322bb4d7f827c1a51a8` |
+    | `bench/pipeline.py` | `d639f27251a0ab4283eafdcfef6c92f6728d780714e9a8451f8ff00e2b62cca0` |

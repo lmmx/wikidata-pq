@@ -1,8 +1,8 @@
 # wikidata-pq
 
-If you only want the French names of things, you can read the Wikidata JSON dump and pick them out, one item at a time. You’ll have read all the other languages and all the statements too. In these Parquet tables you can take just `labels/fr`.
+If you only want the labels explicitly marked French, you can read the Wikidata JSON dump and pick them out, one item at a time. You’ll have read all the other languages and all the statements too. In these Parquet tables you can take just `labels/fr`.
 
-Sometimes you do want the statements. Here’s the difference between finding the name Douglas Adams and finding out that he was a writer. You can read his name in one language from one row. An occupation is a statement, there can be several of them, and each occupation can be an item with names of its own. We keep the statements together and let you choose which names to read alongside them.
+Sometimes you do want the statements. Here’s the difference between finding the name Douglas Adams and finding out that he was a writer. You can read his name in one language from one row. An item can have several occupation statements. Each occupation can be an item with names of its own. We keep the statements together and let you choose which names to read alongside them.
 
 ## Datasets
 
@@ -13,7 +13,7 @@ A release takes a [dated Wikidata dump](https://dumps.wikimedia.org/wikidatawiki
 | Page, type and revision fields | [entities](https://huggingface.co/datasets/permutans/wikidata-entities) | [entities](https://huggingface.co/datasets/permutans/wikidata-scholar-entities) | `all` |
 | An entity’s name | [labels](https://huggingface.co/datasets/permutans/wikidata-labels) | [labels](https://huggingface.co/datasets/permutans/wikidata-scholar-labels) | language |
 | A short description | [descriptions](https://huggingface.co/datasets/permutans/wikidata-descriptions) | [descriptions](https://huggingface.co/datasets/permutans/wikidata-scholar-descriptions) | language |
-| Other names, one row per alias | [aliases](https://huggingface.co/datasets/permutans/wikidata-aliases) | [aliases](https://huggingface.co/datasets/permutans/wikidata-scholar-aliases) | language |
+| Other names in each language | [aliases](https://huggingface.co/datasets/permutans/wikidata-aliases) | [aliases](https://huggingface.co/datasets/permutans/wikidata-scholar-aliases) | language |
 | A sitelink’s page title and badges | [links](https://huggingface.co/datasets/permutans/wikidata-links) | [links](https://huggingface.co/datasets/permutans/wikidata-scholar-links) | site |
 | One statement with its rank, qualifiers and references | [claims](https://huggingface.co/datasets/permutans/wikidata-claims) | [claims](https://huggingface.co/datasets/permutans/wikidata-scholar-claims) | `all` |
 | Names of the properties, entities and units used in those statements | [claims_labels](https://huggingface.co/datasets/permutans/wikidata-claims_labels) | [claims_labels](https://huggingface.co/datasets/permutans/wikidata-scholar-claims_labels) | language |
@@ -45,6 +45,8 @@ print(next(iter(rows), None))
 ```
 
 For a table split by language or site, `all` as a configuration reads across the folders. In claims and entities there’s a single folder called `all`. See the [cards](docs/dataset_cards/) for schemas and the [card reference](docs/reference/cards.md) for how the figures are made.
+
+<a name="example-one-item-in-english"></a>
 
 ## One item in English
 
@@ -171,6 +173,8 @@ python demos/item.py Q42 --data wikidata/20260928
 
 For another use of the tables, see the [experiment with external identifiers](sae/README.md). It asks what you can tell about an item from which catalogues give it an identifier, without using the identifier values.
 
+<a name="why"></a>
+
 ## The earlier six tables
 
 The first input was [philippesaade/wikidata](https://huggingface.co/datasets/philippesaade/wikidata), a Parquet copy of the May 2026 dump. A single row could have an enormous claims JSON string. Why? In a [measurement on chunk 1237](docs/journal/2026-09-26-claims-label-maps-and-language-rule.md), 154,783 multilingual name maps belonged to just 14,257 different ids. They took 610.9 MB of the 625.3 MB of claims JSON. That was one category-heavy chunk. It suggested an alternative to reading all those names again every time a property recurs.
@@ -187,6 +191,16 @@ The first input was [philippesaade/wikidata](https://huggingface.co/datasets/phi
 The [six outputs](docs/dataset_cards_metadata.json) total 35,549,533,756 bytes (35.5 GB, 33.1 GiB). The [7,449 input files](scripts/source_size/chunk_totals.csv) came to 959.15 GB, about 27 times as much. Both the representation and the coverage matter. These figures don’t size a fresh dump release.
 
 Where a repo preserved `20260507`, the older schema lacks statement ids and snak types, the sitelinks lack badges, and there’s no entities table. In [that build](docs/guide/source-copy.md) names came from the claims themselves. In a dump release they come from the two sets’ labels.
+
+## Notes on coverage
+
+If an item has no aliases, there needn’t be a row. If the input explicitly gives a language with an empty list, the [text path](docs/reference/partitioning.md#preparing-each-table) can instead produce one row with a null value. Count nonempty names for a count of aliases. Count distinct ids for a count of entities with rows.
+
+A missing datatype can mean the statement is there and we have no datatype for its property. A statement missing from a table is a different case. The older source included some failed renderings. The [processor](docs/reference/process.md#claims) can remove a statement with an error in its main snak. Neither a null nor an absent row by itself tells you why a name or statement is missing today.
+
+<a name="pipeline"></a>
+<a name="running"></a>
+<a name="releases-from-the-official-dumps"></a>
 
 ## Building a release
 

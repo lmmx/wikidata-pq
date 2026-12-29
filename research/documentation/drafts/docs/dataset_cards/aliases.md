@@ -14,7 +14,7 @@ tags:
 
 # Wikidata Aliases
 
-Other names of entities from the earlier Parquet copy, one row per alias. An id can have several in the same language. For the main name use [wikidata-labels](https://huggingface.co/datasets/permutans/wikidata-labels).
+Other names of entities from the earlier Parquet copy. An id can have several in the same language. For the main name use [wikidata-labels](https://huggingface.co/datasets/permutans/wikidata-labels).
 
 ## Files
 
@@ -26,7 +26,9 @@ There’s a folder for each language here. In `{language}/part-{i}-of-{n}.parque
 |---|---|---|
 | `id` | string | Item (`Q…`) or property (`P…`) id |
 | `language` | string | Language code, as in the folder name |
-| `value` | string | One alias |
+| `value` | string | One alias, possibly null |
+
+An explicit empty list for a language can give a row with a null value. An entity with no aliases in any language can have no row here. To count names, check the value as well as the row count.
 
 {{sample}}
 

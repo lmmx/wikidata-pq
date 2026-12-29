@@ -53,3 +53,9 @@ Recheck with no eligible language across the whole set, one missing language in 
 ## A reserved label can change type in the benchmark builder
 
 `bench/dumpslice.py:86–120` marks floats by inserting a NUL character, F, a token and another NUL. Its substitution also recognises the same string when it was already present as ordinary text. In `checks/fieldorder.py`, give the saved entity the English label `"\u0000F123\u0000"`. Read the rebuilt line after `dump.entity_row` and `dumpslice.entity_line`. The value is the number `123`. The precondition is mentioned in a source comment. This is a constructed input through the benchmark builder. No instance in a published dataset has been established.
+
+## The standalone partition helper
+
+`partitioning.transforms.prepare_for_partition` applies `drop_nulls()` to the input table before dispatching on claims. In a flat claims file, a null hash or qualifiers is enough to lose a statement. In `scripts/test_partitioning.py` that can leave no output directory. With one more fully populated row, the script can finish and show just that row. If the expected inputs are missing it prints a success message even with **no files tested**. The production chunk path explicitly dispatches claims to `place_unsplit`. There is no evidence of this loss there.
+
+Recheck with [old_partitions.py](../checks/old_partitions.py) on both fixture layouts. A replacement advertised as equivalent to chunk dispatch would preserve all such statements. A test that needs local files should distinguish an empty run from evidence of success.

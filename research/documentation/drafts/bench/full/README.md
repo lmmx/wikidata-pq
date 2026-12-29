@@ -83,6 +83,8 @@ For a whole stream the download writes a growing `.part` and checks md5 before r
 
 At the current end of the part, `dump._feed` can wait for more data. It feeds the native decoder by default, or the subprocess with `WIKIDATA_BZ2_DECODER=lbzip2`. The downloader can keep writing to disk while decoding is behind. The split limits pending input by bytes, with room for an oversize first batch. That limit covers only part of the memory in use. An md5 failure marks the download and moves the bad part aside. The harness can kill the follower on download failure. The split itself has [recovery checks](../../docs/reference/dump.md) for a failed download.
 
+<a name="disk-and-memory-for-a-full-run-16-gb-laptop"></a>
+
 ## Disk and memory for a full run
 
 The estimate is based on 103,488,697,311 bytes for 20261019. A new dump can be larger. For input size B, the default disk factor 2.9 and decimal GB, allow these amounts **free**.
@@ -111,6 +113,8 @@ By default the result is in `CACHE/results/NAME/`. `--out` overrides that. `--ke
 - The stage “bound” is a heuristic. Reaching 85% of the CPU count by mean cores gets the first label. Otherwise at least 15% machine iowait gets the disk label. The remaining test uses idle plus iowait below 10%. Overlapping stages share those counters. `other_cpu_s` subtracts the stage’s or run’s CPU from the machine’s estimated busy CPU over sampled endpoints. It can include monitoring, other stages and sampling error.
 - `result.json` aggregates the records. `summary.md` prints a selection. For a sample, the model multiplies the whole run’s wall, CPU and fall in free space by 103,488,697,311 / compressed sample bytes. Its `per_gb.pipeline` groups just `run_main` and `run_scholar`. The total also counts their tails if present. The finalise row includes any early and tail finalise. A whole input doesn’t get that linear projection.
 
+<a name="no-transfers-on-the-timed-path-the-stand-in-hub"></a>
+
 ### What happened in place of a transfer?
 
 The hook in [sitecustomize.py](hook/sitecustomize.py) installs [standin.py](standin.py) for the pipeline’s Hub calls. The run sets offline mode for the Hub client, disables telemetry and uses a loopback endpoint. A build branch is represented by files in the work directory. No live Hub service or authentication is required.
@@ -124,6 +128,8 @@ The post-check takes the last placement per path from `hub_placed.jsonl`, skips 
 By default `post.published_digest` covers the relative path, a zero byte and the binary SHA256 of each Parquet file in the build branches in sorted path order. This checks much more than row equality, including the choice of filenames and encoding. It says nothing about a changed README. `--no-digest` skips this comparison aid. The harness doesn’t require another run to match.
 
 Cards are on by default for the whole input, off for samples, which may omit the example entities needed to make the figures. `--cards` and `--no-cards` override this. Figures are directed to per-set directories under `work/card-figures`. Keep the work directory to inspect them.
+
+<a name="validated-on-the-campaigns-machine-scaled"></a>
 
 ## The runs of 27 October 2026
 
@@ -189,8 +195,14 @@ On two connections the download stage took 86.74 s, averaging 6.90 MB/s of outpu
 
 The elapsed difference was 518.20 − 481.96 = 36.24 s, or 7.52% of local wall. The comparison calls `1 − 36.24 / 86.74`, about 58%, “hidden”. It’s arithmetic on two elapsed times. The download stage itself used 36.378 CPU seconds, including splicing. CPU seconds can accrue on several cores during a second of elapsed time. Neither their numerical similarity to the wall difference nor the average rate tells us whether the decoder ever waited. A faster stream run could even give more than 100% by this formula. Check input hashes, versions and settings yourself. The comparison doesn’t require them to match.
 
+<a name="uncertainty"></a>
+
 ### How far can we project?
 
 Apply the linear factor 172.83 to the two local serial window runs and you get 19.93 and 22.45 hours. For the four local window runs it gives about 230–241 GB of additional disk. These are scenarios. Fixed costs may matter less at release size, while larger sorts, more groups or competition for memory may cost more. Neither projection supplies an upper bound.
 
 Each combination ran once per session in these records. On the same serial windows, session 2’s scholar run took 6.9% longer than session 1’s, the split 14.3% longer. On the control, scholar took 32.8% longer. Estimated extra work averaged about 0.03–0.08 cores across the retained runs. That doesn’t identify the cause of the changes. Compare the two schedules on your own workload before relying on a saving.
+
+## Versions
+
+The result and machine metadata record `tool_version`. This harness still says 1.0.0. Check the code revision and dirty state as well as that number. For instance, the release code can change its decoder while the compute harness keeps the same version.

@@ -1954,7 +1954,7 @@ In total: 621 languages, 622 files, 6.5 GB of Parquet, 642,354,157 rows. The lar
 
 ## Languages
 
-Of the 74,429,805 distinct Q ids with a label here, 48,736,354 (65.5%) have one in `en`.
+Of the 74,429,805 distinct Q ids with a label row here, 48,736,354 (65.5%) have one in `en`.
 
 Another 10,020,338 (13.5% of the same total) have a [default label](https://www.wikidata.org/wiki/Help:Default_values_for_labels_and_aliases) in `mul` and no `en` label. In all, 18,921,222 have one in `mul`.
 

@@ -57,6 +57,14 @@ for r in runs:
         candidates=[r for table in t[1:] for r in table if re.fullmatch(r'[QP]\d+',r[0])]
         assert len(candidates)==len({r[0] for r in candidates})==int(hdr[3])
         assert all(r[0]!=i and 0<=float(r[2])<=1.001 for r in candidates)
+        if i=='Q841934':
+            counts=[n(row[3]) for row in t[0] if row[0]]
+            assert counts==([90089] if r['run']=='v0' else [98271,252133,3340589])
+            assert sum(x<=250000 for x in counts)==1
+            print('image moment feature frequencies',counts,'pass Space cutoff',1)
+        if i=='Q7099':
+            assert nf==(61 if r['run']=='v0' else 84)
+            print('Emmy Noether',nf,'features')
         if i=='Q846780':
             print('Kalman filter:',nf,'features,',hdr[1],'candidates, max score',max(float(r[2]) for r in candidates))
             if r['run']=='v0': assert 'MathWorld ID, nLab ID, ProofWiki ID' in log and '6,321' in log and 'random walk' in log

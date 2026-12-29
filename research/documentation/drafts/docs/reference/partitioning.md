@@ -15,6 +15,17 @@ Q2 has English and German labels. Q10 has none. At the end we want Q2 in each la
 
 For processed maps, `prepare_for_partition` explodes entries, unnests the key and value and, for aliases, explodes values too. Links use the site from the record. Built term files already have the rows for each key together. An index beside the file tells the merger which row groups to read. A table with no rows can have just the index.
 
+Suppose the [text path](process.md) receives this aliases column, after reshaping. The difference between the second and third rows survives sorting.
+
+```text
+ Q1   {"en":["one"]}     →   Q1   en   "one"
+ Q2   {"en":[]}          →   Q2   en   null
+ Q3   {}                 →         ·
+ Q4   {"en":[""]}        →   Q4   en   ""
+```
+
+`drop_nulls` runs before exploding the map. The empty map can disappear at that step. Q2 still has a language key. Exploding the empty list for that key can leave a row whose value is null. The compiled path declines that list and the text path can take it. The [card’s coverage](cards.md) counts three ids with rows here. Only one has a nonempty alias.
+
 ## Claims
 
 `partitioning.claims.statements` normally flattens two levels of lists with Arrow, gathering the entity id for the statements and unnesting the main snak. It checks the output column types. Where flattening would lose a row that the reference transform preserves, it uses `claims_base`. The statement’s own id and type become `statement_id` and `statement_type`. The `id` column still identifies the entity. Qualifiers and references stay nested.
@@ -22,6 +33,8 @@ For processed maps, `prepare_for_partition` explodes entries, unnests the key an
 ## Writing partitions
 
 `main.partition_chunk` puts nonempty claims and entities files under `all/` by hard link. There’s no synthetic partition column in the files. It records the keyed tables for later merging. A standalone `partition_parquet` can sink per-key files, but don’t infer that layout from PARTITION in the run ledger.
+
+This distinction also matters to a caller. Suppose a statement has no qualifiers. Its `qualifiers` column can be null. `prepare_for_partition` on a file of **already flattened** statements calls `drop_nulls`, so it can drop that entire statement. The run loop calls `place_unsplit` for claims. With a hard link, the input and the partition are the same file. There’s no second selection of rows.
 
 ## Reading the audit sidecars
 
@@ -49,3 +62,8 @@ The merger checks key counts against these records. They are useful after the fi
     | `reshape/src/fuse.rs` | `3a2d4f3b3c57ebcd53f937086b04a4ce5db69e4ed559507cb5cc2e67540d3886` |
     | `reshape/src/partition.rs` | `180dc100cf7f51031f32da701a9099a43d4655731873afaeb5a16aaff97a2634` |
     | `reshape/src/rowgroups.rs` | `73e2f19aeced06c29afba336f6753890b29de809083c4e79ac477bbdf0a6a29d` |
+    | `reshape/src/terms.rs` | `2128fc7e63e217056f40b9ea3784db46d85ff1671be21ebba4fc9f257c96f2c0` |
+    | `src/wikidata/process.py` | `212c0c50889ba7ec85bf71a19f15b3f4029e8bebc593faa0f1873061e198da92` |
+    | `src/wikidata/push/core.py` | `ce2f161fa9872ddb866e27e65db158376d88a89894ee1646428fbd5719f29696` |
+    | `src/wikidata/main.py` | `e67277dd258ed5bd8f57794b1c399e355b986b554bf3531671a977c128df7de6` |
+    | `src/wikidata/card_stats.py` | `834d9dbf63af0f09e9ceb1d887d3b4e7893782cb0228a59d3ca4910dc6958596` |

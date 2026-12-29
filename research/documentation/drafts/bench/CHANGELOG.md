@@ -1,4 +1,4 @@
-# Benchmark changelog
+# Changelog
 
 The version in [bench/pyproject.toml](pyproject.toml) describes **how we measured a change**. Two jobs can test the same commit with different harnesses. The version recorded with each job is the one to look up here. For the commands and the scope of today’s checks see [the benchmark guide](README.md).
 

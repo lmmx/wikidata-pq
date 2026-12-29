@@ -1974,7 +1974,7 @@ In total: 618 languages, 618 files, 3.2 GB of Parquet, 328,137,397 rows. The lar
 
 ## Languages
 
-Of the 20,173,726 distinct Q ids present as bare `ref` values in this lookup, 17,312,707 (85.8%) have a name in `en`. This count leaves out unit URIs, property ids and references with no name in any folder.
+Of the 20,173,726 distinct Q ids present as bare `ref` values in this lookup, 17,312,707 (85.8%) have a row in `en`. This count leaves out unit URIs, property ids and references with no name in any folder.
 
 Another 353,229 (1.8% of the same total) have a [default label](https://www.wikidata.org/wiki/Help:Default_values_for_labels_and_aliases) in `mul` and no `en` label. In all, 3,526,614 have one in `mul`.
 

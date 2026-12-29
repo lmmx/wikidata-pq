@@ -108,7 +108,7 @@ By default the writer keeps all Q postings. A publisher can limit them per featu
 
 For subjects with a non-deprecated external-id statement, the writer tries labels in en, mul, de, fr, es, it, pt, nl, sv, pl, ru, ja, zh, then other available languages in code order. Subjects without a label have no name row. Aliases are deduplicated per id in lowercase, omitting ones equal to the chosen label after lowercasing. A search can find a labelled subject with no code. An id lookup can find a coded subject with no label.
 
-### classes and members
+### classes
 
 | File | Column | Type | Meaning |
 |---|---|---|---|
@@ -116,6 +116,11 @@ For subjects with a non-deprecated external-id statement, the writer tries label
 | classes | `label` | string | en, then mul, possibly null |
 | classes | `parents` | list[uint32] | Direct P279 parents if present |
 | classes | `items` | uint32 | Count assigned this kind directly, including the parent fallback |
+
+### members
+
+| File | Column | Type | Meaning |
+|---|---|---|---|
 | members | `class` | uint32 | Direct class or superclass |
 | members | `id` | uint32 | Coded member’s Q number. Discard nulls before constructing Q ids. |
 | members | `subclass` | bool | True for P279, false for P31. A matching P31 pair takes precedence. |
@@ -187,7 +192,11 @@ print(rows)
 
 Use the same Q number for the seed and the exclusion. The postings score counts only shared features among those eight. Both norms still use the full vectors. Removing `LIMIT 8` includes all seed features but leaves rounding and any cap on the stored postings.
 
-If two subjects have the same weights, say 4 and 3, their full cosine is 1. Keep only the first term and divide by the two full lengths of 5. Now you get 16/25, about 0.64. A score below 1 needn’t even mean the codes differ. The [Space](https://huggingface.co/spaces/permutans/wikidata-id-features) uses hyparquet and a related calculation with up to 16 seed features on at most 250,000 subjects each. The Python demo instead scores full codes after selecting candidates.
+If two subjects have the same weights, say 4 and 3, their full cosine is 1. Keep only the first term and divide by the two full lengths of 5. Now you get 16/25, about 0.64. A score below 1 needn’t even mean the codes differ.
+
+## Space
+
+The [Space](https://huggingface.co/spaces/permutans/wikidata-id-features) uses hyparquet and a related calculation with up to 16 seed features on at most 250,000 subjects each. The Python demo instead scores full codes after selecting candidates.
 
 ## How it was made
 
@@ -196,3 +205,7 @@ If two subjects have the same weights, say 4 and 3, their full cosine is 1. Keep
 Training reconstructs the input using nested prefixes of 64, 256, 1,024 and 4,096 features. A later feature can share only some of its subjects with its chosen parent. During training `k = 8` is a batch budget per row on average. Export applies a threshold. Even an eligible set can have no active features, as happened for 5,803 distinct sets in v0 and 2,422 in v1.
 
 The runs sampled sets with replacement in proportion to their counts raised to 0.5 and 0.75 respectively, targeting 100 million and 200 million draws. On separately weighted draws of held-out sets, reported recall at set size was 0.958 and 0.976. For a set of size n, count how many of its properties appear in the top n reconstructed entries. Sum those hits over the draws and divide by the sum of their sizes. These results describe different sampling distributions. See the [run comparison](https://github.com/lmmx/wikidata-pq/tree/master/sae#reading-the-runs) for the training metrics and limitations.
+
+## Limitations
+
+Two subjects whose identifiers come from the same catalogues give the model the same input even if the values have nothing in common. Conversely, a missing catalogue can change a code. The input thresholds and export threshold can leave a subject out altogether. A close match describes the available records. Use the original statements to check a proposed connection.

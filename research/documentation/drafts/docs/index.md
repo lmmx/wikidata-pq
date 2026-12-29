@@ -14,7 +14,7 @@ There are two sets. When the [dump reader](reference/dump.md#scholarly-works) re
 |---|---|---|
 | labels | an entity’s name in one language | language |
 | descriptions | its description in that language | language |
-| aliases | one other name | language |
+| aliases | an alternative name, sometimes a [null](reference/partitioning.md#preparing-each-table) | language |
 | links | its page on a site, with the title and badges | site |
 | entities | the entity’s own fields, including page and revision ids | all |
 | claims | one statement, including its rank, qualifiers and references | all |

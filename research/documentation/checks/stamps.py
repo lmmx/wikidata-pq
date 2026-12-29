@@ -17,7 +17,7 @@ EXTEND={
     'reference/run':'config dump push/groups push/turn push/core handover',
     'reference/push':'config main partitioning/core partitioning/fused partitioning/rowgroups push/turn handover hub sort_by_id @reshape/src/fuse.rs',
     'reference/process':'claims_build claims_refs claims_numeric claims_schema entities_build release_schema schema_evolution partitioning/claims @reshape/src/claims_arrow.rs',
-    'reference/partitioning':'partitioning/fused partitioning/rowgroups schema_evolution claims_refs @reshape/src/fuse.rs @reshape/src/partition.rs @reshape/src/rowgroups.rs',
+    'reference/partitioning':'partitioning/fused partitioning/rowgroups schema_evolution claims_refs @reshape/src/fuse.rs @reshape/src/partition.rs @reshape/src/rowgroups.rs @reshape/src/terms.rs process push/core main card_stats',
     'reference/claims-labels':'claims_refs claims_schema partitioning/claims sort_by_id compact main',
     'reference/compact':'config sort_by_id schema_evolution handover partitioning/rowgroups',
     'reference/sort':'config compact parallel schema_evolution claims_labels handover',
@@ -26,7 +26,7 @@ EXTEND={
     'reference/hub':'main config cross_run @Justfile',
     'reference/pull':'config pool main',
     'reference/finalise':'config cross_run handover claims_labels compact sort_by_id',
-    'reference/scripts':'@scripts/check_page_index.py @scripts/hub_audit.py @scripts/rebuild_entities.py @scripts/refs_bench.py @scripts/test_group_rule.py @scripts/test_finalise_early.py @scripts/test_finalise_cross_run.py @scripts/test_overlap_restart.py',
+    'reference/scripts':'@scripts/check_page_index.py @scripts/hub_audit.py @scripts/rebuild_entities.py @scripts/refs_bench.py @scripts/test_group_rule.py @scripts/test_finalise_early.py @scripts/test_finalise_cross_run.py @scripts/test_overlap_restart.py @scripts/test_partitioning.py @bench/pipeline.py',
 }
 def resolve(name):
     return name[1:] if name.startswith('@') else 'src/wikidata/'+name+'.py'

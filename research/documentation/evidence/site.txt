@@ -14,5 +14,5 @@ reference/scripts/index.md missing target journal/2026-10-06-entities-dropped/in
 reference/scripts/index.md missing target journal/2026-12-24-page-index-null-pages/index.md
 proposed
 pages 26
-exported 26 counts {'fragment': 745, 'full': 168, 'headings': 154, 'html': 1757, 'index': 26, 'mermaid': 1, 'offsite': 211, 'pre': 22, 'search': 154, 'stamp': 20, 'tables': 47, 'text': 168}
+exported 26 counts {'fragment': 758, 'full': 173, 'headings': 154, 'html': 1766, 'index': 26, 'mermaid': 1, 'offsite': 211, 'pre': 23, 'search': 154, 'stamp': 20, 'tables': 47, 'text': 173}
 issues 0

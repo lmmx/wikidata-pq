@@ -1,1 +1,1 @@
-Main set. Alternative names of entities, one row per alias. Choose a language or see mul for default aliases.
+Main set. Alternative names of entities. An entity can have several in one language. Choose a language or see mul for default aliases.

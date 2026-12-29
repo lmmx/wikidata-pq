@@ -37,7 +37,7 @@ The ten installed commands load callables which can all be called without Python
 
 > Expand a sitelink map. Unnest the value’s fields, including badges where present, and discard the map key.
 >
-> Prepare a lazy frame for the partition sink. The release entities branch retains rows with null fields. Other branches drop input rows with top-level nulls before the table-specific transformation. Nested fields can remain. The normal chunk loop places the already shaped claims and entities directly.
+> Prepare a lazy frame for the partition sink. The release entities branch retains rows with null fields. Other branches drop input rows with top-level nulls before the table-specific transformation. Nested nulls can remain. In particular this function can discard a flattened statement lacking qualifiers. The normal chunk loop calls place_unsplit on the already shaped claims and entities directly.
 
 **push/core.py, push_group**, replace the first sentence
 

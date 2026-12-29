@@ -1,0 +1,6 @@
+original files 72 {'fragments': 22, 'hosting': 19, 'outside paths': 368, 'relative': 115} issues 3
+sae/README.md missing output/train.stdout
+sae/README.md missing output/export.stdout
+sae/README.md missing output/neighbours_Q846780.stdout
+proposed files 81 {'PR-only blobs': 2, 'fragments': 63, 'hosting': 54, 'outside paths': 369, 'relative': 329} issues 0
+incoming non-site anchors retained 218 of 218

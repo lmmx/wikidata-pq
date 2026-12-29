@@ -8,4 +8,8 @@ used for the older build. One file per chunk, `data/chunk_N.parquet` for N from 
 * Mean 0.129 GB, median 0.104 GB
 * Smallest 20,170,667 bytes, largest 1,138,495,971 (56.4 times as large)
 
-Use `size_bytes` for sums. The column called `size_gb` is rounded **GiB** (bytes divided by 2³⁰). A count of chunks alone makes a poor estimate of progress. The [earlier layout](old/README.md) had many files to a chunk. Neither listing measures a split of an official dump.
+Use `size_bytes` for sums. The column called `size_gb` is rounded **GiB** (bytes divided by 2³⁰). A count of chunks alone makes a poor estimate of progress.
+
+## `old/`
+
+The [earlier layout](old/README.md) had many files to a chunk. Neither listing measures a split of an official dump.

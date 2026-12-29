@@ -1191,7 +1191,7 @@ configs:
 
 # Wikidata Aliases
 
-Other names of entities from the earlier Parquet copy, one row per alias. An id can have several in the same language. For the main name use [wikidata-labels](https://huggingface.co/datasets/permutans/wikidata-labels).
+Other names of entities from the earlier Parquet copy. An id can have several in the same language. For the main name use [wikidata-labels](https://huggingface.co/datasets/permutans/wikidata-labels).
 
 ## Files
 
@@ -1203,7 +1203,9 @@ There’s a folder for each language here. In `{language}/part-{i}-of-{n}.parque
 |---|---|---|
 | `id` | string | Item (`Q…`) or property (`P…`) id |
 | `language` | string | Language code, as in the folder name |
-| `value` | string | One alias |
+| `value` | string | One alias, possibly null |
+
+An explicit empty list for a language can give a row with a null value. An entity with no aliases in any language can have no row here. To count names, check the value as well as the row count.
 
 ```
 id   language  value
@@ -1856,9 +1858,9 @@ In total: 587 languages, 587 files, 1.4 GB of Parquet, 171,954,210 rows. The lar
 
 ## Languages
 
-Of the 15,704,236 distinct Q ids with an alias here, 8,721,660 (55.5%) have one in `en`.
+Of the 15,704,236 distinct Q ids with an alias row here, 8,721,660 (55.5%) have one in `en`.
 
-Another 253,760 (1.6% of the same total) have [default aliases](https://www.wikidata.org/wiki/Help:Default_values_for_labels_and_aliases) in `mul` and none in `en`. In all, 540,446 have an alias in `mul`.
+Another 253,760 (1.6% of the same total) have rows for [default aliases](https://www.wikidata.org/wiki/Help:Default_values_for_labels_and_aliases) in `mul` and none in `en`. In all, 540,446 have a row in `mul`.
 
 To keep every alias in a language, keep all its rows. Taking just the first per id would give at most one.
 

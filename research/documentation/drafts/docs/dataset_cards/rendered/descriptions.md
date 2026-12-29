@@ -1869,7 +1869,7 @@ In total: 594 languages, 594 files, 5.5 GB of Parquet, 1,550,918,676 rows. The l
 
 ## Languages
 
-Of the 67,735,222 distinct Q ids with a description here, 58,961,668 (87.0%) have one in `en`.
+Of the 67,735,222 distinct Q ids with a description row here, 58,961,668 (87.0%) have one in `en`.
 
 There is no `mul` folder in this table.
 

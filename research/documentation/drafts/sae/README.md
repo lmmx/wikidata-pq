@@ -4,6 +4,8 @@ Suppose you know only which catalogues give an item an identifier. You don’t k
 
 In the [first run for the Kalman filter](output/v0/neighbours_Q846780.stdout) you’ll find random walk and Monte Carlo method, but also economics topics. Look at the features they share. Some give large weights to mathematics sites, others to the STW Thesaurus for Economics. Here’s a way of exploring how things are catalogued. The connections can reflect which databases Wikidata editors have linked, what those databases cover and what’s missing.
 
+<a name="the-idea"></a>
+
 ## What goes into the model
 
 Take three identifier properties. Suppose two subjects each have the first and third. We have two occurrences of **one** input, even if none of the identifier values agree.
@@ -29,6 +31,8 @@ The encoder gives each input a set of feature activations. The decoder uses them
 The [Matryoshka BatchTopK trainer](https://github.com/saprmarks/dictionary_learning) uses one dictionary. It measures the squared reconstruction error with just the first 64 features, then the first 256, then 1,024, then all 4,096. The **prefixes** nest. Earlier features get a reason to help with many inputs. This doesn’t force a later feature’s members to be a subset of an earlier one’s.
 
 With `k = 8`, training picks the largest `8 × batch size` activations across the batch. One set can take more, another fewer. The trainer also has an auxiliary loss for inactive features. [Export](export.py) uses the saved threshold, so a set can have dozens of features or none. We give a later active feature one parent by looking back over **all** earlier groups for the feature most often active with it, weighting by subject counts. The share can be low, even zero. First-group and never-active features have no parent.
+
+<a name="pipeline"></a>
 
 ## Running locally
 
@@ -57,6 +61,8 @@ RUN=trial sae/publish.sh
 | publish | `publish/` inside the run directory, including seven Parquet files and a model directory. See [the dataset card](dataset_card.md). |
 
 The first two commands use the same release. Later steps read the saved release and reject a conflicting value. Name a new run when changing the data, threshold or input column order. The files need to agree, even if they have the same widths.
+
+<a name="first-run-v0"></a>
 
 ## Reading the runs
 
@@ -87,6 +93,12 @@ Compare the [v0](output/v0/export.stdout) and [v1](output/v1/export.stdout) expo
 [neighbours.py](neighbours.py) gives a feature weight equal to its activation times the natural log of the number of code rows divided by the number active on that feature. Common features get less weight at the same activation. The script finds candidates sharing any of the seed’s eight heaviest features by default. It computes cosine with the **full** weighted codes of those candidates and the seed, then displays the winners grouped by the largest contribution. A candidate sharing only the ninth feature won’t be considered.
 
 The [browser](../space/README.md) can afford fewer reads for a frequent feature if it leaves that feature out entirely. It ranks with a different selection and rounded postings. Neither list establishes that the neighbours share an occupation, class or actual identifier value.
+
+## Known weaknesses
+
+Take image moment. In [v0](output/v0/neighbours_Q841934.stdout) it has just one feature, shared with 90,088 other coded subjects. In [v1](output/v1/neighbours_Q841934.stdout) it has three. But two of those three occur on more than 250,000 subjects each. With the [Space’s limit](../space/README.md#what-the-score-measures) only one of the three contributes to the neighbour search. A longer code needn’t give that search any more terms to use.
+
+The opposite extreme occurs too. [Emmy Noether has 61 active features in v0](output/v0/neighbours_Q7099.stdout) and [84 in v1](output/v1/neighbours_Q7099.stdout). Rarity weighting reduces the effect of a widely shared catalogue. It can’t make an identifier tell us why two subjects are related, or correct for missing links. The runs also don’t compare squared error with another training objective.
 
 ## Publication
 

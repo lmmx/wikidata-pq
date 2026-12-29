@@ -148,6 +148,18 @@ def review_summary(key,a,b):
     """Permit different display literals. Leave tests, format specs, arguments,
     subscripts, dictionary keys, iteration and all numbers comparable in the AST.
     """
+    if key=='shape':
+        # A 0.46% spill was shown as 0%. These two format strings now
+        # preserve the two decimal places available in the recorded share.
+        for node,label in ((a,'.0%'),(b,'.2%')):
+            seen=[]
+            for x in ast.walk(node):
+                if isinstance(x,ast.FormattedValue) and getattr(x.value,'id',None) in ('sp','sp3'):
+                    field,=x.format_spec.values
+                    assert field.value==label
+                    field.value='.2%'
+                    seen.append(x.value.id)
+            assert sorted(seen)==['sp','sp3']
     def shape(x):
         if not isinstance(x,ast.AST):return x
         if isinstance(x,ast.JoinedStr):
@@ -187,6 +199,7 @@ def reports(start=None):
         targets={'bench/record.py':{'HEAD'},'bench/full/report.py':{'CI_MODEL','build','summary','compare'},
                  'bench/bz2threads.py':{'report'},
                  'bench/combine.py':set("""METRICS SIZES measured_line stages_table PHASE_SPANS render_phases
+                    shape release_notes claims_notes base_notes files_notes tables_notes starts_notes
                     render_timeline render_suite render_latency_warning render_durations render_intended render
                     render_pending""".split())}[p]
         changed=set()

@@ -8,6 +8,7 @@ Same TypeError rendering historical stage table without pipeline_claims_build_cp
 14.1.0 2 1bc7caf, b989521
 15.0.0 1 cf5b768
 15.1.0 2 5d3b86f, 63b6fd3
+Same measurements, shape paragraph now shows 0.46% and 13.10% instead of 0% and 13%.
 Failures (0,) headline failed True displayed report ok True
 Failures (1,) headline failed True displayed report ok True
 Failures (0, 1) headline failed True displayed report ok False
@@ -21,4 +22,4 @@ Failures () headline failed False displayed report ok True
 Rounded 95% factors n=2..24, zero and negative ratios, duplicates, unpaired and legacy controls passed
 1234 MiB displayed as 1.234 GB at base, now 1.234 × 1,000 MiB
 Comment replay matches for all state checks and markers
-Simulated final characters 260485 UTF-8 bytes 261089 including metadata
+Simulated final characters 260387 UTF-8 bytes 261005 including metadata

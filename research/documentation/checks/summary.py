@@ -134,6 +134,12 @@ def roundtrip(store,new,out):
 def controls(sample,new):
     jobs=sorted(sample,key=lambda j:(j['round'],j['order']))
     assert len(jobs)==6
+    parsed=new.paired([r for j in jobs for r in new.rounds_of(j)])
+    s=old.shape(parsed,'before','after')
+    assert '0% and 13% of rows spilled' in s
+    proposed=new.shape(parsed,'before','after')
+    assert '0.46% and 13.10% of rows spilled' in proposed
+    print('Same measurements, shape paragraph now shows 0.46% and 13.10% instead of 0% and 13%.')
     bad=[(0,),(1,),(0,1),()]
     for indices in bad:
         jobs1=copy.deepcopy(jobs)

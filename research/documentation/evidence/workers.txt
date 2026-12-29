@@ -1,0 +1,8 @@
+Four actual small heavy jobs used one process. Next call used another. Light pool kept its worker across calls.
+RSS 0 bytes. Processes for four jobs 4
+RSS 1 bytes. Processes for four jobs 1
+RSS 1073741824 bytes. Processes for four jobs 1
+RSS 1073741825 bytes. Processes for four jobs 4
+Budget 500 MiB, estimate 400 MiB, retained RSS 419430400 bytes. Processes 1
+Budget 500 MiB, estimate 400 MiB, retained RSS 419430401 bytes. Processes 4
+One byte budget. Four jobs each estimated at 400 MiB ran serially. The test used only small tasks.

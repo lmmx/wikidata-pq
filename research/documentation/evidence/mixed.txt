@@ -1,0 +1,6 @@
+P placement, J JSON build. 250 main then 250 scholarly, one worker. Times in CPU seconds.
+Set, first function, its measured CPU, placement at partition, attributed CPU, attributed build CPU
+PP [["main", "process.place_built_claims", 0.003, 0.0351, 0.0381, 0.0], ["scholar", "process.place_built_claims", 0.0045, 0.0085, 0.013000000000000001, 0.0]]
+JJ [["main", "process.normalise_claims_direct", 0.1991, 0.007, 0.2061, 0.1991], ["scholar", "process.normalise_claims_direct", 0.1322, 0.0085, 0.14070000000000002, 0.1322]]
+PJ [["main", "process.place_built_claims", 0.0045, 0.0174, 0.1097, 0.0878], ["scholar", "process.normalise_claims_direct", 0.0878, 0.0127, 0.0127, 0.0]]
+JP [["main", "process.normalise_claims_direct", 0.1508, 0.0162, 0.1689, 0.1508], ["scholar", "process.place_built_claims", 0.0019, 0.0064, 0.0064, 0.0]]

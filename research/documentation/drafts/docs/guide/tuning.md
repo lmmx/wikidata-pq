@@ -10,6 +10,8 @@ The [20260928 trial](performance.md#workers) used a different layout. `scripts/b
 
 Finalise has its own pools. `WIKIDATA_FINALISE_WORKERS` defaults to six. Light jobs can reuse a pool between calls. Heavy jobs can reuse a worker within a call if there’s more work and its measured resident memory is positive and at most 1 GiB. For jobs with estimates, the scheduler considers retained memory above a 300 MiB allowance and can start fewer workers or replace one. It always allows a job to run alone. `WIKIDATA_FINALISE_MEMORY_GB` therefore guides concurrency and cannot guarantee a peak.
 
+For example, with a 500 MiB budget and a 400 MiB estimate, can a worker with 400 MiB resident take the next job on its own? The estimate already allows for the first 300 MiB of a fresh worker. Charge the remaining 100 MiB as well and the job just fits. One more byte above that would require a fresh worker. Even a fresh estimate over the whole budget can run on its own. This limits which jobs start together. It doesn’t limit what a running job can allocate.
+
 ## Group size
 
 The [group rule](../reference/push.md#group-size) uses the split files’ source bytes. A larger target usually means fewer group files for a popular language. The cost is keeping more inputs until the group closes. A single chunk can exceed the target. Smaller `WIKIDATA_GROUP_SINK_ROWS` affects batches of the Polars sink, leaving groups and the indexed copy path alone.

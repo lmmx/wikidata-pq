@@ -105,3 +105,19 @@ Two further cases affect the reliability of the display. With no initial comment
 ## A record can outlast a table
 
 Bench 18 can read and pair all 136 pinned store files. Eighteen fail later, in `stages_table`. `rounds_of` has given `pipeline_claims_build_cpu` the value `None`, so `get(key, fallback)` doesn’t invoke the fallback. The original and draft display both raise `TypeError`. [The check](../checks/summary.py) reads the old renderer, release constants, project metadata and version script for each of the 18 recorded heads into an isolated temporary directory and rebuilds its summary there. [Version breakdown](summary.txt). This tests a use outside the harness’s major-version comparison rule. It doesn’t mean any contemporary comparison failed to render.
+
+## A correct sum can hide an incorrect attribution
+
+[mixed.py](../checks/mixed.py) uses one process for two real calls to `bench_work` with 250 entities in each part. It calls `dump.write_chunk` before processing, optionally adding the field from `bench/evolve.py` in one or both sets. The phases hook records the calls. Match them to their chunk intervals by time and PID, then compare [the measured attribution](mixed.txt).
+
+* With both parts built by the split, or both left as JSON, the sums and set attribution match the observed calls.
+* With main placed and scholarly built from JSON, the scholarly processing call took 0.0878 CPU-s in this experiment. All of it was attributed to main. The converse ordering put the second part’s placement cost in main. The controls assert the relation on the observed clocks, not these particular times.
+* Each of the three function names in `pipeline.py:529` gets a separate occurrence counter (`:555–578`). When two of the three names alternate, the first chunk can receive both first occurrences. The partition step runs for both and can mask the absence of an assignment for the second chunk. A misattributed build changes which statement-count multiplier the estimate uses (`:633–645`).
+
+The run exercised the functions sequentially in the same process. It did not measure the probability of seeing this order in a worker pool. A recorded pipeline build CPU of zero in the bench 18 runs is no evidence of this fault there.
+
+## What the timers can say
+
+[call_times.py](../checks/call_times.py) gives known clock readings to the wrapper in `bench/phases.py`. A thread-timed outer call can be charged less CPU than a process-timed child. Subtraction then gives a negative contribution. Wall time still covers both calls. Without thread identifiers, containing a call in a named time interval in the same process also doesn’t prove the calls were nested. [The trace](calls.txt) separates these constructed cases from the 3,024 nonnegative aggregates actually stored for bench 18.
+
+[workers.py](../checks/workers.py) uses real spawned processes and PID returns, with controlled readings for the memory bounds. [Results](workers.txt) cover no reading, both sides of the 1 GiB test, retained memory on the exact 500 MiB estimate boundary, and admission of an oversized job alone. No large allocation is needed for the test. [fit.py](../checks/fit.py) checks the different, fixed-count memory model and shows that a flush recorded against another key can change the per-flush statistic for claims alone.

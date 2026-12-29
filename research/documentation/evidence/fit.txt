@@ -1,0 +1,6 @@
+Rebuilt finalise worker charges and counts, overhead-adjusted fit, refs, peak memory and pipeline worker CPU for 48 arm measurements.
+Claims worker records per two passes [10]
+3× absolute fit residual by individual arm, percent, min / mean / max 0.02 1.106 3.318
+Four-table adjustment, seconds, range -1455 -719
+Memory projection at 799, 800, 801 and 1100 versus 1000 rows. Exact 20% of second takes line, smaller gap or reversal scales second. Missing parent omits tree.
+46 claims rows spilled out of 10,000. One recorded flush gives 46. One more for labels gives 23 with no change in claims.

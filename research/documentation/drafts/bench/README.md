@@ -110,7 +110,7 @@ The harness calls `pool.process_chunks` with up to eight chunks per worker proce
 
 A release can’t hold its whole claims key in memory. The harness reduces the in-memory threshold by the ratio of sample to release entity counts, tripling it for the triple pass. The bucket target stays at 64 MiB. For the triple pass the compaction target is the mean size of a claims group file times `(500 MiB × 30) / 44.7 GB`. Changing the group boundaries can change that target.
 
-Here’s what the quick runs above actually did, across 48 arm measurements. The last line counts rows **per flush**.
+Here’s what the quick runs above actually did, across 48 arm measurements. For the last line the numerator is spilled claims rows. The denominator counts recorded `_ipc_stream` calls across the run. For example, 46 spilled rows and one flush give 46. A second flush for a different key would bring that figure down to 23. Check which keys spilled.
 
 | Claims | First pass | Triple pass |
 |---|---:|---:|
@@ -135,8 +135,10 @@ The serial ETA asks what the stages would take one after another, under the foll
 * **Pipeline.** Begin with the ratio of entity counts. Scale claims **build** CPU where it occurs here by statement counts in each set. Placing a claims file that was already built stays with the other work scaled by entities. In the four bench 18 comparisons above the reported pipeline claims build CPU was zero. The split did that work and its scaling applies there. Estimate the pipeline wall by multiplying the sample wall by the resulting ratio of CPU times, after accounting for starts.
 * **Starts.** Take out the CPU workers spent outside chunks and put it back at the projected number of starts. The quick sample allows eight chunks per process. The current checkout’s release setting is 32. With four workers in the count model, 12,182 and 10,853 chunks give 384 and 340 starts. The old setting of eight gives 2,884 together. `pool_starts` is a calculation for the harness, not an observation of how many processes a two-set release actually spawned.
 * **Claims.** Assume 780 million main statements and 44.7 GB of main claims. For scholarly, use the sample’s statement and claims byte counts per byte of **input Parquet** and 49.5 GB of such input. That gives about 999 million scholarly statements on quick. Using the bytes of the split’s parts and built files instead would change the denominator. The `_17` figures keep that earlier comparison.
-* **Finalise.** Use the extra CPU in the triple pass to estimate the cost of two more copies, removing measured worker overhead where available. Retain a fixed part. Scale the claims share by claims bytes. Estimate claims worker overhead separately from measured starts. At four workers the formula still charges for **1,300** starts at release scale, drawing on a main sort with 30 sources, 667 buckets and 86 output parts. Heavy workers can now be reused. The release memory figure also has its own assumption, the main process plus six workers at their estimated bucket peaks together.
+* **Finalise.** Use the extra CPU in the triple pass to estimate the cost of two more copies, removing measured worker overhead where available. Retain a fixed part. Scale the claims share by claims bytes. Estimate claims worker overhead separately from measured starts. At four workers the formula still charges for **1,300** starts at release scale, drawing on a main sort with 30 sources, 667 buckets and 86 output parts. Heavy workers can now be reused. A good fit on the triple pass tells us about the two inputs used in fitting. For instance, across these 48 arm measurements the fitted triple time differed from the observation by at most 3.32%. Neither run exercised hundreds of buckets or a different release.
 * **Other tables.** Estimate planning and other per-file work separately, leaving an allowance for hashing with the work per byte. The 2,323 keys outside claims in the sample times 30 groups per set give 139,380 files **if each of those keys occurs in every group**. A release can have other keys too. Across the 48 measurements this component contributed 37 to 95 seconds to the estimate. Scale the remaining label, description, alias and link work by each table’s rows. Main counts start from [the earlier build](../docs/dataset_cards_metadata.json) grown by 2%. Scholarly counts use the sample’s rows per scholarly entity. Residual work uses entities.
+
+For **memory**, start with 780 million main statements over 667 buckets. In the triple pass the largest bucket has 882,834 rows against a mean of 881,334. Carry that imbalance into the projection. It gives an estimated 1,171,406 rows for the large bucket. Use the line through the two observed worker peaks against the two largest row counts, separately for each measurement. If the increase in rows is less than a fifth of the second count, scale the second peak directly by rows instead. Finally add six projected peaks to the parent’s peak sampled during the triple pass’s claims bucket sorts. This assumes simultaneous peaks, even if the [scheduler](../docs/guide/tuning.md) would run fewer workers or one worker handled several jobs.
 
 `eta` adds split, pipeline and local finalise. It can differ by a second from adding the displayed stage estimates because the calculation rounds at several steps. `eta_refs` adds the estimate for collecting refs, based on claims bytes. Neither serial total includes transfer time or building claims_labels.
 
@@ -259,6 +261,23 @@ If you’re looking for one measurement, start with the job and arm. The [workfl
 | `release_*`, `*_eta`, `eta` | Read the scale assumptions above. Version suffixes keep earlier calculations on these inputs for comparison. `eta_10_core` lacks the orjson-slice adjustment made for `eta_10` when `split_gz` has run |
 | `overlap_*` and `finalise_link_*` | Sample timings, including delays. `finalise_link_bytes` gives the per-set and per-table inputs to the model. `_up_s` and `_down_s` count link time. `_hidden` compares the added wall with link time, so variation in compute affects it. `_added_s` sums per-call delays |
 | `durations`, `bench_duration` | In the job, setup if timed, arm sections and parity. In a record with setup times, averages across those jobs. Timed seconds include the cores and parity. Supplementary seconds sum other sections. Total adds rounded averages. The slowest job is the maximum of individual sums. None gives the time from opening a PR to seeing a comment |
+
+### Which set paid for the build?
+
+Think of a worker processing two parts. For main it places a claims file the split already made. For scholarly it builds one from JSON.
+
+```text
+main       ├──── place ────┬─ partition ─┤
+scholarly                                  ├──── build ────┬─ partition ─┤
+```
+
+We know which part needed the build. The first `normalise_claims_direct` call was in the **second** part. But `claims_measured` counts occurrences separately for each function per process. It pairs the first occurrence of **each** function with the worker’s **first** chunk. In this example that puts the scholarly build CPU in main. The sum still looks right. The mistake matters because the estimate uses different statement multipliers for each set.
+
+Check the calls against the PID and each chunk’s start and end times in the per-arm files. The separate `pipeline_tables` attribution uses time intervals. The four stored bench 18 comparisons above report zero pipeline build CPU. The mixed case describes what to check if a part still has claims JSON.
+
+### Which clock?
+
+`phases.py` uses thread CPU in `dump`, `claims_build` and `claims_refs`, process CPU elsewhere. Work handed to another thread can be absent from the first clock. `wall` includes time inside nested calls. `self` subtracts the CPU of directly nested instrumented calls. Be careful subtracting readings from different clocks. The summary counts a call by the time it **ends**, even if it started before the interval.
 
 A timing detail in `timeline` matters when workers aren’t busy throughout. A job runs from 0 to 1 s. Another runs from 9 to 10 s. `alone_at_end` is 10 − 1 = **9 s**. Only one second of that was spent running the last job. Look at `longest` and `mean_running` too. Here they’re 1 s and 0.2.
 

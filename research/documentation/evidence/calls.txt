@@ -1,0 +1,5 @@
+Controlled nested calls. Thread clock 1, nested process clock 3, self -2. Outer wall 4, inner wall 1.
+A child from 2 to 3 counted in full between 2.5 and 4. The enclosing named call ending at 5 fell outside. Its child received other.
+Changing depth alone leaves attribution unchanged. Changing process prevents inheritance.
+A raising call still wrote an entry, including cumulative CPU for the outer process-timed call.
+No negative aggregate observed among 3024 function/span entries across 48 bench 18 arm measurements.

@@ -119,8 +119,8 @@ def populate(pr):
     line(1349,("and every other value is the same","with matching fingerprints where required"))
     line(698,("per byte (the run on three times the rows less the first; what the ETA scales)","extra CPU for 3× the rows less the first run"))
     block(712,714,r"""
-        out = ["", "**Which stages took CPU?** Times use the process clock, including native threads, less nested "
-               "timed calls. Shares are of the instrumented sum. A missing stage contributes zero. "
+        out = ["", "**Which stages took CPU?** For dump, claims_build and claims_refs take thread CPU. For other timed functions take process CPU. Subtract nested "
+               "timed calls. Shares use the instrumented sum. Different clocks and unobserved calls limit this breakdown. A missing stage contributes zero. "
                "The display substitutes 1 s for a zero total. Percentages in the change column use ratios of "
                "the two stage means within each round, then average across rounds.", "",
     """,'zero fallback and phase changes')
@@ -153,3 +153,108 @@ def populate(pr):
     line(1329,("; the median of the last {latency['runs']} pull request runs' (this one among them), ",". Median over {latency['runs']} qualifying PR runs including this one, "))
     line(1331,("This run's PR tier: its figures {duration(latency['this_s'], 0)} after the run started (its ", "Last successful PR comment step completed {duration(latency['this_s'], 0)} after workflow start ("))
     line(1332,("last job's, queueing included","including waits since then"),("}; over ","}. Above "))
+    # Keep each substitution in the existing order. Insert paragraph breaks
+    # inside the literals so the disclosures remain local to their own figures.
+    line(288,('{a}: {told}','{a} · {told}'))
+    line(289,('{sp:.0%}','{sp:.2%}'),('{sp3:.0%}','{sp3:.2%}'),
+         ('rows a spill flush','claims rows per recorded flush'),why='keep a small spill visible')
+    block(291,292,r"""
+        return ("**How much sorting did that exercise?** Medians, first pass and triple pass respectively. "
+                + " · ".join(told) + ". The flush figure divides spilled claims rows by flushes across the run. A missing rate contributes zero to the median. ") if told else ""
+    """,'paired order of measurements')
+    block(307,316,r"""
+        out += (f"\n\n**Starting processes for claims.** The two finalise passes give "
+                f"({arm}) {mean('claims_workers'):.0f} and {mean('claims_workers_x3'):.0f} observed workers. "
+                f"Estimated CPU outside their jobs averages {mean('claims_worker_cpu'):.2f} s per worker "
+                f"({mean('claims_worker_startup_cpu'):.2f} s to first job). The fit takes overhead out of the "
+                "extra cost per byte. To put it back at release scale it uses an older assumption of one start per "
+                "job, though a heavy worker can now run several. The estimate charges for "
+                f"{mean('release_claims_workers'):,.0f} starts ({RELEASE_CLAIMS_WORKERS['main']} from a main sort, "
+                f"{RELEASE_CLAIMS_WORKERS['scholar']} for scholarly and an allowance for idle workers), "
+                f"adding {duration(mean('release_claims_workers_eta'), 0)} to finalise. Including these costs "
+                f"in the rate per byte instead (bench 8 model) gives {eta8(before)} → {eta8(after)}. ")
+    """,'distinguish model count from runtime policy')
+    line(318,(' GB',' thousand MiB'))
+    block(319,324,r"""
+        out += (f"\n\n**Memory scenario.** Take {mean('release_bucket_rows'):,.0f} rows, the main reference mean "
+                "per bucket times the ratio of largest to mean rows from the triple pass. Use worker peaks and "
+                f"largest row counts, {gb(mean('bucket_worker_rss_mb'))} at {mean('sort_bucket_rows_max'):,.0f} rows and "
+                f"{gb(mean('bucket_worker_rss_mb_x3'))} at {mean('sort_bucket_rows_max_x3'):,.0f}. "
+                "Fit a line if the second count exceeds the first by at least 20% of the second. Otherwise scale "
+                f"the second peak in proportion to rows. This gives {gb(rss)}")
+    """,'project the largest bucket and state the fallback')
+    block(326,327,r"""
+        out += (f". Put {RELEASE_FINALISE_WORKERS} workers at that peak simultaneously and add the parent’s sampled "
+                f"peak during the triple pass’s claims bucket sorts. The sum is {gb(tree)}")
+    """,'memory assumptions')
+    block(352,356,r"""
+        head = (f"\n\n**Where were claims built?** For the {arm} arm, pipeline build CPU rounds to zero at "
+                "one decimal. Work done during the split scales with dump size. The pipeline reports "
+                f"{mean('pipeline_claims_cpu'):.2f} CPU-s for claims, with placements scaled by entity count. "
+                f"The claims share of the finalise increment is {mean('finalise_claims_share'):.0%}. "
+                f"Replace the multiplier for {entities} with {key}. The projected row counts use "
+                f"{rows}.")
+    """,'a rounded zero does not identify a branch')
+    block(357,366,r"""
+        else:
+            head = (f"\n\n**Where were claims built?** For {arm} the pipeline attributes {share:.0%} of CPU to claims "
+                f"({mean('pipeline_claims_cpu'):.1f} s in all, {mean('pipeline_claims_cpu_main'):.1f} s for "
+                f"{mean('pipeline_claims_rows_main'):,.0f} main rows and {mean('pipeline_claims_cpu_scholar'):.1f} s "
+                f"for {mean('pipeline_claims_rows_scholar'):,.0f} scholarly). Claims account for {mean('finalise_claims_share'):.0%} "
+                "of the measured finalise increment. Use statement counts for the pipeline build and claims bytes for "
+                f"that increment in place of {entities}. The factors are {rows}, and {key}.")
+        return (head + " Remaining pipeline work uses the entity multiplier, with an adjustment for starts where available. "
+                "The saved bench 9 variant precedes the separate claims factors. Its ETA is "
+                f"{nine('eta_9')}, with pipeline {nine('pipeline_eta_9')} and finalise {nine('finalise_eta_9')}. ")
+    """,'per-set counts and projections')
+    block(379,387,r"""
+        return (f"\n\n**How many scholarly statements?** Divide sample scholarly rows and claims bytes by the "
+                f"{mean('pipeline_claims_files_scholar') / 1e6:.1f} MB of input Parquet with names starting with `s`. "
+                f"Project each rate onto the reference {RELEASE_SOURCE_BYTES['scholar'] / 1e9:.1f} GB of such input. "
+                f"That gives {mean('release_claims_rows_scholar') / 1e6:,.0f} million statements and "
+                f"{(mean('release_claims_mb') - RELEASE_CLAIMS_BYTES / 1e6) / 1000:.1f} GB of claims. "
+                "Try the bytes of parts and built files in the denominator instead, as in bench 12 through 17.0. "
+                f"You get {mean('release_claims_rows_scholar_17') / 1e6:,.0f} million statements and "
+                f"{(mean('release_claims_mb_17') - RELEASE_CLAIMS_BYTES / 1e6) / 1000:.1f} GB. Serial ETA {old('eta_17')}, "
+                f"pipeline {old('pipeline_eta_17')}, finalise {old('finalise_eta_17')}, separate refs {old('refs_eta_17')}. ")
+    """,'explain change of denominator')
+    block(399,407,r"""
+        return (f"\n\n**Files outside claims.** A key can occur in many groups. The first pass "
+                f"({arm}) has {mean('finalise_files'):,.0f} group files for {mean('finalise_keys'):,.0f} keys. "
+                f"Tripling the files gives an extra {mean('finalise_file_stages_cpu'):.2f} CPU-s in planning, "
+                f"linking and checking (negative differences set to zero). Allow {mean('finalise_file_hashed_cpu'):.2f} s "
+                f"for hashes at the claims rate. The balance gives {mean('finalise_file_ms'):.2f} ms per extra file. "
+                f"Assume {mean('release_files'):,.0f} files, every sample key in all "
+                f"{' + '.join(str(g) for g in RELEASE_GROUPS.values())} groups. At one file at a time that contributes "
+                f"{duration(mean('release_files_eta'), 0)}. Using entity growth for this work as in bench 15.0 gives "
+                f"a serial ETA of {old('eta_15')}, with finalise {old('finalise_eta_15')}. ")
+    """,'per-file and per-byte components')
+    line(420,('"; ".join','" · ".join'))
+    block(422,430,r"""
+        return (f"\n\n**Rows outside claims.** After removing file stages, take extra CPU by table "
+                f"({arm}, triple pass less first, floored at zero). Scale using each table’s row count. "
+                f"Here are the costs and projections. {each}. For main use the 7 May 2026 build "
+                f"({sum(RELEASE_MAIN_TABLE_ROWS.values()) / RELEASE_MAIN_TABLES_GROWTH / 1e6:,.0f} million "
+                f"rows in those four tables) plus {RELEASE_MAIN_TABLES_GROWTH - 1:.0%}. For scholarly keep the sample’s "
+                f"rows per scholarly entity. This adjusts the ETA by {duration(mean('release_tables_eta'), 0, sign=True)}. "
+                f"Using entity growth for the four tables (bench 15.1 rules) gives ETA {old('eta_15_1')}, "
+                f"pipeline {old('pipeline_eta_15_1')} (claims placements scaled by statement count) and "
+                f"finalise {old('finalise_eta_15_1')}. ")
+    """,'the adjustment is a delta')
+    block(532,546,r"""
+        return (f"\n\n**Pipeline starts.** The sample ({arm}) used {mean('pipeline_workers'):.0f} workers. "
+                f"Allow up to {rounds[0]['workload'].get('chunks_per_worker', 8)} chunks per worker. The count model "
+                f"gives {counted:.0f}. Estimated CPU outside chunks averages {mean('pipeline_worker_cpu'):.2f} s per worker "
+                f"({mean('pipeline_worker_startup_cpu'):.2f} s to first chunk). "
+                "Scaling that by entities alone would imply "
+                f"{mean('pipeline_workers') * mean('scale'):,.0f} starts ({duration(mean('pipeline_workers_cpu_scaled_10'), 0)} "
+                f"of CPU). Substitute {mean('release_pipeline_workers'):,.0f} starts, assuming equal-length chunks "
+                f"({RELEASE_CHUNKS['main']:,} main and {RELEASE_CHUNKS['scholar']:,} scholarly, "
+                f"up to {mean('release_chunks_per_worker'):.0f} per worker). Estimated overhead "
+                f"{duration(mean('release_pipeline_workers_cpu'), 0)} of CPU. The bench 10 variant "
+                + (f"uses entity growth and an orjson slice, giving ETA {ten('eta_10')}, "
+                   f"split {ten('split_eta_10')}, pipeline {ten('pipeline_eta_10')}. "
+                   if section_state(rounds, "split_gz") == "ran" else
+                   f"uses entity growth, giving pipeline {ten('pipeline_eta_10')}. "
+                   f"The total also needs the orjson split ({NOT_RUN}). "))
+    """,'starts compared with entity scaling')

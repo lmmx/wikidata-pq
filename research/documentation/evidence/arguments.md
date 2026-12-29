@@ -25,3 +25,19 @@ So the total can stay at zero after all reads have completed. [cache.mjs](../che
 For a positive integer batch size `b` and sample target `s`, `sae/train.py:108–132` asks for `u = ceil(s/b)` updates. In dictionary-learning 0.1.0, `trainers/matryoshka_batch_top_k.py:142,205` supplies a 1,000-step warmup. With assertions enabled `trainers/trainer.py:142` requires `int(0.8 * u) > 1000`. At u = 1,251 the left hand side is 1,000. At 1,252 it’s 1,001. This lower limit only gets past the schedule check.
 
 `training.py:198–206` obtains the data before testing the index. With the shipped arguments and a successful run, draws 1 to u supply updates, draw u + 1 does not. Evaluation then uses 25 further batches from a different distribution. With ten distinct sets and the default seed, the ten NumPy mask values all miss the 0.01 cutoff. The training weights still have positive sum. The held-out weights have sum zero. Reporting fails after the trainer writes the weights and `train.py` writes `run.json`. See [the counting run](sae-proposed.txt) and [the shorter controls](sae-cli.txt). Membership of the two pools depends on **row order** as well as the seed. Sorting the artificial input before the test gives both versions of the help the same input, without claiming reproducibility on a GPU.
+
+## Checking the three-copy fit without recovering every byte
+
+Let `W` be first-pass finalise wall seconds. Let `D` be the increase in CPU between one and three copies, `A1` and `A3` the CPU outside jobs of **all** workers, `C1` and `C3` that of claims workers alone. For each population extrapolate the sum from workers with exits to all workers by count. At four workers the variable part of the wall for **one** copy is
+
+```text
+V = max(0, D − (A3 − A1)) / (2 × 4)
+F = W − V − C1/4
+prediction before the file adjustment = F + 3V + C3/4
+```
+
+The source size cancels. Two extra copies supplied the difference. The first-pass intercept already includes the costs left over after subtracting `V` and `C1/4`. It isn’t a measured duration per key.
+
+Let `E` be half the additional CPU in the other tables’ per-file stages after the allowance for hashing. Moving this component out of the per-byte cost removes `E/4` per input copy. The model adds `E` per copy in serial time. For the first pass still to agree, adjust the fixed part by `E/4 − E`. The prediction at three copies changes by twice `E − E/4`. [fit.py](../checks/fit.py) tests these identities on the stored inputs with margins for the two roundings to 0.01 s and the component roundings to 0.001 s. It also checks the 8 and 9 variants and the estimate for collecting refs.
+
+The observed residuals are differences on the inputs used to construct the fit. They don’t measure predictive accuracy at a new scale. For the four non-claims tables the adjustment checked separately in [scale.py](../checks/scale.py) ranges from −1,455 to −719 seconds. It’s a difference from scaling that work by entity count, so adding it to the prior estimate can reduce the total.

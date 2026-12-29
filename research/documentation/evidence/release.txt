@@ -1,0 +1,8 @@
+P31 qualifier / deprecated mainsnak / reordered item keys on text path = main / scholar / main
+native == gz lines, split.done alone skips split, explicit route completes
+main [(0, 0, ['Q2', 'Q10']), (1, 1, ['Q4'])] part columns = [id]
+scholar [(0, 1, ['Q3'])] part columns = [id]
+same-size damage refused with SHA-256, accepted with old size-only entry
+promotion guard, 1000 copies then 1 deletion, six tagged repos skipped
+nonzero scholar gate blocks after main, zero permits all three before joins
+short, crossing, exact and oversized groups passed

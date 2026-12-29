@@ -67,8 +67,8 @@ site	docs/guide/bench-history.md	f7b1ddff37bd73eab47cb75a6d955efe8bf6a1a9	127	�
 site	docs/guide/index.md	018c46a63cf01029ea11903c28f8fed2a12f0678	13	—
 site	docs/guide/monitoring.md	4d542566f3762b84c2c7cf42ffb6b5b60617607b	115	—
 site	docs/guide/performance.md	9b11411222b5bd4a0d447355cadcddd44f8f36dc	73	—
-site	docs/guide/release.md	cff294333f44a8c892e1f719458a63068ec5f95f	116	—
-site	docs/guide/setup.md	34b1f115564d2810f32c1cfb034edd08e913a40f	52	—
+site	docs/guide/release.md	cff294333f44a8c892e1f719458a63068ec5f95f	116	yes
+site	docs/guide/setup.md	34b1f115564d2810f32c1cfb034edd08e913a40f	52	yes
 site	docs/guide/source-copy.md	caf6282d3e77068123289d6e722205be9135507b	34	—
 site	docs/guide/tuning.md	3bbe1e25395a546f16b1f5682b39a26817f6c6dc	78	—
 hub	docs/hf_collection/wikidata-aliases.md	b80f66ae1f135cc400db96ee8f540eac6018eddc	1	—
@@ -77,7 +77,7 @@ hub	docs/hf_collection/wikidata-claims_labels.md	c00028803de433c08bd0d670566d93c
 hub	docs/hf_collection/wikidata-descriptions.md	fa5c2f818971c6f347ba4073421508c8b2967596	1	—
 hub	docs/hf_collection/wikidata-labels.md	8c794da5752f86e28fa7c9636dbef3f3f0493a15	1	—
 hub	docs/hf_collection/wikidata-links.md	262d6f2cbe6eb587600b7cadfc1492468bfe9b6b	1	—
-site	docs/index.md	0d12842223dd8512534614bec62ade006b62a2f3	57	—
+site	docs/index.md	0d12842223dd8512534614bec62ade006b62a2f3	57	yes
 site	docs/javascripts/bench-history.js	14f8eb9b16add0ffb6f3a62f82a74167db2e2e22	1982	—
 internal/history	docs/journal/2025-01-16-02-implement-push-DRAFT.md	2fb200705bf5bdba5820814eb160a5ff26686ec9	35	—
 internal/history	docs/journal/2025-01-16-03-implement-postcheck-DRAFT.md	9d019c8e035d4227063ab2c1d62a3bf217245a27	39	—
@@ -201,7 +201,7 @@ site	docs/reference/compact.md	25c59d4ac8ad4a571193ec10e529cb7b1aab010c	68	—
 site	docs/reference/config.md	1c4b98602a88d4dfe6ae2aed1a4381c26add3e64	91	—
 site	docs/reference/dump.md	e7fa4b2b851a4f675a6c6bd504f0e05cb7aa2627	149	—
 site	docs/reference/finalise.md	1bbd7bad62367fee8fcdbb5a5276e41371ad13fe	44	—
-site	docs/reference/hub.md	9b62c4b1d923d03a095b5162de1e03ab73bab575	43	—
+site	docs/reference/hub.md	9b62c4b1d923d03a095b5162de1e03ab73bab575	43	yes
 site	docs/reference/index.md	dce6a1a7c46ccd62e7fe6dc539025a6339cdbe23	58	—
 site	docs/reference/partitioning.md	2df48d93057560da0d0630fbcecfc77ecfb41ceb	51	—
 site	docs/reference/process.md	7a818b50f89b9d309a66c29c321edcb1d52f80e0	112	—

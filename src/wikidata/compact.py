@@ -274,6 +274,7 @@ def _write_file_parallel(
     row_group_rows: int,
     sorting_columns=None,
     scratch: bool = False,
+    max_workers: int | None = None,
 ) -> int:
     """A file for the Hub as _write_file writes one (zstd 3, a page index,
     content-defined chunking, `sorting_columns`), written by pq-glue's writer (arrow-rs)
@@ -295,6 +296,7 @@ def _write_file_parallel(
         shared_levels=True,
         sorting_columns=sorting or None,
         column_encoding=column_encoding(schema),
+        **({"max_workers": max_workers} if max_workers is not None else {}),
     )
     tmp.replace(dst)
     return rows

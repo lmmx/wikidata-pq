@@ -109,7 +109,7 @@ from .config import (
 )
 from . import release_schema
 from .handover import HASH_THREADS, hash_files
-from .parallel import in_parallel
+from .parallel import in_parallel, memory_budget
 from .schema_evolution import conform_table
 from .push.core import _sha256
 
@@ -119,6 +119,13 @@ SORT_COLUMN = {Table.CLAIMS_LABELS: "ref"}
 
 # A key's file on the Hub, compacted or sorted
 FILE_RE = re.compile(r"^([^/]+)/((?:chunks-\d+-\d+|part-\d+-of-\d+)\.parquet)$")
+
+
+def _affinity_cpus() -> int:
+    try:
+        return len(os.sched_getaffinity(0))
+    except AttributeError:
+        return os.cpu_count() or 1
 
 
 def _heavy_worker_env(extra: dict[str, str] | None = None) -> dict[str, str]:
@@ -1107,6 +1114,7 @@ def _sort_bucket(
     lo: str | None,
     hi: str | None,
     row_group_bytes: int | None = None,
+    write_workers: int | None = None,
 ) -> dict:
     """Sort one bucket, its rows of `col` in [lo, hi), to `dst` with the Hub's settings
     (zstd 3, a page index, content-defined chunking, sorted by `col`): a part file of the
@@ -1127,7 +1135,7 @@ def _sort_bucket(
         raise RuntimeError(f"[sort] {what}: {col} outside the bucket's range")
     rg_rows = rg_rows or row_group_rows(t, row_group_bytes)
     rows = _write_file_parallel(
-        dst, schema, t.to_batches(max_chunksize=rg_rows), rg_rows, _sorting(schema, col)
+        dst, schema, t.to_batches(max_chunksize=rg_rows), rg_rows, _sorting(schema, col), max_workers=write_workers
     )
     _check_written(what, [dst], t, schema, threads=False)
     return _entry(dst, rows)
@@ -1297,6 +1305,14 @@ def sort_buckets(
 
     desc = f"[sort] {table}/{key}: sorting"
     memory = {j: _bucket_memory(jobs[j][6], key_plan) for j in jobs}
+    budget = memory_budget()
+    if budget is not None and memory:
+        avg_mem = sum(memory.values()) / len(memory)
+        est_conc = max(1, min(FINALISE_WORKERS, len(jobs), int(budget // max(avg_mem, 1))))
+    else:
+        est_conc = max(1, min(FINALISE_WORKERS, len(jobs)))
+    write_workers = max(1, _affinity_cpus() // est_conc)
+    jobs = {j: (*args, write_workers) for j, args in jobs.items()}
     left = len(jobs)
     with ThreadPoolExecutor(1) as pool:
         gluing: dict = {}  # future -> part

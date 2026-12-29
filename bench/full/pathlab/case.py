@@ -12,6 +12,7 @@ ARMS = {
     "base": ("remote", "first", 32),
     "keep": ("keep", "first", 32),
     "local": ("disk", "first", 32),
+    "wide": ("disk", "first", 64),
     "order": ("remote", "asymmetric", 64),
     "both": ("disk", "asymmetric", 64),
     "lean": ("lean", "first", 32),

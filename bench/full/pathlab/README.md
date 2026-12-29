@@ -56,6 +56,7 @@ python "$lab/receipt.py" "$root/one" lean 7 "$root/one.json.gz"
 | base | normal, fake remote | first / first | 32 GB |
 | keep | normal plus existing keep switch | first / first | 32 GB |
 | local | private groups | first / first | 32 GB |
+| wide | private | first / first | 64 GB |
 | order | normal | last / first | 64 GB |
 | last | private | last / last | 64 GB |
 | both | private | last / first | 64 GB |

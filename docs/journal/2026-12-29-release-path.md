@@ -355,3 +355,11 @@ the baseline. The scheduling win depends on removing group contention.
 The first group here starts near 50 s, versus under 2 s on an evenly
 spaced 60-group replay at this clock. This alone makes the measured
 percentage unsuitable as a release forecast.
+
+## Which intervention moved the replay?
+
+Additional single-case diagnostics at 7 on the identical profile. Hold
+group storage private while changing just the gate (local to wide), then
+just main order (wide to both). Compare order plus gate without private
+storage (order), the mixed store (spill), and the smaller scratch design
+(lean). Preserve the original three pairs as the only inferential replay.

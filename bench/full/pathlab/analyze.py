@@ -37,15 +37,24 @@ def report(folder, fp):
     return runs
 
 
-def paired(runs, metric):
-    a, b = [[runs[f"p{i}", arm, 7]["summary"][metric] for i in range(1, 7)] for arm in ("base", "both")]
+def paired(runs, metric, prefix="p", count=6):
+    a, b = [[runs[f"{prefix}{i}", arm, 7]["summary"][metric] for i in range(1, count + 1)] for arm in ("base", "both")]
     log_ratios = [math.log(y / x) for x, y in zip(a, b)]
     m = statistics.mean(log_ratios)
-    half = 2.570582 * statistics.stdev(log_ratios) / math.sqrt(6)
+    half = {3: 4.302653, 6: 2.570582}[count] * statistics.stdev(log_ratios) / math.sqrt(count)
     return dict(base_mean=statistics.mean(a), both_mean=statistics.mean(b),
                 ratio=math.exp(m), low=math.exp(m - half), high=math.exp(m + half))
 
 
 if __name__ == "__main__":
-    results = report(Path(sys.argv[1]), sys.stdout)
-    print(json.dumps({k: paired(results, k) for k in METRICS}, indent=2), file=sys.stderr)
+    folder = Path(sys.argv[1])
+    if (folder / "r1-base-7.json.gz").exists():
+        from replay import ORDER, report as replay_report
+
+        replay_report(folder)
+        results = {(f"r{i}", arm, rate): read(folder / f"r{i}-{arm}-{rate}.json.gz") for i, arm, rate in ORDER}
+        stats = {k: paired(results, k, "r", 3) for k in METRICS}
+    else:
+        results = report(folder, sys.stdout)
+        stats = {k: paired(results, k) for k in METRICS}
+    print(json.dumps(stats, indent=2), file=sys.stderr)

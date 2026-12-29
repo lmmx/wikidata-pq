@@ -92,21 +92,23 @@ def exercise(cache, work, reference, retire=False):
     call("finalise-wikidata", "downloaded")
     if retire:
         call("finalise-wikidata", "sourced")
-    call("finalise-release-runs")
-    call("finalise-release-runs")
     with gzip.open(reference) as f:
         expected = json.load(f)
-    post = post_checks(root, hub, RELEASE)
-    for key in ("published", "published_digest"):
-        if post[key] != expected["post"][key]:
-            raise RuntimeError(f"{key} differs after recovery")
-    if post["placed_changed"] or len(list((root / "releases").glob("*/state/finalise.done"))) != 2:
-        raise RuntimeError("incomplete recovery")
-    all_files = branch_digest(hub)
-    if all_files != expected["summary"]["all_files"]:
-        raise RuntimeError("branch differs after recovery")
-    if retire and list((hub / ".bench/groups").rglob("*.parquet")):
-        raise RuntimeError("unreclaimed private files")
+    for _ in range(2):
+        call("finalise-release-runs")
+        post = post_checks(root, hub, RELEASE)
+        for key in ("published", "published_digest"):
+            if post[key] != expected["post"][key]:
+                raise RuntimeError(f"{key} differs after recovery")
+        done = sorted(p.parent.parent.name for p in (root / "releases").glob("*/state/finalise.done"))
+        if post["placed_changed"] or done != [RELEASE, RELEASE + "-scholar"]:
+            raise RuntimeError("incomplete recovery")
+        all_files = branch_digest(hub)
+        if all_files != expected["summary"]["all_files"]:
+            raise RuntimeError("branch differs after recovery")
+        if retire and list((hub / ".bench/groups").rglob("*.parquet")):
+            raise RuntimeError("unreclaimed private files")
+        history[-1].update(done=done, digest=post["published_digest"], all_files=all_files)
     return dict(events=history, post=post, all_files=all_files)
 
 

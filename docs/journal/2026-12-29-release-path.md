@@ -645,3 +645,12 @@ The data service intervals are monotonic within a run. Partition wall
 into lead, group sends, final sends, gaps and tail. This avoids adding
 overlapping waits across processes. Use all three pairs per cadence for
 the visual comparison, including the slowest cases.
+
+Independent review accepted 56912fb for offline tests. The compacted
+copy is checked before sourced and any unfinished sort keys are checked
+again on reentry. Even when it is linked to a private file, removing
+that private name leaves the compacted copy. The receipts now match
+every private placement to a restoration by inode, size and modification
+timestamp. Recovery checks both inventories and markers after each
+successful finalisation, so a second pass cannot mask an incomplete first
+pass. Ledger appends and the mode marker make no power-loss guarantee.

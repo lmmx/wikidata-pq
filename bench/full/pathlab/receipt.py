@@ -3,6 +3,7 @@ import gzip
 import hashlib
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 from case import ARMS
@@ -155,7 +156,13 @@ def collect(out, arm, rate):
             if retire:
                 assert all(c["how"] == "link" for c in all_placed)
                 private["linked"] = len(all_placed)
+                def inodes(entries):
+                    return Counter((c["ino"], c["size"], c["mtime_ns"]) for c in entries)
+
+                copies = [c for c in all_placed if not Path(c["path"]).is_relative_to(checkpoint)]
                 assert len(all_placed) == 2 * len(placed)
+                assert inodes(placed) == inodes(copies)
+                private["matched_inodes"] = len(copies)
                 assert {c["repo"]: c["bytes"] for c in private["reclaimed"]} == {
                     c["repo"]: c["bytes"] for c in restored if c["files"]}
                 spans = rows("spans")

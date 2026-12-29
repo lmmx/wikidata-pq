@@ -55,7 +55,7 @@ def eligible(folder, expected):
 
 
 def reclaim_at_sort(main):
-    """Immediately after check_compacted_copy and the durable sourced row.
+    """Immediately after check_compacted_copy and the sourced ledger row.
 
     remove_compact_src runs again on restart, before new sort work. A
     later sort stage may reach it with an already empty private folder.

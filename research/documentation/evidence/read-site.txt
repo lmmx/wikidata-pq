@@ -1,0 +1,8 @@
+Chromium 156.0.8078.79
+mermaid 390 {'nodes': ['download-dump', 'split-dumpincluding routing', 'run-releasescholar', 'run-releasemain', 'finaliseboth sets', 'promote-releaseone set at a time'], 'edges': ['L_D_S_0', 'L_S_A_0', 'L_S_M_0', 'L_M_F_0', 'L_A_F_0', 'L_F_P_0'], 'width': 348, 'height': 582, 'font': 16}
+390 page visits 26 scrollable code and other contents 7 14 issues []
+390 instant navigation ↔ dashboard, failed assets or unhandled exceptions []
+mermaid 1366 {'nodes': ['download-dump', 'split-dumpincluding routing', 'run-releasescholar', 'run-releasemain', 'finaliseboth sets', 'promote-releaseone set at a time'], 'edges': ['L_D_S_0', 'L_S_A_0', 'L_S_M_0', 'L_M_F_0', 'L_A_F_0', 'L_F_P_0'], 'width': 348, 'height': 582, 'font': 16}
+1366 page visits 26 scrollable code and other contents 2 2 issues []
+1366 instant navigation ↔ dashboard, failed assets or unhandled exceptions []
+Intercepted locally instead of going out: [('api.github.com', 'xhr'), ('fonts.googleapis.com', 'stylesheet'), ('unpkg.com', 'script')]

@@ -2,7 +2,7 @@ site_name: wikidata-pq
 site_author: Louis Maddox
 site_description: >-
   Build Wikidata's JSON dumps into Parquet datasets on the Hugging Face Hub, split by
-  language or site where applicable and sorted by id
+  language or site where applicable and sorted within each folder by id or ref
 site_url: https://lmmx.github.io/wikidata-pq/
 repo_name: lmmx/wikidata-pq
 repo_url: https://github.com/lmmx/wikidata-pq
@@ -94,12 +94,15 @@ plugins:
         These pages describe how to run it and what each part of the code does.
       full_output: llms-full.txt
       sections:
+        Getting started:
+          - index.md: What the two sets contain and how their labels are used
         User guide:
+          - guide/index.md: Which guide to use
           - guide/setup.md: Requirements, credentials and disk
           - guide/release.md: Build a release from an official dump, end to end
           - guide/monitoring.md: Progress, state files, failures and resuming
           - guide/tuning.md: Workers, group size and disk
-          - guide/performance.md: Historical measurements from release 20260928
+          - guide/performance.md: Sample measurements, estimates for a release and timings from 20260928
           - guide/bench-history.md: The CI benchmark's figures over master's commits
           - guide/source-copy.md: The older build from philippesaade/wikidata
         Reference:

@@ -4,7 +4,7 @@ Pick a release, a set and an id. Where can you find that id? The answer changes 
 
 ## Data flow of a release
 
-Follow two main-set chunks through one possible group. One entity has no English label. Vertical bars in this example separate the two inputs, then a pair of output files. There’s no correspondence between those boundaries.
+Take a group containing two main-set chunks. Here are a few rows from each. Q10 has no English label in this example. For the last line, suppose there are enough other rows to make two files and the cut falls just before Q2.
 
 ```text
                        0          1
@@ -17,7 +17,19 @@ chunks-00000-00001    Q2 Q4 Q5
 parts, en            Q11 Q12  │ Q2 Q4 Q5
 ```
 
-The second group contributed two more names. Making fewer files didn’t put Q11 before Q2. That took a sort of the **whole key**, here English. Claims have one key, `all`, and can have many rows for the same id. The sort preserves their relative order, even across input files.
+Q11 and Q12 came from a later group. Making fewer files didn’t put Q11 before Q2. That took a sort of the **whole key**, here English. Claims have one key, `all`, and can have many rows for the same id. The sort preserves their relative order, even across input files.
+
+Where’s Q2 when you’re watching the run? Here are places to look relative to the set’s working directory for the ordinary built labels path. The earlier files can be gone by the time the later ones appear.
+
+| When | Local file or directory | What else is with Q2’s English label |
+|---|---|---|
+| After processing | `results/labels/chunk_0.parquet`, indexed by `chunk_0.json` | Other languages, already in runs by language |
+| On merge | `staging/labels/en/chunks-00000-00001.parquet` | The group’s other English labels |
+| At the start of compaction | `compact/src/labels/en/` | Every group with English labels, kept or downloaded |
+| At the start of the sort | `hub/labels/en/` | The same rows, possibly in fewer files |
+| At the end of writing the two parts above | `compact/sort/out/labels/en/part-1-of-2.parquet` | The second part’s rows, starting at Q2 |
+
+The build branch sees two of those layouts, first the groups and then the sorted parts. The compacted copy in between can stay local. After [promotion](hub.md), look under `en/` in the main labels repo at the release tag.
 
 ## Code map
 
@@ -38,9 +50,11 @@ The second group contributed two more names. Making fewer files didn’t put Q11
 | [Pull](pull.md) · initial.py, pull/ | Download chunks for the earlier Parquet build. |
 | [Scripts](scripts.md) | Inspect progress and files, test or investigate a run. |
 
-## Reading the checks
+## Conventions throughout the code
 
-A step number tells the next process what to try. A row count can show that a write was short, though swapping a missing row for a duplicate could keep that count. A file digest can establish that the file uploaded agrees with the one on disk, even if the rows were wrong before it was written. Follow the check at the point the rows change. See [Monitor and resume](../guide/monitoring.md) for the records to keep and [About](../about.md) for the source revision.
+For a chunk, [state](run.md) records the latest step. For groups and sorted keys, the code appends stages to a ledger. It can have done work that isn’t yet recorded. A rename can put a finished file into place without finishing the whole operation. Some paths, including `state.update_state`, write directly. After an interruption check both the record and the files it describes.
+
+A step number tells the next process what to try. A row count can show that a write was short, though swapping a missing row for a duplicate could keep that count. A file digest can establish that the file uploaded agrees with the one on disk, even if the rows were wrong before it was written. Follow the check at the point the rows change. See [Monitor and resume](../guide/monitoring.md) for the records to keep, [Setup](../guide/setup.md) for the data still on disk after cleanup and [About](../about.md) for the source revision.
 
 ??? info "Documented against"
     Commit `d5caf136` (2026-12-29). See [About these docs](../about.md) to check for changes.

@@ -1,0 +1,18 @@
+baseline
+pages 26
+exported 24 counts {'fragment': 549, 'full': 82, 'headings': 129, 'html': 1574, 'index': 24, 'mermaid': 2, 'offsite': 146, 'pre': 14, 'search': 129, 'stamp': 17, 'tables': 44, 'text': 82}
+issues 10
+guide/bench-history/index.md waiting for JS
+guide/index.md missing text edition
+index.md missing text edition
+llms-full.txt missing target journal/2026-10-06-entities-dropped/index.md
+llms-full.txt missing target journal/2026-12-24-page-index-null-pages/index.md
+llms-full.txt relative link #files-changed-on-disk
+reference/scripts/ missing target journal/2026-10-06-entities-dropped/
+reference/scripts/ missing target journal/2026-12-24-page-index-null-pages/
+reference/scripts/index.md missing target journal/2026-10-06-entities-dropped/index.md
+reference/scripts/index.md missing target journal/2026-12-24-page-index-null-pages/index.md
+proposed
+pages 26
+exported 26 counts {'fragment': 745, 'full': 168, 'headings': 154, 'html': 1757, 'index': 26, 'mermaid': 1, 'offsite': 211, 'pre': 22, 'search': 154, 'stamp': 20, 'tables': 47, 'text': 168}
+issues 0

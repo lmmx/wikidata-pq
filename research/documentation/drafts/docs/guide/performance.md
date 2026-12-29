@@ -52,9 +52,9 @@ The [run notes and data](https://github.com/lmmx/wikidata-pq/blob/master/docs/jo
 
 See [benchmark history](bench-history.md) to follow a figure across commits. Check the runner, workload, stage boundaries and benchmark version before comparing.
 
-## The release of 20260928
+## The release
 
-These are observations from October, when the pipeline was changing during the run. The host had 20 cores. The original account gives 125 GB of memory and an encrypted home volume. The [dump](https://github.com/lmmx/wikidata-pq/blob/master/docs/journal/2026-10-01-official-dump-releases.md) was 103,272,886,026 bytes as bz2.
+The 20260928 release was built in October 2026. These are observations made while the pipeline was changing during the run. The host had 20 cores. The original account gives 125 GB of memory and an encrypted home volume. The [dump](https://github.com/lmmx/wikidata-pq/blob/master/docs/journal/2026-10-01-official-dump-releases.md) was 103,272,886,026 bytes as bz2.
 
 | Set | Chunks | Entities | Median rows per chunk | Source (Parquet, zstd 9) |
 |---|--:|--:|--:|--:|
@@ -104,4 +104,8 @@ The rates use more precise times than the wall column shows. CPU is for the whol
 
 ### Later in the run
 
-[The main claims sort](https://github.com/lmmx/wikidata-pq/blob/master/docs/journal/2026-10-05-sort-speed.md) had 30 compacted files, 44.7 GB, 667 buckets and 86 output parts. Bucketing took 53 min 42 s and sorting the buckets one at a time took 2 h 2 min. The packing code changed during the run. These measurements don’t give a complete dump-to-publication time for the present code.
+[The main claims sort](https://github.com/lmmx/wikidata-pq/blob/master/docs/journal/2026-10-05-sort-speed.md) had 30 compacted files, 44.7 GB, 667 buckets and 86 output parts. Bucketing took 53 min 42 s and sorting the buckets one at a time took 2 h 2 min. The packing code changed during the run.
+
+## Not yet measured
+
+To answer the opening question for a particular release we’d need to follow it through the last promotion. Did the split wait for bytes? Were merged groups still waiting to go up when processing finished? When were both sets of labels ready? The measurements above don’t include such a run on the present code. Read the estimated savings with those waits in mind.

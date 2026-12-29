@@ -22,7 +22,7 @@ Choose a date tag available on all the repos you need. The examples use `2026092
 
 ## Reading one folder
 
-Here’s a lookup with Polars. Q42 is the id of the item for Douglas Adams.
+Here’s a lookup with Polars. Q42 is the id of the item for Douglas Adams. The result can be empty. A name recorded only under `mul` won’t turn up in `en`.
 
 ```python
 import polars as pl
@@ -31,7 +31,7 @@ labels = pl.scan_parquet("hf://datasets/permutans/wikidata-labels@20260928/en/*.
 print(labels.filter(pl.col("id") == "Q42").collect())
 ```
 
-The files in one folder are sorted across parts in string order of `id`, or `ref` for claims_labels. Q10 comes before Q2. An id can span row groups and even files. A reader using Parquet statistics can skip a group if the id lies outside its range.
+The files in one folder are sorted across parts in string order of `id`, or `ref` for claims_labels. Q10 comes before Q2. In a table with repeated ids, such as claims, the rows for one id can span row groups and even files. A reader using Parquet statistics can skip a group if the id lies outside its range.
 
 If you want the French labels as a stream instead, the dataset card declares a configuration called `fr`. This example uses the optional `datasets` package.
 
@@ -48,7 +48,7 @@ For a table split by language or site, `all` as a configuration reads across the
 
 ## One item in English
 
-Look at P31, “instance of”. In the statement that Q42 is human, P31 is the property and Q5 is its value. To read that you need three different lookups.
+Look at P31, “instance of”. In the statement that Q42 is human, P31 is the property and Q5 is its value. Here are the three lookups behind the English text, when the names are available in English or as defaults.
 
 ```text
            Q42                 P31                      Q5

@@ -2,7 +2,7 @@
 
 Use the [project environment](../guide/setup.md) in the repository root. A test taking `CHUNK.parquet` may need the **JSON columns**, even though the [ordinary split](dump.md#what-is-in-a-chunk) can leave just the id in that file. Keep experiments in a disposable checkout with their own inputs, state and card figures.
 
-## Inspecting a release
+## For a release
 
 * `python scripts/release_eta.py RELEASE [MINUTES]` reads up to the first unfinished step in a fixed order. It can ask the Hub for a total. See [what the marks mean](../guide/monitoring.md#progress-and-time-left).
 * `python scripts/check_page_index.py FILE_OR_DIR... [--levels] [--json]` checks local Parquet pages marked all null. A list can give several values to a row, so a page with as many nulls as rows can still hold values. The script uses the histogram of definition levels or decodes the levels when needed. `--levels` asks it to decode even with a histogram. Exit 1 for a wrongly marked page, 2 for unread or unknown in the absence of a known wrong page. Files without page indexes don’t get that test. See [the investigation](https://github.com/lmmx/wikidata-pq/blob/d5caf13671d814c1be3dd74d2c0fdb9e8a0e8f72/docs/journal/2026-12-24-page-index-null-pages.md).
@@ -23,11 +23,20 @@ The following names are under `scripts/`. Module docstrings give inputs, injecti
 | Work spanning the two sets | `test_overlap_restart.py`, `test_finalise_early.py`, `test_finalise_cross_run.py` take chunk paths, then optional stop points. |
 | Benchmark records | `test_bench_history.py` exercises the generator. See [Benchmark history](../guide/bench-history.md). |
 
+Two qualifications to those tests matter when you change the checkout or the inputs.
+
+* With `just` installed, the two `test_finalise_*.py` tests of early and cross-run finalise copy the Justfile into a temporary directory for their recipe checks. The Justfile imports `.just/submit.just`. Without that file the recipe checks can stop at the import. Without `just` they’re skipped.
+* `test_group_rule.py` varies group size and checks the final files. The bench also derives a file target from the mean size of a group’s claims. A different target can give different part counts with the same ordered rows. See [the compute benchmark](https://github.com/lmmx/wikidata-pq/blob/master/bench/full/README.md).
+
 ## Earlier investigations
 
 * `p31_survey.py --data DIR --missing FILE` needs a Parquet list of missing ids and source chunks with claims JSON. It matches a particular key order, can reuse its output and can query Wikidata for class names. The release uses a [stored list](dump.md#scholarly-works).
 * `bench_workers.py` assumes an earlier split and run loop. Don’t use it for a current trial. See [Tuning](../guide/tuning.md).
-* `refs_bench.py FILE [METHOD ...]` compares ways of reading claim references. `eta.py` uses the older build’s audit times and archived sizes. `profile_chunk.py [N]` copies a downloaded source chunk into scratch and profiles processing. Check configured paths such as quarantine too.
+* `refs_bench.py FILE [METHOD ...]` compares ways of reading claim references.
+
+## For the philippesaade build
+
+* `eta.py` uses the older build’s audit times and archived sizes. `profile_chunk.py [N]` copies a downloaded source chunk into scratch and profiles processing. Check configured paths such as quarantine too.
 * `scripts/source_size/` holds two different listings. The old plots, `calculate_chunk_sizes.py`, `plot_file_sizes*.py`, `plot_language_hist*.py`, `check_transforms.py`, `debug_claims*.py` and `test_partitioning.py` belong to particular layouts and local files. The last even looks for a multipart source name.
 
 !!! warning "Two scripts that change published data"

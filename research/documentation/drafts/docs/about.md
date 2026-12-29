@@ -16,7 +16,7 @@ For another page use its own commit and files. Follow the changed call back to t
 ## Where things are written down
 
 * The [user guide](guide/index.md) and [reference](reference/index.md) describe running the pipeline. The repository README and the dataset cards describe using the tables.
-* The [changelog](changelog.md) records selected changes by date. `DESIGN.md` includes the original plan. `docs/journal/` records investigations, including trials that never shipped.
+* The [changelog](changelog.md) records selected changes by date. [DESIGN.md](https://github.com/lmmx/wikidata-pq/blob/master/DESIGN.md) follows the choices of units and checks through the pipeline. `docs/journal/` records investigations, including trials that never shipped.
 * Function docstrings give local context. Check the caller for defaults and the path actually taken. The site’s reference is written by hand.
 
 ## Building the site

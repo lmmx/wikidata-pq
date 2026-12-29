@@ -2,7 +2,7 @@
 
 For a release, [check the files the split left](dump.md#the-pull-step-for-a-release). The following applies only to the [older source](../guide/source-copy.md), with `WIKIDATA_RELEASE` unset. [Rebuilding the older claims](process.md#the-older-reference-layout) can fail after a successful pull. Its source files are named `chunk_N.parquet`.
 
-## One chunk
+## One chunk (`core.py`)
 
 `main.run` initialises from a glob if the state directory doesn’t exist. Its foreground pull passes the directory `data/` to `pull_chunk`. The pull takes the chunk’s state rows at INIT or PULL, substitutes the Parquet suffix and joins filenames to sizes from a cached listing of the repo’s `data/`. A changed listing can get past the missing-size guard. The guard counts nulls in the first column of the join, which needn’t be the size.
 
@@ -21,7 +21,7 @@ For an initial match, the pull moves INIT to PULL. Otherwise it records PULL bef
 
 The wrapper retries `IncompleteSnapshotError`, `HfHubHTTPError` and HTTPX transport and timeout exceptions. This includes HTTP errors that waiting may never fix. There are up to 12 calls, with 11 delays totalling 11,010 seconds **besides** time spent in calls. Other exception types escape the first attempt as RuntimeError. These delays don’t describe the official dump downloader or uploads.
 
-## Prefetch
+## Prefetch (`prefetch.py`)
 
 The parent queues at most one background pass at a time, by default with one download worker. Below 100 GiB free a pass skips. It deducts the local mirror’s chunk files from a 60 GiB budget, considers the next 60 listed chunks, skips matching **counts** and takes the prefix of remaining whole chunk estimates that fits. The estimates use rounded GiB. A partial chunk can count against space on disk and be budgeted in full again. One truncated file can satisfy the count.
 

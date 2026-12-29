@@ -8,9 +8,7 @@ hide:
 
 At [#134](https://github.com/lmmx/wikidata-pq/pull/134) the pipeline took nearly half as long, yet the sample from split through finalise took only about 3% less time. Where did the work go? Try **Measured wall**, **Core 1× run**, **All (total + stages)**, then **Paired change**.
 
-<div id="bench-hero" data-src="../../assets/bench-history.json">
-Loading the benchmark history…
-</div>
+<div id="bench-hero" data-src="../../assets/bench-history.json"></div>
 
 <div id="bench-history" data-src="../../assets/bench-history.json"></div>
 
@@ -105,7 +103,11 @@ Ordinary time and resource lines use separate segments for each harness major ve
 
 See the [benchmark changelog](https://github.com/lmmx/wikidata-pq/blob/master/bench/CHANGELOG.md) for earlier breaks and **changes within** a major version. These include the file and table adjustments in 15.1 and 15.2, overlap and transfer estimates in 17.1 and 17.2 and the difference between early and later measurements of a split. A continuous line doesn’t guarantee an unchanged definition.
 
-## Where these observations come from
+## Remaining caveats and boundaries
+
+A timing can be missing because the code changed, the job failed, or the measurement hadn’t been introduced yet. Look at the individual jobs before inferring that a stage disappeared.
+
+### Where these observations come from
 
 [scripts/bench_history.py](https://github.com/lmmx/wikidata-pq/blob/master/scripts/bench_history.py) takes quick entries with raw jobs from [bench-results](https://github.com/lmmx/wikidata-pq/tree/bench-results), appends [committed backfills](https://github.com/lmmx/wikidata-pq/tree/master/docs/benchmarks/backfill) and orders commits by the first-parent history. It doesn’t add local workstation timings or results from research branches to these curves. A missing raw job file can omit a record. The newest measured commit can predate the site.
 

@@ -5,6 +5,26 @@ import json
 import sys
 from pathlib import Path
 
+from case import ARMS
+
+TABLES = ["labels", "descriptions", "aliases", "links", "entities"]
+
+
+def verify_arm(r, arm, spans):
+    store, order, gate = ARMS[arm]
+    observed = {}
+    for name in ("main", "scholar"):
+        cfg = r["config"][name]
+        assert cfg["FINALISE_CROSS_RUN_BYTES"] == gate * 10**9
+        assert cfg["KEEP_GROUP_FILES"] == (store == "keep")
+        expected = TABLES.copy()
+        last = order == "last" or (order == "asymmetric" and name == "main")
+        expected.insert(5 if last else 0, "claims")
+        assert set(r["post"]["published"][name]) == set(expected + ["claims_labels"])
+        observed[name] = [s["of"] for s in spans if s["fn"] == "compact_table" and s["set"] == name][:6]
+        assert observed[name] == expected, observed
+    return observed
+
 
 def collect(out, arm, rate):
     def rows(name):
@@ -13,6 +33,10 @@ def collect(out, arm, rate):
 
     r = json.loads((out / "result.json").read_text())
     meta = json.loads((out / "meta.json").read_text())
+    observed = verify_arm(r, arm, rows("spans"))
+    case = out / "case.json"
+    if case.exists():
+        assert json.loads(case.read_text()) == dict(arm=arm, rate=rate, settings=list(ARMS[arm]))
     hub = Path(meta["work"]) / "fakehub"
     files = sorted(p for p in hub.glob("*/build-20261221/**/*") if p.is_file())
     assert r["ok"] and all(r["finalised"].values()) and r["post"]["placed_changed"] == 0
@@ -36,21 +60,41 @@ def collect(out, arm, rate):
             assert e["end"] - e["start"] == service
             clock = e["end"]
     restored = rows("hub_restored")
-    if arm in ("local", "both", "last"):
+    if ARMS[arm][0] != "remote":
+        assert not any(c["bytes"] for c in down if c["kind"] == "snapshot")
+    if ARMS[arm][0] == "disk":
         assert not any(c["kind"] == "group" for c in up) and len(restored) == 12
     else:
         assert not restored and any(c["kind"] == "group" for c in up)
+    checkpoint = hub / ".bench/groups"
+    private = {}
+    if checkpoint.exists():
+        def log(kind):
+            return [json.loads(line) for line in (checkpoint / ".bench" / (kind + ".jsonl")).read_text().splitlines()]
+
+        private["uploads"] = log("uploads")
+        assert sum(c["bytes"] for c in private["uploads"]) == sum(c["bytes"] for c in restored)
+        hashes = log("hashes")
+        private["hash_bytes"] = sum(c["bytes"] for c in hashes)
+        private["hash_cpu_s"] = sum(c["cpu"] for c in hashes)
+        placed = [c for c in log("placed") if Path(c["path"]).is_relative_to(checkpoint)]
+        for entry in placed:
+            st = Path(entry["path"]).stat()
+            assert (st.st_ino, st.st_size, st.st_mtime_ns) == (entry["ino"], entry["size"], entry["mtime_ns"])
+        private["checked"] = len(placed)
     summary = dict(arm=arm, rate=rate, sha=r["code"].get("commit"), t0=meta["t0"],
                    digest=r["post"]["published_digest"], all_files=h.hexdigest(),
                    up=sum(c["bytes"] for c in up), down=sum(c["bytes"] for c in down),
                    local=sum(c["bytes"] for c in restored), **r["total"])
     raw = {k: r[k] for k in ("config", "code", "post", "finalised", "dump", "outputs", "stages",
                              "finalise_runs", "standin_overhead")}
-    raw.update(summary=summary, link=link, uploads=up, downloads=down, restored=restored, spans=rows("spans"))
+    raw.update(private=private, observed_order=observed, summary=summary, link=link, uploads=up, downloads=down, restored=restored, spans=rows("spans"))
     return raw
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("checks require normal Python mode")
     out, arm, rate, dest = sys.argv[1:]
     record = collect(Path(out), arm, int(rate))
     with gzip.open(dest, "xt") as f:

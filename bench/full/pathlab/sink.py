@@ -3,9 +3,24 @@ import fcntl
 import hashlib
 import os
 import time
-from pathlib import Path
 
 from bench_full_standin import LocalHub, _table
+
+
+def check_inventory(recorded, checked):
+    """A staged file that vanished must not disappear from the next ledger."""
+    if recorded != {path: digest for path, (_, digest) in checked.items()}:
+        raise RuntimeError("verified checkpoint differs from merged inventory")
+
+
+class Checkpoints(LocalHub):
+    def _place(self, src, dst):
+        # An interrupted placement retried with the same inode would leave
+        # a .part link behind (rename over another link to itself is a no-op).
+        if dst.exists() and src.samefile(dst):
+            dst.with_name(dst.name + ".part").unlink(missing_ok=True)
+            return
+        super()._place(src, dst)
 
 
 def check_files(root, expected):
@@ -32,7 +47,7 @@ class Sink(LocalHub):
     def __init__(self, root):
         super().__init__(root)
         self.up = float(os.environ["PATHLAB_RATE"])
-        self.checkpoints = LocalHub(self.logs / "groups") if os.environ["PATHLAB_STORE"] == "disk" else None
+        self.checkpoints = Checkpoints(self.logs / "groups") if os.environ["PATHLAB_STORE"] == "disk" else None
 
     def charge(self, direction, repo, kind, size):
         if not size:
@@ -80,7 +95,9 @@ class Sink(LocalHub):
 
             expected = kept_files(Table(_table(repo_id)), STATE_DIR)
             out = self.checkpoints.snapshot_download(repo_id, **kw)
-            check_files(Path(out), expected)
+            if expected is None:
+                raise RuntimeError("missing verified group ledger")
+            # Hash once, immediately before rewrite, including after restart.
             self._log("restored", dict(repo=repo_id, files=len(expected),
                                        bytes=sum(pair[0] for pair in expected.values())))
             return out
@@ -95,6 +112,17 @@ def configure(main):
         from wikidata import compact
         from wikidata.config import STATE_DIR, Table
 
+        from wikidata.push import core
+
+        verify = core.verify_group
+
+        def verified(group, target_repos, staging_dir, api):
+            result = verify(group, target_repos, staging_dir, api)
+            for table in Table:
+                check_inventory(core._read_staged(table, group, staging_dir), result[table])
+            return result
+
+        core.verify_group = verified
         rewrite = compact.rewrite_table
 
         def checked(table, last_chunk):

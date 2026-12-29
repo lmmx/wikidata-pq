@@ -1,0 +1,23 @@
+[push] chunks-00000-00000: verified 0 labels files
+[push] chunks-00000-00000: verified 0 descriptions files
+[push] chunks-00000-00000: verified 0 aliases files
+[push] chunks-00000-00000: verified 0 links files
+[push] chunks-00000-00000: verified 0 claims files
+[push] chunks-00000-00000: verified 0 claims_labels files
+[push] chunks-00000-00000: verified 0 entities files
+[push] chunks-00000-00000: verified 1 labels files
+[push] chunks-00000-00000: verified 0 descriptions files
+[push] chunks-00000-00000: verified 0 aliases files
+[push] chunks-00000-00000: verified 0 links files
+[push] chunks-00000-00000: verified 0 claims files
+[push] chunks-00000-00000: verified 0 claims_labels files
+[push] chunks-00000-00000: verified 0 entities files
+[compact] Compacting labels (local/wikidata-labels), resuming after stage 'downloaded'
+[compact] Compacting labels (local/wikidata-labels), resuming after stage 'downloaded'
+[compact] Compacting labels (local/wikidata-labels), resuming after stage 'downloaded'
+[compact] Compacting labels (local/wikidata-labels), resuming after stage 'downloaded'
+.
+----------------------------------------------------------------------
+Ran 1 test in 2.907s
+
+OK

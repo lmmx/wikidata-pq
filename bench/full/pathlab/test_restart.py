@@ -1,0 +1,71 @@
+"""Inject checkpoint damage on each side of two real ledger transitions."""
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from case import environment
+
+
+class Restart(unittest.TestCase):
+    def test_restart(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+            os.environ, environment("both", 0) | {"WIKIDATA_RELEASE": "20261221", "WIKIDATA_SCHOLAR": ""}
+        ):
+            import test_sink  # installs the offline stand-in module
+            from pathlab.sink import configure
+            from wikidata import compact, config
+            from wikidata.push import core, groups
+
+            hub = test_sink.Sink(Path(tmp) / "fakehub")
+            group = groups.Group(0, 0, 0)
+            table = config.Table.LABEL
+            repos = {t: "local/wikidata-" + str(t) for t in config.Table}
+            stage, state = Path(tmp) / "stage", Path(tmp) / "state"
+            name = f"en/{group.name}.parquet"
+            src = stage / table / name
+            src.parent.mkdir(parents=True)
+            src.write_bytes(b"good")
+            core._record_staged(table, group, stage, {"en": src})
+            original = core.verify_group
+            with (patch.object(config, "STATE_DIR", state),
+                  patch.object(compact, "COMPACT_DIR", Path(tmp) / "compact"),
+                  patch.object(compact, "last_chunk", return_value=0),
+                  patch.object(compact, "rewrite_table", side_effect=AssertionError("rewrite reached")),
+                  patch.object(core, "verify_group", original)):
+                configure(SimpleNamespace(SCHOLAR=False))
+                src.unlink()
+                with self.assertRaisesRegex(RuntimeError, "merged inventory"):
+                    core.verify_group(group, repos, stage, hub)
+                src.write_bytes(b"good")
+                hub.upload_folder(repos[table], stage / table, "*/*.parquet", config.HUB_REVISION)
+                groups.record_stage(state, group, "pushed")
+                checked = core.verify_group(group, repos, stage, hub)
+                core.record_verified(state, group, checked)
+                groups.record_stage(state, group, "done")
+                src.unlink()
+                out = compact._src_dir(table)
+                hub.snapshot_download(repos[table], local_dir=out, revision=config.HUB_REVISION,
+                                      allow_patterns="*/chunks-*.parquet")
+                compact.record_stage(state, table, "downloaded")
+                for fault in ("extra", "changed", "missing"):
+                    path = out / name
+                    if fault == "extra":
+                        path.with_name("extra.parquet").write_bytes(b"oops")
+                    elif fault == "changed":
+                        path.with_name("extra.parquet").unlink()
+                        path.write_bytes(b"evil")
+                    else:
+                        path.unlink()
+                    with self.assertRaisesRegex(RuntimeError, "checkpoint"):
+                        compact.compact_table(table, repos[table], state)
+                    self.assertEqual(compact.last_stage(state, table), "downloaded")
+                path.write_bytes(b"good")
+                with self.assertRaisesRegex(AssertionError, "rewrite reached"):
+                    compact.compact_table(table, repos[table], state)
+
+
+if __name__ == "__main__":
+    unittest.main()

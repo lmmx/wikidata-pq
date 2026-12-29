@@ -15,7 +15,7 @@ import monitor
 import standin
 
 sys.modules["bench_full_standin"] = standin
-from pathlab.sink import Sink, check_files
+from pathlab.sink import Sink, check_files, check_inventory
 
 
 class TestSink(unittest.TestCase):
@@ -43,9 +43,19 @@ class TestSink(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             check_files(self.src, self.expected)
 
+    def test_missing_before_verify(self):
+        path = next(iter(self.expected))
+        recorded = {path: self.expected[path][1]}
+        check_inventory(recorded, self.expected)
+        with self.assertRaises(RuntimeError):
+            check_inventory(recorded, {})
+        with self.assertRaises(RuntimeError):
+            check_inventory({}, self.expected)
+
     def test_retry(self):
         for _ in range(2):
             self.sink.upload_folder("abc", self.src, "*/*.parquet", "build")
+        self.assertFalse(list(self.root.rglob("*.part")))
         self.file.unlink()
         self.assertEqual(self.sink.list_repo_files("abc", "build"), [])
         self.assertFalse((self.sink.logs / "link.jsonl").exists())

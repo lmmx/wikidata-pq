@@ -1,5 +1,6 @@
 """One isolated release from the local bench/full cache. No live endpoint or streaming option."""
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -40,6 +41,7 @@ if __name__ == "__main__":
     p.add_argument("--custom", default="mix")
     a = p.parse_args()
     a.out.mkdir(parents=True)
+    (a.out / "case.json").write_text(json.dumps(dict(arm=a.arm, rate=a.rate, settings=ARMS[a.arm])))
     with (a.out / "driver.log").open("w") as log:
         subprocess.run([sys.executable, str(FULL / "run.py"), "run", "--release", "20261221",
                         "--cache", str(a.cache), "--custom", a.custom, "--keep", "--no-cards",

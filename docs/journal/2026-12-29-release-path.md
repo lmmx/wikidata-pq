@@ -95,3 +95,29 @@ on the public Wikimedia dump, 16 × 6 MB, 76,690 entities (43,244 main).
 Custom cache decode verified with bzip2 -dc. A pilot with final card generation
 failed as expected for a sample missing Q5 and Q42. Use the normal scaled
 no-cards path in every arm, retaining all seven data tables per set.
+
+## First screen and independent review
+
+[Pilots](2026-12-29-release-path/pilots/) at 7 MB/s, actual wall in seconds.
+Base 110.59, disk with asymmetric order 113.11. Same published SHA and
+same digest over the entire branch content. Logical outbound 205,595,457
+to 101,519,571 bytes and return 104,075,886 to zero. No wall win in this
+pair. The pilot base ran with the uncommitted sink before ad920f0 and
+before the monitor fallback, so discard its RSS. The candidate ran at
+ad920f0 with a redundant restore hash. Exclude these pilots from inference.
+
+An independent evidence review reproduced the model using #267's byte
+vectors, identified the gate/order interaction, and recommended stress
+testing disk and Xet. An independent code review of ad920f0 found that a
+file missing *before* verification could be omitted from both the observed
+and recorded inventories. Now require equality to the merge record too.
+Check restored SHA once at the entrance to rewrite, including on restart
+from downloaded. Reject damage without advancing the ledger. Missing
+private bytes require restoration from backup or a fresh run from the
+cached dump. [Fault test](2026-12-29-release-path/restart.txt).
+
+The review also caught a same-inode retry leaving a .part, missing private
+hash costs in the normal stand-in summary and an arm identification gap.
+Receipts include the private log totals, actual order from spans, gate and
+store checks. The config snapshot is before the per-set order override.
+No CPU overhead is subtracted. Only fresh runs after the pilots write case.json.

@@ -299,7 +299,7 @@ d8b6718 (p1–p6) and the preceding spill case on 9a02750. Four-core
 quota, Linux, 16 GiB memory limit, three finalise workers with 9 GB
 budget, 16 MB group close target. Split 76,690 entities in eight chunks,
 two main and four scholar groups. No change in the final branch digest.
-No loss discarded. Means and paired candidate/base geometric ratio,
+All six pairs included. Means and paired candidate/base geometric ratio,
 two-sided 95% t interval over six log ratios.
 
 | Measured | Base | Both | Ratio [95%] |
@@ -445,3 +445,14 @@ schema metadata included. The layout differs by design only in this
 test. See [base](2026-12-29-release-path/buckets/base.json.gz),
 [both](2026-12-29-release-path/buckets/both.json.gz) and
 [execution paths](2026-12-29-release-path/buckets/paths.txt).
+
+## Untouched master cross-check
+
+[Stock run](2026-12-29-release-path/stock.json) from an independent clean
+worktree at d5caf136, using its original bench/full harness with the
+same cached custom file, group size, workers and no-cards configuration.
+No pathlab hooks. The split and publication inventories, Parquet path
+and content digest (84bed6c7…) and a separate SHA-256 over every final
+branch path and file hash (eb4d46d0…) agree with p1 base and both.
+This checks against a shared harness regression. Ignore the stock tree
+RSS here because the kernel has no children file.

@@ -13,6 +13,16 @@ from profile_link import make
 
 
 class Archive(unittest.TestCase):
+    def test_stock(self):
+        stock = json.loads((DATA / "stock.json").read_text())
+        self.assertEqual(stock["code"]["commit"], "d5caf13671d814c1be3dd74d2c0fdb9e8a0e8f72")
+        self.assertTrue(stock["ok"] and not stock["code"]["dirty"])
+        self.assertEqual(stock["finalised"], {"main": True, "scholar": True})
+        self.assertEqual(stock["post"]["placed_changed"], 0)
+        observed = (stock["dump"]["sha256"], stock["outputs"], stock["post"]["published"],
+                    stock["post"]["published_digest"], stock["all_files"])
+        self.assertEqual(observed, identity(read(DATA / "raw/p1-base-7.json.gz")))
+
     def test_reports(self):
         for script, wanted in [("model", "grid"), ("sensitivity", "stress")]:
             result = subprocess.check_output([sys.executable, Path(__file__).with_name(script + ".py")])

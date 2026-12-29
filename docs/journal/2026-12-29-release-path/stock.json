@@ -1,0 +1,390 @@
+{
+  "ok": true,
+  "code": {
+    "commit": "d5caf13671d814c1be3dd74d2c0fdb9e8a0e8f72",
+    "describe": "d5caf13",
+    "dirty": false,
+    "packages": {
+      "wikidata": "0.1.0",
+      "wikidata-reshape": "0.1.0",
+      "polars": "2.0.0",
+      "pyarrow": "25.0.1",
+      "pq-glue": "0.4.0",
+      "polars-genson": "1.6.1",
+      "orjson": "3.12.0",
+      "numpy": "2.5.3",
+      "huggingface-hub": "1.32.0",
+      "hf-xet": "1.6.0"
+    },
+    "tools": {
+      "lbzip2": null,
+      "pigz": "pigz 2.8",
+      "igzip": null
+    },
+    "tool_version": "1.0.0"
+  },
+  "config": {
+    "main": {
+      "CHUNK_WORKERS": 6,
+      "CHUNKS_PER_WORKER": 32,
+      "FINALISE_WORKERS": 3,
+      "FINALISE_LARGE_WORKERS": 2,
+      "FINALISE_MEMORY_BYTES": 9000000000,
+      "FINALISE_PENDING_UPLOAD_BYTES": 64000000000,
+      "FINALISE_COMMITTERS": 2,
+      "FINALISE_CLAIMS_LAST": false,
+      "FINALISE_EARLY": true,
+      "FINALISE_CROSS_RUN": true,
+      "FINALISE_CROSS_RUN_BYTES": 32000000000,
+      "KEEP_GROUP_FILES": false,
+      "GROUP_SOURCE_GB": 0.016,
+      "GROUP_SINK_ROWS": 10000000,
+      "PUSH_TABLES_AT_ONCE": 7,
+      "COMPACT_FILE_BYTES": 524288000,
+      "COMPACT_COMMIT_MAX_ADDS": 250,
+      "SORT_IN_MEMORY_BYTES": 8589934592,
+      "SORT_BUCKET_BYTES": 1879048192,
+      "DUMP_FORMAT": "bz2",
+      "SPLIT_WRITER_THREADS": 0,
+      "bz2_decoder_env": null,
+      "bz2_threads_env": null,
+      "decoder": "unknown (SystemExit: WIKIDATA_BZ2_DECODER=lbzip2 decodes the dump with lbzip2: apt install lbzip2)",
+      "bz2_decoder": "native",
+      "bz2_threads": 4
+    },
+    "scholar": {
+      "CHUNK_WORKERS": 6,
+      "CHUNKS_PER_WORKER": 32,
+      "FINALISE_WORKERS": 3,
+      "FINALISE_LARGE_WORKERS": 2,
+      "FINALISE_MEMORY_BYTES": 9000000000,
+      "FINALISE_PENDING_UPLOAD_BYTES": 64000000000,
+      "FINALISE_COMMITTERS": 2,
+      "FINALISE_CLAIMS_LAST": false,
+      "FINALISE_EARLY": true,
+      "FINALISE_CROSS_RUN": true,
+      "FINALISE_CROSS_RUN_BYTES": 32000000000,
+      "KEEP_GROUP_FILES": false,
+      "GROUP_SOURCE_GB": 0.016,
+      "GROUP_SINK_ROWS": 10000000,
+      "PUSH_TABLES_AT_ONCE": 7,
+      "COMPACT_FILE_BYTES": 524288000,
+      "COMPACT_COMMIT_MAX_ADDS": 250,
+      "SORT_IN_MEMORY_BYTES": 8589934592,
+      "SORT_BUCKET_BYTES": 1879048192,
+      "DUMP_FORMAT": "bz2",
+      "SPLIT_WRITER_THREADS": 0,
+      "bz2_decoder_env": null,
+      "bz2_threads_env": null,
+      "decoder": "unknown (SystemExit: WIKIDATA_BZ2_DECODER=lbzip2 decodes the dump with lbzip2: apt install lbzip2)",
+      "bz2_decoder": "native",
+      "bz2_threads": 4
+    }
+  },
+  "outputs": {
+    "split_chunks": 8,
+    "entities": 76690,
+    "main": {
+      "parts": 8,
+      "rows": 43244
+    },
+    "scholar": {
+      "parts": 8,
+      "rows": 33446
+    }
+  },
+  "finalised": {
+    "main": true,
+    "scholar": true
+  },
+  "post": {
+    "placed_files": 6122,
+    "placed_copies": 0,
+    "placed_checked": 1388,
+    "placed_changed": 0,
+    "published": {
+      "main": {
+        "aliases": {
+          "files": 276,
+          "bytes": 408483
+        },
+        "claims": {
+          "files": 1,
+          "bytes": 30810824
+        },
+        "claims_labels": {
+          "files": 136,
+          "bytes": 199121
+        },
+        "descriptions": {
+          "files": 302,
+          "bytes": 2425544
+        },
+        "entities": {
+          "files": 1,
+          "bytes": 626798
+        },
+        "labels": {
+          "files": 349,
+          "bytes": 1643979
+        },
+        "links": {
+          "files": 160,
+          "bytes": 312573
+        }
+      },
+      "scholar": {
+        "aliases": {
+          "files": 7,
+          "bytes": 19592
+        },
+        "claims": {
+          "files": 1,
+          "bytes": 53880994
+        },
+        "claims_labels": {
+          "files": 34,
+          "bytes": 209812
+        },
+        "descriptions": {
+          "files": 75,
+          "bytes": 6708855
+        },
+        "entities": {
+          "files": 1,
+          "bytes": 571734
+        },
+        "labels": {
+          "files": 43,
+          "bytes": 3640061
+        },
+        "links": {
+          "files": 2,
+          "bytes": 3512
+        }
+      }
+    },
+    "published_digest": "84bed6c7e81d1a7ffbc5f0eef5bf8706c919c56fe73bb4eb4dac433e3ba17c97"
+  },
+  "stages": [
+    {
+      "stage": "split",
+      "rc": 0,
+      "other_cpu_s": -52.7,
+      "start_s": 0.1,
+      "end_s": 34.4,
+      "wall_s": 34.284,
+      "cpu_s": 95.509,
+      "user_s": 45.726,
+      "sys_s": 49.783,
+      "cores": 2.79,
+      "peak_rss_tree_mb": 9,
+      "maxrss_one_process_mb": 2660.8,
+      "read_bytes": 94208,
+      "write_bytes": 162488320,
+      "majflt": 0,
+      "minflt": 733211,
+      "machine_cpu": {
+        "user": 0.119,
+        "system": 0.112,
+        "iowait": 0.0,
+        "idle": 0.257,
+        "steal": 0.512
+      },
+      "load": 3.45,
+      "bound": "CPU on 2.8 of 5 cores (serial parts, or waiting on another stage)"
+    },
+    {
+      "stage": "run_scholar",
+      "rc": 0,
+      "other_cpu_s": 36.9,
+      "start_s": 0.1,
+      "end_s": 40.6,
+      "wall_s": 40.521,
+      "cpu_s": 10.347,
+      "user_s": 6.83,
+      "sys_s": 3.517,
+      "cores": 0.26,
+      "peak_rss_tree_mb": 9,
+      "maxrss_one_process_mb": 233.6,
+      "read_bytes": 8192,
+      "write_bytes": 73658368,
+      "majflt": 1,
+      "minflt": 86715,
+      "machine_cpu": {
+        "user": 0.113,
+        "system": 0.104,
+        "iowait": 0.0,
+        "idle": 0.314,
+        "steal": 0.468
+      },
+      "load": 3.77,
+      "bound": "CPU on 0.3 of 5 cores (serial parts, or waiting on another stage)"
+    },
+    {
+      "stage": "run_main",
+      "rc": 0,
+      "other_cpu_s": 22.1,
+      "start_s": 0.0,
+      "end_s": 40.3,
+      "wall_s": 40.257,
+      "cpu_s": 25.195,
+      "user_s": 15.208,
+      "sys_s": 9.987,
+      "cores": 0.63,
+      "peak_rss_tree_mb": 9,
+      "maxrss_one_process_mb": 232.6,
+      "read_bytes": 53248,
+      "write_bytes": 66691072,
+      "majflt": 0,
+      "minflt": 83847,
+      "machine_cpu": {
+        "user": 0.113,
+        "system": 0.104,
+        "iowait": 0.0,
+        "idle": 0.314,
+        "steal": 0.468
+      },
+      "load": 3.77,
+      "bound": "CPU on 0.6 of 5 cores (serial parts, or waiting on another stage)"
+    },
+    {
+      "stage": "finalise",
+      "rc": 0,
+      "other_cpu_s": -95.7,
+      "start_s": 40.4,
+      "end_s": 127.6,
+      "wall_s": 87.141,
+      "cpu_s": 176.914,
+      "user_s": 122.465,
+      "sys_s": 54.449,
+      "cores": 2.03,
+      "peak_rss_tree_mb": 9,
+      "maxrss_one_process_mb": 5070.5,
+      "read_bytes": 471040,
+      "write_bytes": 128794624,
+      "majflt": 10,
+      "minflt": 1796901,
+      "machine_cpu": {
+        "user": 0.122,
+        "system": 0.057,
+        "iowait": 0.0,
+        "idle": 0.539,
+        "steal": 0.283
+      },
+      "load": 3.92,
+      "bound": "CPU on 2.0 of 5 cores (serial parts, or waiting on another stage)"
+    },
+    {
+      "stage": "tail_run_scholar",
+      "rc": 0,
+      "other_cpu_s": -1.0,
+      "start_s": 127.6,
+      "end_s": 129.5,
+      "wall_s": 1.84,
+      "cpu_s": 2.25,
+      "user_s": 1.944,
+      "sys_s": 0.307,
+      "cores": 1.22,
+      "peak_rss_tree_mb": 9,
+      "maxrss_one_process_mb": 189.9,
+      "read_bytes": 0,
+      "write_bytes": 4096,
+      "majflt": 0,
+      "minflt": 20781,
+      "machine_cpu": {
+        "user": 0.101,
+        "system": 0.02,
+        "iowait": 0.0,
+        "idle": 0.739,
+        "steal": 0.139
+      },
+      "load": 3.0,
+      "bound": "CPU on 1.2 of 5 cores (serial parts, or waiting on another stage)"
+    },
+    {
+      "stage": "tail_run_main",
+      "rc": 0,
+      "other_cpu_s": -0.6,
+      "start_s": 129.6,
+      "end_s": 131.6,
+      "wall_s": 2.06,
+      "cpu_s": 2.496,
+      "user_s": 2.171,
+      "sys_s": 0.324,
+      "cores": 1.21,
+      "peak_rss_tree_mb": 9,
+      "maxrss_one_process_mb": 188.4,
+      "read_bytes": 0,
+      "write_bytes": 4096,
+      "majflt": 0,
+      "minflt": 20919,
+      "machine_cpu": {
+        "user": 0.108,
+        "system": 0.018,
+        "iowait": 0.0,
+        "idle": 0.72,
+        "steal": 0.154
+      },
+      "load": 2.94,
+      "bound": "CPU on 1.2 of 5 cores (serial parts, or waiting on another stage)"
+    },
+    {
+      "stage": "tail_finalise",
+      "rc": 0,
+      "other_cpu_s": -5.1,
+      "start_s": 131.8,
+      "end_s": 139.8,
+      "wall_s": 8.055,
+      "cpu_s": 10.444,
+      "user_s": 8.552,
+      "sys_s": 1.892,
+      "cores": 1.3,
+      "peak_rss_tree_mb": 9,
+      "maxrss_one_process_mb": 188.5,
+      "read_bytes": 225280,
+      "write_bytes": 90112,
+      "majflt": 5,
+      "minflt": 87465,
+      "machine_cpu": {
+        "user": 0.1,
+        "system": 0.026,
+        "iowait": 0.0,
+        "idle": 0.717,
+        "steal": 0.157
+      },
+      "load": 2.81,
+      "bound": "CPU on 1.3 of 5 cores (serial parts, or waiting on another stage)"
+    }
+  ],
+  "dump": {
+    "path": "/tmp/cache/20261221/custom-mix.json.bz2",
+    "label": "custom-mix",
+    "release": "20261221",
+    "source": {
+      "path": "/tmp/wd.bz2"
+    },
+    "bytes": 95234565,
+    "sha256": "5f00fb444fe63a2d3393dfc7e76fe9997148d149a4b094a467f2ec121b1d7c3e",
+    "json_bytes": 1879064696,
+    "fetch_wall_s": 107.0,
+    "fetched_at": "2026-12-29T10:03:53+00:00"
+  },
+  "all_files": "eb4d46d0290a7f0d39b8fd64a93b1d0db34a4e1f4475606e5bbbf750af3d70ff",
+  "machine": {
+    "cpu": {
+      "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "mhz": 2300.0,
+      "flags_sha_ni": true,
+      "flags_avx2": true,
+      "physical_cores": 5,
+      "logical_cpus": 5,
+      "affinity": 5
+    },
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "kernel": "6.18.64",
+    "arch": "x86_64",
+    "virtualised": "container-other",
+    "python": "3.13.5"
+  }
+}

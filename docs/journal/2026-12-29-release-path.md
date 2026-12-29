@@ -479,3 +479,9 @@ diagnostics at 7. Use t intervals on paired log ratios at 7 and 30
 only. Retain the original clocks and all runs including reversals.
 This is a sensitivity to group cadence and skew. It cannot make the
 local compute, service latency, or filesystem resemble full scale.
+
+The independent protocol review verified split sizing, alternating order
+and paired estimates using distinct test ratios for each rate. It also
+identified the need for an explicit calibration guard. Reject a paced or
+already profiled fine reference, missing set parts, incorrect entity
+counts or any publication difference from the clean stock receipt.

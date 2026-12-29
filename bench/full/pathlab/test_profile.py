@@ -8,7 +8,7 @@ from pathlib import Path
 
 from feed import feed
 from model import DATA, GROUP, PUB
-from profile_link import delay_ns, make
+from profile_link import delay_ns, make, require_fine_reference
 
 
 class ProfileTest(unittest.TestCase):
@@ -23,6 +23,27 @@ class ProfileTest(unittest.TestCase):
             seconds = sum(delay_ns(profile, kind, e["repo"], e["bytes"], mbps)
                           for e in r[records] if e["kind"] == kind and e["bytes"]) / 1e9
             self.assertAlmostEqual(seconds, sum(vector.values()) / (mbps * 1e6 * profile["clock"]), places=6)
+
+    def test_reference(self):
+        stock = json.loads((DATA / "stock.json").read_text())
+        with gzip.open(DATA / "raw/p1-base-7.json.gz") as f:
+            r = json.load(f)
+        r["summary"]["rate"] = 0
+        r["profile"] = None
+        r["outputs"]["split_chunks"] = 30
+        groups = {}
+        for name in ("main", "scholar"):
+            r["outputs"][name]["parts"] = 30
+            groups[name] = list(range(30))
+        r["fine"] = dict(entities_per_chunk=2557, groups=groups)
+        require_fine_reference(r, stock)
+        for obj, key, bad in [(r["summary"], "rate", 7), (r, "profile", {}),
+                              (r["outputs"]["main"], "rows", 1), (groups, "scholar", [0, 1]),
+                              (r["post"], "published_digest", ""), (r["summary"], "all_files", "")]:
+            old, obj[key] = obj[key], bad
+            with self.assertRaises(ValueError):
+                require_fine_reference(r, stock)
+            obj[key] = old
 
     def test_orders(self):
         from replay import ORDER, plan

@@ -1,0 +1,10 @@
+overlap_link_7 calls {'file': 12, 'group': 30} transfers 42 scaled delay and logged totals checked
+overlap_link_7_oh calls {'file': 12, 'group': 30} transfers 42 scaled delay and logged totals checked
+4 inventories agree on 3535 paths and 99057019 bytes
+finalise_link_7 calls {'commit': 24} transfers 36 scaled delay and logged totals checked
+finalise_link_60 calls {'commit': 24} transfers 36 scaled delay and logged totals checked
+finalise_link_7_oh calls {'commit': 24} transfers 36 scaled delay and logged totals checked
+finalise_link_60_oh calls {'commit': 24} transfers 36 scaled delay and logged totals checked
+5 inventories agree on 3448 paths and 102536657 bytes
+First cards 12, total 57689 bytes, timed by linked group runs, absent from group Parquet inventory.
+Same digest over paths and individual file hashes in five finalise passes and two full-mode runs.

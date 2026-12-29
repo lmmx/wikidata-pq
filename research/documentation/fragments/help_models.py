@@ -370,3 +370,245 @@ def populate(pr):
         For CPU use instrumented chunk_census and split-plus-route totals,
         averaging the share across rounds when both are available.
     """)
+    p='bench/overlap.py'
+    pr.doc(p,'',"""
+        What if a set could process the first numbered part while the
+        split was still writing the last? Time the two schedules on one
+        local sample, separately from the core. See bench/README.md.
+
+            pipeline.py --overlap SRC OUT.json WORKERS FILE.parquet...
+
+        The CLI sorts and deduplicates file paths for byte counts. Provide
+        both sets and the corresponding reconstructed dump-slice.json.bz2
+        beside OUT.json (or BENCH_DUMP_SLICE). Use WIKIDATA_RELEASE.
+        The sequential order here is split, scholarly, main. When the arm
+        has dump.SetManifest also start all three together. The runs then
+        follow the split, at nice +10 with max(1, WORKERS // 2) each.
+
+        In both, use a local directory stand-in. The group target here is
+        0.001 GiB, small enough for many parts to close a group on their
+        own. For upload_eta_modelled use sequential Parquet bytes by set,
+        scaled by the ratio of reference to sample input bytes. Treat the
+        link rate as an assumption.
+
+        Repeat the concurrent test with simulated link waits. Time five
+        variants of finalise on copies of the undelayed output. Require
+        the same Parquet digest across those variants. See link.py.
+        Use the stage results separately in the projections in release_wall.
+    """)
+    pr.comments(p,45,45,'Assumed group upload rate in decimal bytes per second. See bench/README.md.')
+    pr.doc(p,'_tree_rss_mb',"""
+        Sum the sampled RSS of pid and descendants visible through
+        /proc task children lists. Return whole MiB. Missing lists,
+        exits and shared pages can all affect the sum.
+    """)
+    pr.comments(p,156,159,"""
+        At 0.001 GiB a part reaching 1,073,742 source bytes can
+        make a group by itself. This lets us exercise group closure
+        while splitting. Smaller parts may share a group.
+    """)
+    pr.doc(p,'_run',"""
+        Run the steps in sequence and each step’s processes together.
+        Return elapsed seconds including launches and polling, and the
+        largest sampled sum of visible RSS in MiB.
+    """)
+    pr.doc(p,'overlap',"""
+        Measure the two orchestration orders and simulated transfers.
+        Keep the concurrent output for finalise if supported, otherwise
+        use the sequential output. Write JSON to out after comparing all
+        five finalise digests. A file named with initial s contributes
+        to the scholarly denominator in these projections.
+    """)
+    pr.doc(p,'finalise_link',"""
+        Estimate seconds from finalise start. Return None if stage bytes
+        or the serial finalise ETA are absent. Scale each set’s group
+        and published bytes by its input byte ratio. Assign the claims
+        share of finalise time and divide the rest by group bytes. With
+        no claims share use the bytes alone.
+
+        In each set take present tables in FINALISE_TABLES order.
+        Download unkept groups at the assumed rate before processing a
+        table. Include the published upload at rate. Allow for main refs
+        and 150 s to build claims_labels in each set’s last run. The link
+        starts busy for the supplied seconds. This is a model, including
+        its treatment of memory limits and its fixed order.
+
+        With zero pending, finish each table in turn. Otherwise keep a
+        separate commit clock. Before starting an ordinary table, wait
+        while the set’s uncommitted bytes exceed pending. With cross_run
+        set, also wait if the other set’s exceed its gate. Share the
+        commit clock across the three runs. The next writer can start
+        when the previous finishes writing, with additional waits for
+        scholarly pushes, the first main run and label dependencies.
+        See bench/README.md for the scope of the sample.
+    """)
+    pr.doc(p,'release_wall',"""
+        Derive several schedules from one arm. Return {} when a required
+        figure is missing or zero. See _phase and bench/README.md.
+
+        The basic model allows dump download and group pushes. Release
+        group k of G at fraction k/G of the two sets’ processing, allowing
+        equal pushes on one link. Backlog is time beyond compute plus one
+        last push. Once both sets finish, add finalise and available refs.
+        Keep _17_1 for the earlier core-use assumptions. Also project a
+        local schedule with the dump on disk and no transfers.
+
+        The link variants also allow for finalise’s transfers and a
+        claims_labels build. Use _link_wall for the early-start rule and
+        finalise_link for table order. Vary the upload rate. Where the
+        counts exist, repeat with estimated call costs via upload_rates.
+    """)
+    pr.doc(p,'upload_rates',"""
+        Estimate effective bytes per second for group pushes and finalise.
+        Return None without counts, shape, overheads or a nonzero estimate
+        of upload time. Scale main and scholarly separately. Use weights
+        from link.py to estimate commit and file counts. Allow eight file
+        queries at once. At each call add the fixed cost to the larger of
+        byte and query times.
+
+        For concurrent pushes or commits use bounds from total bytes,
+        longest table and aggregate work divided by concurrency. Include
+        a shared query bound for a group’s tables. Allow both sets to
+        push at once. With early start, update the share sent after the
+        split 20 times, assuming one set then pushes at a time. There is
+        no convergence test. Treat all rates as scenarios.
+    """)
+    p='bench/link.py'
+    pr.doc(p,'',"""
+        Time the sample with local copies and simulated transfer delays.
+
+        Link.transfer sleeps for the sample byte count times the ratio of
+        reference to sample input bytes in that set, divided by the rate
+        and then by time_scale. Serialise each direction independently.
+        Record the elapsed sleep, which can exceed the request. The
+        scaled busy seconds exclude waiting to acquire the link.
+
+        In the additional call-cost runs simulate queries for new files
+        while transferring or waiting to transfer them. Reserve time on
+        this Link’s query clock. Wait for any queries still outstanding,
+        then for a fixed cost. Neither holds the transfer lock. Weight
+        the counts separately from the bytes. The nominal release values
+        below are assumptions. See bench/README.md.
+
+        During the concurrent pipelines time group pushes and initial
+        cards on the stand-in. For finalise restart from a copy of the
+        undelayed output. Run main, scholarly and main, possibly with
+        overlap across processes. Skip update_stats and write_cards.
+        Start without link waits. Measure uploads at 7 and 60 MB/s with
+        assumed 75 MB/s downloads, then again with call costs. These
+        timings include process startup. See overlap.overlap for the
+        comparison across runs and overlap.release_wall for projections.
+    """)
+    pr.comments(p,81,82,"""
+        Two scenarios for the local sample. Use decimal MB/s.
+        The release projections also try intermediate and faster rates.
+    """)
+    pr.comments(p,84,85,"""
+        Assume 75 MB/s when reading build-branch files. The dump download
+        has its own assumption in release.py.
+    """)
+    pr.doc(p,'release_commits',"""
+        Approximate main finalise calls by treating a table’s keys as
+        equally large. Allow at least one key in a batch. The limits on
+        adds and operations can both affect the predicted count.
+    """)
+    pr.doc(p,'Link',"""
+        Simulate one link in each direction with interprocess file locks.
+        With no config skip the calls. With only dir, count uploads
+        without simulated delays. With overheads, allow file queries
+        alongside the bytes. Use capacity 100 for a nonempty value of
+        HF_XET_HIGH_PERFORMANCE and eight otherwise. The overlap
+        environment removes this variable.
+    """)
+    pr.doc(p,'Link.upload',"""
+        Delay new bytes. With overheads, charge the fixed cost and any
+        outstanding query time after the bytes. Scale by estimated calls
+        and files unless weighted=False. Log the time after transfer
+        separately, including any delay before sampling it.
+    """)
+    p='bench/ab.py'
+    pr.doc(p,'Heartbeat',"""
+        About every HEARTBEAT seconds during the core print the last
+        complete stage marker seen and the lowest sampled MemAvailable
+        on the machine since the previous interval. The GB field in
+        the log format is thousands of MiB. lost.py parses this line.
+    """)
+    p='bench/lost.py'
+    pr.doc(p,'',"""
+        Report missing results in a comparison of forward and reverse
+        jobs. A missing result may mean an artifact never arrived.
+
+            lost.py OUT.json ROUNDS [RESULT.json ...]
+
+        The workflow supplies GITHUB_REPOSITORY, GITHUB_RUN_ID and
+        GH_TOKEN. Match jobs by the round number and order in their
+        names. Look in the job log for an arm start, heartbeat and
+        error. If unavailable, try failure annotations. Treat the
+        output as clues. A shutdown or lost connection alone cannot
+        identify the cause. On some lookup or input errors write [].
+    """)
+    pr.doc(p,'why',"""
+        Choose the last arm start and last heartbeat independently.
+        The heartbeat can belong to a different arm. Memory is in
+        thousands of MiB. The out-of-memory label is a guess from
+        shutdown, loss of communication or exit 143, with no test of
+        the available memory. Otherwise look for cancellation, then
+        the first marked error.
+    """)
+    p='bench/latency.py'
+    pr.doc(p,'',"""
+        How long until all the matching jobs finish their first
+        “Comment: PR tier” step successfully? Measure from workflow
+        start, falling back to creation. Include the time before
+        those jobs start. This doesn’t check the resulting comment.
+
+            latency.py OUT.json ROUNDS
+
+        Use GITHUB_REPOSITORY, GITHUB_RUN_ID and GH_TOKEN. Look at
+        this run, then recent PR runs of its workflow. Scan up to
+        SCAN entries including this one. Skip older entries still
+        running. Use up to WINDOW qualifying observations, including
+        this run if it qualifies. On some lookup errors write {}.
+
+        A median strictly over LIMIT_S triggers a warning. Even one
+        qualifying run can do so. See bench/README.md.
+    """)
+    pr.doc(p,'run_latency',"""
+        Return seconds to the last qualifying step’s end, given at
+        least jobs_needed matching jobs and a successful, timed step
+        in each. Check the count, without validating unique pairs.
+        Return None for an incomplete set.
+    """)
+    p='bench/combine.py'
+    pr.doc(p,'render_lost',"""
+        Report missing results and the diagnostics from lost.py.
+        Preserve the original labels with their limitations.
+    """)
+    pr.doc(p,'critical',"""
+        Compare mean upload finish with compute plus one push using
+        the rounded backlog figures. At zero also compare mean download
+        with serial split ETA. The latter comparison alone cannot tell
+        whether faster downloads would help.
+    """)
+    pr.doc(p,'render_overlap',"""
+        Compare serial and concurrent sample times, then display a cap
+        based on mean upload time and mean serial split ETA. Include
+        simulated-link measurements and projected schedules separately.
+    """)
+    pr.doc(p,'render_wall',"""
+        Compare estimated schedules. These use assumed release sizes,
+        group counts and rates. See overlap.release_wall.
+    """)
+    pr.doc(p,'local_line',"""
+        Estimate local elapsed time with the dump to hand, no transfers
+        and available refs, omitting the claims_labels build.
+    """)
+    pr.doc(p,'noise',"""
+        For at least two changes check whether the symmetric interval
+        around their mean includes zero. Use the rounded t multipliers
+        in T95 with the last one held from n=10.
+    """)
+    pr.doc(p,'change_of',"""
+        Require a ratio in every round. If the paired interval includes
+        no change, say so. Otherwise show the percentage and half-width.
+    """)

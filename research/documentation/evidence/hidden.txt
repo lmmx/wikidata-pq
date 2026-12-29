@@ -1,0 +1,5 @@
+7 MB/s 564 measurements, below 0 6 above 1 0 max 0.378
+Minimum -0.012 8eb5b6a74 2 forward after undelayed, delayed, up, down 17.61 67.42 45.15 4.06
+60 MB/s 564 measurements, below 0 9 above 1 0 max 0.671
+Minimum -0.043 8eb5b6a74 2 forward after undelayed, delayed, up, down 17.61 27.34 5.27 4.06
+12 summed busy seconds. Add six to wall, residual 50%. Save one, residual >100% (constructed).

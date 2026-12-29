@@ -23,4 +23,4 @@ Failures () headline failed False displayed report ok True
 Rounded 95% factors n=2..24, zero and negative ratios, duplicates, unpaired and legacy controls passed
 1234 MiB displayed as 1.234 GB at base, now 1.234 × 1,000 MiB
 Comment replay matches for all state checks and markers
-Simulated final characters 261207 UTF-8 bytes 261835 including metadata
+Simulated final characters 256745 UTF-8 bytes 257388 including metadata

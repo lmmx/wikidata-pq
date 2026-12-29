@@ -66,7 +66,7 @@ def populate(pr):
     line(517,(" a CPU-s per byte"," for work per byte"))
     line(1370,(' MB of source',' MB of input Parquet'))
     line(1372,(" chunks{size}"," configured chunks{size}"))
-    line(1376,(" wall time"," implied wall time. The score uses pipeline + first local finalise where present in all arms and rounds, otherwise pipeline alone. It excludes split and route."))
+    line(1376,(" wall time"," implied wall time. The score uses pipeline + first local finalise where present in all arms and rounds, otherwise pipeline alone. The split can change the chunk count. It excludes split and route."))
     line(1388,("**Full Wikidata ETA:**","**Serial estimate at release scale**"),("({change}):","({change}). Stages in sequence,"))
     line(1391,("The ETA by runner CPU, and how it is made","How the sample gives this estimate · assumptions and runners"))
     block(1392,1404,r"""
@@ -99,7 +99,7 @@ def populate(pr):
                 "2.26 from ten rounds). A multiple can replace a large percentage.\\n\\n"
                 "A blank can mean equal displayed values (=), no absolute difference in any round or an interval "
                 "including no change. Nonpositive ratios use arithmetic averaging within a pair. Missing ratios can "
-                "fall back to dividing the arm figures, then to using fewer rounds. A zero width with one ratio "
+                "fall back to dividing the arm figures, then to using fewer rounds. A displayed zero width can reflect rounding. One ratio "
                 "gives no scatter estimate. Without any ratio you can see a signed difference alone.\\n\\n"
                 "RSS and disk use MiB with the multiplier shown. Samples can miss peaks and children. "
                 "A sum of RSS can count shared memory more than once.")
@@ -315,3 +315,116 @@ def populate(pr):
     """,'split and route versus decoder alone')
     line(1199,('not run on this PR (full tier on master)','skipped in this suite'))
     line(1236,("running, after the PR tier's figures ⏳","pending after the PR tier’s figures ⏳"))
+
+    block(853,861,r"""
+        out = ["", "**Can processing start before the split ends?** `overlap.py` times the sample with a local "
+               "stand-in. First run split, scholarly and main in turn. Where supported, repeat with both sets "
+               "following the split at nice +10, half the workers each. Stop at the last finish. "
+               "Project group bytes by scaling each set’s sequential output by input bytes. Treat 7 MB/s as an assumption.", "",
+    """,'explain the second run')
+    line(865,('measured: split, then each set\'s pipeline, wall','sequential wall'))
+    line(866,('measured: split and both pipelines at once, wall','concurrent wall'))
+    line(867,('measured: peak RSS, one after another (MB)','sampled peak RSS, sequential (MiB)'))
+    line(868,('measured: peak RSS, at once (MB)','sampled peak RSS, concurrent (MiB)'))
+    line(869,("measured: the groups' bytes uploaded (MB)",'sequential group files on disk (MB)'))
+    line(870,('modelled: uploads at a release, at 7 MB/s','projected upload time at 7 MB/s'))
+    line(879,('modelled: of those, under a release\'s split (the least of them and the split\'s ETA)',
+              'possible overlap, capped at the smaller mean of upload time and serial split ETA'))
+    block(894,907,r"""
+        out = ["", "**What if transfers took time?** `link.py` adds delays to the sample, one link each way. "
+               "Scale bytes by set. Divide release seconds by "
+               f"{TIME_SCALE['overlap']:.0f} for concurrent processing and {TIME_SCALE['finalise']:.0f} for finalise "
+               "on quick. For finalise use copies of the undelayed output, "
+               f"{DOWNLOAD_RATE / 1e6:.0f} MB/s downloads and three runs (main, scholarly, main). "
+               "The second test adds assumed costs per call. At release scale allow "
+               f"{COMMIT_COST:g} s after transfer and queries, "
+               f"{COMMIT_FILE_QUERY:g} s per new file for queries in parallel with transfer. "
+               "Added waits can overlap. See `bench/README.md` for scaling.", "",
+    """,'sample link assumptions')
+    line(911,('measured: split and both pipelines at once, pushes over a 7 MB/s link, wall','concurrent wall at 7 MB/s'))
+    line(912,('of it, the link busy','link busy, both directions summed'))
+    line(913,("measured: finalise's three runs, no link, wall",'finalise wall without delays'))
+    line(915,("measured: finalise's three runs over a {r} MB/s link, wall",'finalise wall at {r} MB/s'))
+    line(916,('of it, the link busy: up, down','link busy, up and down'))
+    line(917,("the link's time under the compute (1 − the wall added over the link's)",'1 − wall increase / summed busy time (can be outside 0–100%)'))
+    line(918,("measured: finalise's published bytes (MB)",'published Parquet files (MB)'))
+    line(919,("**with each upload call's own costs** (bench 17.12.0): split and both pipelines at once, pushes over a ",'**With call costs** · concurrent wall at '))
+    line(920,('7 MB/s link, wall','7 MB/s'))
+    line(921,("of it, the link busy; the calls' costs added after their bytes, summed",'summed busy time, summed waits after transfer'))
+    line(924,("with the calls' costs: finalise's three runs over a {r} MB/s link, wall",'with call costs, finalise wall at {r} MB/s'))
+    line(925,("of it, the link busy (up); the calls' costs added after their bytes, summed",'upload busy time, summed waits after transfer'))
+    block(946,947,r"""
+        return (f"uploads extend {duration(backlog, 0)} beyond compute plus one final push "
+                f"(last upload at {duration(mean('release_uploads_end_modelled'), 0)}, "
+                f"compute ends at {duration(mean('release_compute_end_modelled'), 0)})")
+    """,'backlog baseline')
+    line(948,('"the download"','"download > serial split ETA"'),('"the split"','"download ≤ serial split ETA"'))
+    block(949,950,r"""
+        return (f"no rounded queue after allowing one push ({lead}, "
+                f"margin {duration(-backlog, 0)}, compute ends at {duration(mean('release_compute_end_modelled'), 0)})")
+    """,'no bottleneck inference from serial ETA')
+    block(961,962,r"""
+        change = "interval includes no change" if noise([v - 1 for v in walls]) else percent(walls)
+        serial = "eta_refs" if all(r["figures"][a].get("eta_refs") for r in rounds for a in (before, after)) else "eta"
+    """,'release wall interval')
+    block(963,969,r"""
+        return local_line(rounds) + ["", f"**Add a download and push groups at 7 MB/s** {duration(mean(before, 'release_wall_modelled'), 0)} → "
+                f"{duration(mean(after, 'release_wall_modelled'), 0)} ({change}). Serial ETA"
+                f"{' with refs' if serial == 'eta_refs' else ''} {duration(mean(before, serial), 0)} → "
+                f"{duration(mean(after, serial), 0)}. Model for {after} · {critical(rounds, after)}"
+                + (f". For {before} · {critical(rounds, before)}." if before != after else ".")] + link_line(rounds)
+    """,'which transfers are in this estimate')
+    block(981,986,r"""
+        change = "interval includes no change" if noise([v - 1 for v in walls]) else percent(walls)
+        return ["", f"**Local estimate** {duration(mean(before), 0)} → "
+                f"{duration(mean(after), 0)} ({change}). Start with the dump on disk, model shared CPU, "
+                f"include finalise and available refs, omit transfers and claims_labels build."]
+    """,'actual worker setting')
+    block(1001,1002,r"""
+        change = "interval includes no change" if noise([v - 1 for v in walls]) else percent(walls)
+        cells.append(f"{r} MB/s {duration(mean(before, k), 0)} → {duration(mean(after, k), 0)} ({change})")
+    """,'link interval')
+    block(1003,1005,r"""
+        return ["", "**Add finalise transfers and claims_labels.** Model by upload rate · "
+                + " · ".join(cells) + "."]
+    """,'vary upload for groups and finalise')
+    block(1018,1053,r"""
+        out = ["", "**At release scale** (`overlap.release_wall`). Read end times from the start of the download. "
+               "These are estimates throughout.", "",
+               f"- Follow the dump at {RELEASE_DOWNLOAD_RATE / 1e6:.1f} MB/s.",
+               "- Convert the split and pipeline estimates back to CPU work. Limit the split by its sample core "
+               "use and download rate. When the runs can follow it, share CPU using nice weights 1024 and 110 "
+               "and limit processing by part availability. Allow all workers for remaining work. "
+               "The 17.1 variant uses the serial split ETA subject to download, and sample pipeline core use.",
+               f"- Queue {sum(RELEASE_GROUPS.values())} equal pushes as equal shares of processing finish. "
+               "Allow one at a time at 7 MB/s.",
+               "- Wait for both sets and add local finalise and available refs.",
+               "- At each upload rate, redo both sets’ pushes and also allow for downloads of unkept files, "
+               "table commits and 300 s building claims_labels. With early start, favour waiting main pushes "
+               "after the split. Start main finalise once compute and main pushes finish. Its uploads still wait "
+               "for scholarly pushes. With cross-run overlap apply the pending-byte limits.",
+               "- With call costs, estimate separate effective rates using scaled counts and concurrency. "
+               "The intervals above describe variation across pairs with fixed assumptions.", "",
+    """,'separate scenarios and link from transfer simulation')
+    line(1060,("the compute's end on the sample's at-once over one-after-another wall instead (a check)",
+               'alternative end using sample concurrent / sequential wall'))
+    line(1063,("the uploads past the compute's end and the last group's upload (above zero, the uploads are the path)",
+               'extra time after allowing one last push'))
+    line(1066,("**the release's end: the wall**",'**wall without finalise transfers or claims_labels build**'))
+    line(437,('no change to give','paired ratio unavailable'))
+    for i in (438,1380):
+        line(i,('no change beyond noise','interval includes no change'))
+    line(1426,('≈, within noise','interval includes no change'))
+    line(1427,('Full Wikidata ETA (pipeline only):','Entity projection, pipeline only'))
+    block(1435,1436,r"""
+        missing("overlap", "Concurrent runs, simulated transfers and release models"))
+    """,'name missing section')
+    block(1109,1110,r"""
+        out = ["", f"**Missing results** · {len(lost)} job" + ("s" if len(lost) != 1 else "") + ". Incomplete pairs are omitted. "
+               "These log labels are clues. “Never ran” means no matching job. Even a shutdown can get "
+               "the out-of-memory label. The last heartbeat may precede the last arm.", ""]
+    """,'missing artifact is not a diagnosis')
+    line(1112,(" in `{e['run']}`'s run"," · last start `{e['run']}`"))
+    line(1113,(", last seen at ", ". Last heartbeat at "),(" in) with "," in), sampled low "))
+    line(1114,(' GB of memory available at its lowest',' × 1,000 MiB available'))
+    line(1117,('{where}: ','{where} · '))

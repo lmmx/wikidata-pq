@@ -1,0 +1,6 @@
+At 29.9 s no line. At 30 s split, 14516 MiB displayed 14.5 GB. Complete the line. At 60 s claims, 14.8 GB.
+Three messages overrode cancelled. Last start after, last heartbeat from before, out-of-memory label at 14.8.
+Two missing job outputs and one unmatched name. Last duplicate job chosen. Used failure annotations once.
+Workflow start 480 s, creation fallback 540 s. Repeated job name accepted, repeated step uses first. Five jobs excluded.
+One qualifying run. 480 s no warning, 480.1 s warning even when minutes round to 8.0.
+10-run median uses qualifying jobs only. In-progress prior skipped. 40-entry cap includes current. Missing data fallbacks [] and {}.

@@ -1,0 +1,7 @@
+Value '' capacity 8 waits at 10 and 200 B 2.4 1.5
+Value '0' capacity 100 waits at 10 and 200 B 1.5 1.5
+Value '1' capacity 100 waits at 10 and 200 B 1.5 1.5
+Serial split ETA 4000 s < download 7137 s < projected split 16000 s with or without download.
+Original diagnostic: the compute: the download, then the pipeline's rest, by 0s over the uploads (the compute ends 4h26m40s in)
+5184 schedules. Zero extra seconds rounded 3228 negative 0
+Twice the quick input bytes halve the assumed time scale for a stage.

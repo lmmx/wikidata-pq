@@ -208,7 +208,8 @@ def reports(start=None):
                     shape release_notes claims_notes base_notes files_notes tables_notes starts_notes
                     render_gz render_misfit render_evolve render_census render_bz2native NOT_RUN not_run
                     render_timeline render_suite render_latency_warning render_durations render_intended render
-                    render_pending""".split())}[p]
+                    render_pending render_overlap render_link render_wall wall_line local_line link_line change_of
+                    critical render_lost""".split())}[p]
         changed=set()
         for left,right in zip(a.body,b.body,strict=True):
             if ast.dump(left)==ast.dump(right):continue

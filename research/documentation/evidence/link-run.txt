@@ -1,0 +1,10 @@
+Group stage overlap_seq files 3535 steps [[('split', 4, False, 0)], [('scholar', 4, False, 0)], [('main', 4, False, 0)]]
+Group stage overlap files 3535 steps [[('split', 4, False, 0), ('scholar', 2, True, 10), ('main', 2, True, 10)]]
+Group stage overlap_link_7 files 3535 steps [[('split', 4, False, 0), ('scholar', 2, True, 10), ('main', 2, True, 10)]]
+Group stage overlap_link_7_oh files 3535 steps [[('split', 4, False, 0), ('scholar', 2, True, 10), ('main', 2, True, 10)]]
+Finalise finalise_link_0 published files 3448 9f60354459483c6467e7048962b63357fa6a66bb17bc05a2e373afe7fd99a01f
+Finalise finalise_link_7 published files 3448 9f60354459483c6467e7048962b63357fa6a66bb17bc05a2e373afe7fd99a01f
+Finalise finalise_link_60 published files 3448 9f60354459483c6467e7048962b63357fa6a66bb17bc05a2e373afe7fd99a01f
+Finalise finalise_link_7_oh published files 3448 9f60354459483c6467e7048962b63357fa6a66bb17bc05a2e373afe7fd99a01f
+Finalise finalise_link_60_oh published files 3448 9f60354459483c6467e7048962b63357fa6a66bb17bc05a2e373afe7fd99a01f
+All stages returned, no IP connections in children.

@@ -62,6 +62,8 @@ RUN=trial sae/publish.sh
 
 The first two commands use the same release. Later steps read the saved release and reject a conflicting value. Name a new run when changing the data, threshold or input column order. The files need to agree, even if they have the same widths.
 
+Trying it on a small input? With the locked trainer the learning rate warms up for 1,000 updates. Decay must start later. The script starts it at the whole number below or equal to 80% of the update count, so allow at least 1,252 updates (`--samples 40064 --batch 32`, for example). That still leaves a question about the input. The script reserves each distinct set for evaluation with probability 1%. With ten sets and seed 0 it reserves none. The model is saved and then evaluation fails. Check the exit status and the held-out report before using the weights.
+
 <a name="first-run-v0"></a>
 
 ## Reading the runs
@@ -82,7 +84,7 @@ The first two commands use the same release. Later steps read the saved release 
 | Features active somewhere at export | 3,578 | 3,278 |
 | Code rows | 31,682,565 | 31,887,664 |
 
-The current defaults match v1’s alpha, target and group sizes. The [run notes](../docs/journal/2026-10-01-sae-training.md) report 93 minutes for v0 on an RTX 3090 and 3 h 26 min for v1. The stdout files don’t time those runs.
+The current defaults match v1’s alpha, target and group sizes. The script rounds the target number of training examples up to a whole number of batches. In the locked trainer the loop takes one more batch before it tests whether to stop. That last batch doesn’t train the model. The [run notes](../docs/journal/2026-10-01-sae-training.md) report 93 minutes for v0 on an RTX 3090 and 3 h 26 min for v1. The stdout files don’t time those runs.
 
 For each distinct set the script gives it a 1% chance of being held out. Then it draws 25 batches from that pool using **the run’s own alpha**. For an input with five properties, ask how many of the five are among the five highest reconstructed entries. Add the hits over all draws and divide by the total number of input properties in those draws. Missing both properties of one set but finding all eight of another would give 8/10. The two runs use different draws and training budgets. The table can’t tell us the effect of changing alpha alone.
 
@@ -104,4 +106,4 @@ The opposite extreme occurs too. [Emmy Noether has 61 active features in v0](out
 
 The [two publish logs](output/) report file sizes adding to about 3.08 GB for v0 and 3.27 GB for v1, including models. They don’t establish what’s currently on the Hub.
 
-For maintainers with write access, `sae/upload.sh` reads `RUN`, checks its entry in [runs.json](runs.json), Parquet footers and row counts and the presence of model weights and config. It uploads the directory, then the card and run list separately. The checks don’t read all the data. `just default-run NAME` edits the local list and uploads it. The Space uses the last entry by default. Include a `release` string for a dated run. The card’s named configs still read v0. `space/upload.sh` publishes the static page separately. Overriding `REPO` on an uploader doesn’t change the dataset URL in the page.
+For maintainers with write access, `sae/upload.sh` reads `RUN`, checks its entry in [runs.json](runs.json), Parquet footers and row counts and the presence of model weights and config. It uploads the directory, then the card and run list separately. A readable footer can survive damage to the data pages. Even an empty model file passes the existence check. Check the first upload if the second fails. `just default-run NAME` edits the local list and uploads it. The Space uses the last entry by default. Include a `release` string for a dated run. The card’s named configs still read v0. `space/upload.sh` publishes the static page separately. Overriding `REPO` on an uploader doesn’t change the dataset URL in the page.

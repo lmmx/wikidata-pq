@@ -1,0 +1,5 @@
+cache after 25 features × 240001 rows: 6000025 retained. 72000400 typed-array bytes with no kinds.
+Second pass, additional column reads 0
+Even a settled read → 0 in the size check
+top=33, one actual hit at position 0 gives shared [ 0, 32 ] . The page's top=16 gives [0].
+limit=0 yields 1 on a nonempty list. The page requests Infinity.

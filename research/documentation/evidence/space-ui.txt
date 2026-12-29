@@ -2,3 +2,5 @@ Chromium 156.0.8078.79 all responses substituted locally
 base 1366 home, alias, item, 40 rows, 200 pin candidates, live-search stub, run switch, remembered kind, feature, no code, 200 member rows, six Parquet tables
 draft 1366 home, alias, item, 40 rows, 200 pin candidates, live-search stub, run switch, remembered kind, feature, no code, 200 member rows, six Parquet tables
 draft 390 home, alias, item, 40 rows, 200 pin candidates, live-search stub, run switch, remembered kind, feature, no code, 200 member rows, six Parquet tables
+base 1366 real runs.json. v1 default, v0 query. Date fallback, alpha, targets, tooltip. No published data read.
+draft 390 real runs.json. v1 default, v0 query. Date fallback, alpha, targets, tooltip. No published data read.

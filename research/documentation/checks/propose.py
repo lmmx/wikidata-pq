@@ -29,11 +29,21 @@ def show_doc(s,sym,col):
     if len(t.splitlines())==1:
         return '"""'+t+'"""'
     return '"""'+textwrap.indent(t,' '*col).lstrip()+'\n'+' '*col+'"""'
-def without_docs(path,s):
+def without_docs(path,s,helps=()):
     t=tree(path,s)
     for x in ast.walk(t):
         if isinstance(x,(ast.Module,ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)) and ast.get_docstring(x) is not None:
             del x.body[0]
+    seen=set()
+    for x in ast.walk(t):
+        if not (isinstance(x,ast.Call) and isinstance(x.func,ast.Attribute) and x.func.attr=='add_argument'):continue
+        if x.args and isinstance(x.args[0],ast.Constant) and x.args[0].value in helps:
+            flag=x.args[0].value
+            k,=[a.value for a in x.keywords if a.arg=='help']
+            assert isinstance(k,ast.Constant) and k.value in helps[flag] and flag not in seen
+            seen.add(flag)
+            k.value='<help>'
+    assert seen==set(helps),(seen,helps)
     return ast.dump(t)
 def lines(s,lo,hi):
     assert 0<lo<=hi<=len(s.splitlines())
@@ -43,6 +53,7 @@ class Proposal:
         self.start=dict(start or {})
         self.edits={}
         self.rows=[]
+        self.helps={}
     def before(self,path):
         return self.start[path] if path in self.start else original(path)
     def now(self,path):
@@ -66,16 +77,20 @@ class Proposal:
         old=lines(original(path),lo,hi)
         assert all(l.lstrip().startswith(prefix.strip()) for l in old.splitlines() if l.strip()),(path,lo,hi)
         self.change(path,old,'\n'.join((prefix+l).rstrip() for l in textwrap.dedent(text).strip('\n').splitlines()),f'comments {lo}-{hi}')
+    def arg_help(self,path,option,old,new):
+        self.change(path,'"'+old+'"','"'+new+'"','help '+option)
+        self.helps.setdefault(path,{})[option]=(old,new)
     def validate(self):
         for p,s in self.edits.items():
             if p.endswith('.py'):
-                assert without_docs(p,self.before(p))==without_docs(p,s),(p,'non-docstring change')
+                options=self.helps.get(p,{})
+                assert without_docs(p,self.before(p),options)==without_docs(p,s,options),(p,'non-docstring change')
                 compile(s,p,'exec')
             if p.endswith(('.just','.sh')) or p=='Justfile':
-                code=lambda t:[l for l in t.splitlines() if l.strip() and (not l.lstrip().startswith('#') or l.lstrip().startswith('#!'))]
+                code=lambda t:[l.split('  # ',1)[0] for l in t.splitlines() if l.strip() and (not l.lstrip().startswith('#') or l.lstrip().startswith('#!'))]
                 assert code(self.before(p))==code(s),p
             if p.endswith(('.rs','.js')):
-                code=lambda t:[l for l in t.splitlines() if l.strip() and not l.lstrip().startswith('//')]
+                code=lambda t:[l.split('  // ',1)[0] for l in t.splitlines() if l.strip() and not l.lstrip().startswith('//')]
                 assert code(self.before(p))==code(s),p
             if p=='pyproject.toml':
                 import tomllib

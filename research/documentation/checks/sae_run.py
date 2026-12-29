@@ -14,6 +14,12 @@ for p in (BASE/'sae').iterdir():
     if p.suffix in ('.py','.sh','.json','.md') and p.name not in ('upload.sh','default.sh'):shutil.copy(p,src)
 (root/'demos').mkdir()
 shutil.copy(BASE/'demos/classes.py',root/'demos')
+draft='--draft' in sys.argv
+if draft:
+    from propose import help_text
+    for p,s in help_text(['help_sae','help_demos']).edits.items():
+        if (root/p).exists():(root/p).write_text(s)
+    print('Proposed help in scratch. Count minibatch draws with a delegating observer.')
 os.chdir(root)
 os.environ.update(HF_HUB_OFFLINE='1',HF_DATASETS_OFFLINE='1',WANDB_MODE='disabled',TOKENIZERS_PARALLELISM='false',OMP_NUM_THREADS='1',MKL_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',POLARS_MAX_THREADS='2')
 for var in ('DATA','RUN','RELEASE','dir'):
@@ -76,7 +82,12 @@ f=inputs/'id_sets.parquet'
 t=pq.read_table(f)
 pq.write_table(pa.Table.from_pylist(sorted(t.to_pylist(),key=lambda r:r['set']),schema=t.schema),f)
 print('Fixed held-out mask input by sorting synthetic sets before training',flush=True)
-invoke('train',['--groups','8','8','16','32','--k','4','--samples','52000','--batch','32','--show','5','--device','cpu'])
+invoke('train',['--groups','8','8','16','32','--k','4','--samples','52000','--batch','32','--show','5','--device','cpu'],
+       PYTHON=sys.executable+(' '+str(HERE/'checks/train_observe.py') if draft else ''))
+if draft:
+    counted=json.loads((root/'draws.json').read_text())
+    assert counted=={'training':1626,'held':25},counted
+    print('1625 updates requested. Counted 1626 batch draws before termination and 25 on the held-out pool.')
 out=src/'output/fixture'
 assert (out/'release').read_text().strip()=='20990101'
 assert json.loads((out/'sae/run.json').read_text())['groups']==[8,8,16,32]

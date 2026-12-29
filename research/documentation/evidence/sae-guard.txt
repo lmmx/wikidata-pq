@@ -1,0 +1,5 @@
+runs.json notes only, counts and weight ratios independently recomputed
+missing run, truncated footer, missing weights rejected before either call
+unreadable data pages under a valid footer and zero-byte weights passed preflight
+first recorded target v0. Simulated second step failure leaves first step intact
+default moves existing run to end. Space uses two separate commands. All arguments captured locally

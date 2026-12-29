@@ -38,3 +38,30 @@ assert(back[0].coded)
 assert.equal(requests.length,4)
 console.log(body.length,"bytes. 4096 rows, 8 groups, 2048 exact Signal labels. First 40 results have no coded item. Reading four groups returns coded Q11536 first.")
 console.log("Synthetic 403 on first cached range. Retry, repeated lookup, then a larger search.",JSON.stringify(requests))
+
+// The initial response is handled differently from a subsequent range.
+function ignoreRange() {
+  const res=new Response(body,{status:200,headers:{"content-length":String(body.length)}})
+  Object.defineProperties(res,{url:{value:mock},redirected:{value:true}})
+  return res
+}
+const partial=globalThis.fetch
+globalThis.fetch=async (url,opts)=> opts.headers.Range.startsWith("bytes=-")?partial(url,opts):ignoreRange()
+const second=makeData({base,hyparquet,compressors})
+assert.deepEqual(await second.search("signal"),found)
+console.log("200 full file on a subsequent request → same search results")
+let calls=0
+globalThis.fetch=async ()=>{calls++;return ignoreRange()}
+const third=makeData({base,hyparquet,compressors})
+let failure
+try { await third.search("signal") } catch(e) { failure=e }
+assert(failure instanceof Error)
+await assert.rejects(third.search("signal"))
+assert.equal(calls,1)
+console.log("200 full file on the initial suffix request →",failure.message,". Repeat reuses failed open, requests",calls)
+globalThis.fetch=async ()=>{throw new TypeError("simulated fetch failure")}
+const missed=makeData({base,hyparquet,compressors})
+assert.deepEqual(await missed.members(100),[])
+assert.deepEqual(await missed.classes(),[])
+await assert.rejects(missed.search("signal"),/simulated fetch/)
+console.log("network rejection → classes [] members [] search rejects")

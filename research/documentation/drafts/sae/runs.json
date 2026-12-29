@@ -1,0 +1,28 @@
+[
+  {
+    "run": "v0",
+    "alpha": 0.5,
+    "samples": 100000000,
+    "k": 8,
+    "groups": [
+      64,
+      192,
+      768,
+      3072
+    ],
+    "note": "A training set occurring 100 times gets 10 times the sampling weight of one occurring once. The target was 100 million draws."
+  },
+  {
+    "run": "v1",
+    "alpha": 0.75,
+    "samples": 200000000,
+    "k": 8,
+    "groups": [
+      64,
+      192,
+      768,
+      3072
+    ],
+    "note": "A training set occurring 100 times gets about 32 times the sampling weight of one occurring once. The target was 200 million draws."
+  }
+]

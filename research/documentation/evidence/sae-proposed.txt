@@ -1,0 +1,11 @@
+Proposed help in scratch. Count minibatch draws with a delegating observer.
+id_sets ok
+Fixed held-out mask input by sorting synthetic sets before training
+train ok
+1625 updates requested. Counted 1626 batch draws before termination and 25 on the held-out pool.
+rejected train already has a model
+rejected export was trained on release
+export ok
+neighbours ok
+publish ok
+Small CLI run, 16 inputs, 64 features, 1625 CPU training steps. Artificial data, no comparison with v0/v1.

@@ -4,16 +4,23 @@ No server, real browser profile, Hub or Wikidata. Bundle pinned modules locally 
 from pathlib import Path
 from urllib.parse import urlparse,parse_qs
 from playwright.sync_api import sync_playwright,expect
-import sys,re,os,shutil,json
+import sys,re,os,shutil,json,subprocess
+from propose import help_text
 HERE=Path(__file__).resolve().parents[1]
 ROOT=HERE.parents[1]
 source=Path(sys.argv[1]).resolve()/'sae/output/fixture/publish'
 mods=Path(sys.argv[2]).resolve()
 domain='https://fixture.invalid/'
 runs=[dict(run=r,groups=[8,8,16,32],alpha=.75,k=4,samples=52000) for r in ('earlier','fixture')]
-def check(browser,version,width):
+reader=(ROOT/'space/data.js').read_text()
+edited=help_text(['help_sae']).edits['space/data.js']
+def canonical(js):
+    return subprocess.run([str(mods/'node_modules/.bin/esbuild'),'--loader=js','--format=esm','--minify','--legal-comments=none'],input=js,text=True,capture_output=True,check=True).stdout
+assert canonical(reader)==canonical(edited)
+def check(browser,version,width,metadata=False):
     draft=version=='draft'
     content=((HERE/'drafts' if draft else ROOT)/'space/index.html').read_text()
+    records=json.loads(((HERE/'drafts' if draft else ROOT)/'sae/runs.json').read_text()) if metadata else runs
     errors=[]
     ctx=browser.new_context(viewport={'width':width,'height':900},service_workers='block')
     page=ctx.new_page()
@@ -29,7 +36,7 @@ def check(browser,version,width):
         def reply(x):
             route.fulfill(status=200,headers=h,content_type='application/json',body=json.dumps(x))
         if url.startswith(domain):
-            if p=='/data.js':route.fulfill(path=ROOT/'space/data.js',content_type='text/javascript')
+            if p=='/data.js':route.fulfill(body=edited if draft else reader,content_type='text/javascript')
             elif p=='/':route.fulfill(body=content,content_type='text/html')
             else:route.fulfill(status=204)
         elif parsed.hostname=='cdn.jsdelivr.net':
@@ -38,7 +45,10 @@ def check(browser,version,width):
             route.fulfill(path=mods/(m[1]+'.js'),content_type='text/javascript',headers=h)
         elif parsed.hostname=='huggingface.co':
             assert '/resolve/main/' in p
-            if p.endswith('/runs.json'):return reply(runs)
+            if p.endswith('/runs.json'):return reply(records)
+            if metadata:
+                assert p.split('/')[-2] in ('v0','v1')
+                return  # leave all data requests pending until we close the metadata-only context
             name=p.split('/')[-1]
             assert p.split('/')[-2] in ('earlier','fixture')
             raw=(source/name).read_bytes()
@@ -65,6 +75,19 @@ def check(browser,version,width):
         visible('#suggest button')
         page.locator('#q').press('Enter')
     try:
+        if metadata:
+            for suffix,i in [('',1),('?run=v0',0)]:
+                page.goto(domain+suffix,wait_until='domcontentloaded')
+                visible('#runs')
+                assert page.locator('#run').input_value()==records[i]['run']
+                assert page.locator('#run-note').get_attribute('title')==records[i]['note']
+                note=page.locator('#run-note').inner_text()
+                assert '2026-05-07' in note and 'items^'+str(records[i]['alpha']) in note and str(100*(1+i))+'M' in note
+                assert ('target draws' in note)==draft
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            assert not errors,errors
+            print(version,width,'real runs.json. v1 default, v0 query. Date fallback, alpha, targets, tooltip. No published data read.')
+            return
         page.goto(domain+'?run=unknown')
         visible('.grid .feat')
         assert page.locator('.grid .feat').count()==8
@@ -125,4 +148,6 @@ with sync_playwright() as pw:
     check(b,'base',1366)
     check(b,'draft',1366)
     check(b,'draft',390)
+    check(b,'base',1366,True)
+    check(b,'draft',390,True)
     b.close()

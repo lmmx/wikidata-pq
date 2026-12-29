@@ -1,0 +1,9 @@
+id_sets help and parser cases 2
+train help and parser cases 2
+export help and parser cases 2
+neighbours help and parser cases 2
+publish help and parser cases 1
+--no-items without codes still writes feature rows, null examples
+--postings 1 retained the first strongest Q id of each of 62 features
+10 and 1,251 steps rejected before training. 1,252 clears the schedule guard.
+10 sets, seed 0, no held-out set. Model written, held sample then fails: invalid multinomial distribution (sum of probabilities <= 0)

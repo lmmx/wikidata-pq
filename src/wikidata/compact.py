@@ -292,6 +292,7 @@ def _write_file_parallel(
         compression="zstd",
         compression_level=1 if scratch else 3,
         content_defined_chunking=not scratch,
+        shared_levels=True,
         sorting_columns=sorting or None,
         column_encoding=column_encoding(schema),
     )

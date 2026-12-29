@@ -67,3 +67,31 @@ to start sending sooner without delaying the dependent builds. At 32 GB the
 main claims commit instead stalls the scholar writer. Reject changing order
 alone. Gate expansion costs disk, and the FIFO model approximates two
 committers, their in-order completion, refs and synchronous waits.
+
+## Controlled sink
+
+[Case driver](../../bench/full/pathlab/case.py) uses bench/full's local-only
+overlap run with a shared per-direction reservation clock across all processes
+and threads. Every call including card scaffolding waits for its logical bytes
+before returning. The stand-in links files before acknowledgement, with no
+readiness signal until return. This times the actual wait and downstream
+dependencies, with emulated bandwidth, no network stack, retries, dedup,
+fixed request overhead or promotion. A zero rate disables both waits.
+Ignore bench/full's standard per-GB predictions for these experiments.
+The receipt checks the event intervals, bytes, digest, no group leaks and both
+finalise markers. The monitor now falls back to PPids where Linux omits
+/proc/.../children (otherwise only the wrappers count).
+
+A private checkpoint tree takes the group's existing folder and verification
+operations. No group file enters the publication tree. The restore checks
+paths, size and SHA against verified ledgers including on restart at rewrite.
+Keep the checkpoints through completion. These are hard links on the same
+disk and do not protect against losing the machine. The experiment does
+not provide a migration between transport modes. Use a fresh work tree per
+arm, as case.py does.
+
+[Input](2026-12-29-release-path/source.json) was cached with bench/full/splice.py
+on the public Wikimedia dump, 16 × 6 MB, 76,690 entities (43,244 main).
+Custom cache decode verified with bzip2 -dc. A pilot with final card generation
+failed as expected for a sample missing Q5 and Q42. Use the normal scaled
+no-cards path in every arm, retaining all seven data tables per set.

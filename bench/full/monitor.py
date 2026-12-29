@@ -56,11 +56,23 @@ def _rss_kb(pid: int) -> int:
 
 
 def tree(pid: int) -> list[int]:
+    # Some kernels omit CONFIG_PROC_CHILDREN. Follow PPids in that case,
+    # otherwise the stage wrapper alone would be reported as the entire tree.
+    children = _children
+    if not Path("/proc/thread-self/children").exists():
+        by_parent = {}
+        for stat in Path("/proc").glob("[0-9]*/stat"):
+            try:
+                ppid = int(stat.read_bytes().rsplit(b")", 1)[1].split()[1])
+            except (OSError, ValueError, IndexError):
+                continue
+            by_parent.setdefault(ppid, []).append(int(stat.parent.name))
+        children = lambda p: by_parent.get(p, ())
     out, todo = [], [pid]
     while todo:
         p = todo.pop()
         out.append(p)
-        todo += _children(p)
+        todo += children(p)
     return out
 
 

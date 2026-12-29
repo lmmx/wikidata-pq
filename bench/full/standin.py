@@ -272,7 +272,11 @@ def patch_hub(root: Path) -> LocalHub:
     import huggingface_hub
     import huggingface_hub.hf_api
 
-    hub = LocalHub(root)
+    if "PATHLAB_RATE" in os.environ:
+        from pathlab.sink import Sink
+        hub = Sink(root)
+    else:
+        hub = LocalHub(root)
 
     class HfApi:  # (a class: annotations take `HfApi | None`)
         def __new__(cls, *args, **kwargs):
@@ -352,6 +356,9 @@ def _span(name: str, f, out: str):
 
 
 def _patch_main(module) -> None:
+    if "PATHLAB_RATE" in os.environ:
+        from pathlab.sink import configure
+        configure(module)
     if out := os.environ.get("BENCH_FULL_SPANS"):
         for name in SPANS:
             if callable(f := module.__dict__.get(name)):

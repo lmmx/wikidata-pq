@@ -1,0 +1,47 @@
+"""One isolated release from the local bench/full cache. No live endpoint or streaming option."""
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+FULL = Path(__file__).resolve().parents[1]
+ARMS = {
+    # store, order, other set gate in GB
+    "base": ("remote", "first", 32),
+    "keep": ("keep", "first", 32),
+    "local": ("disk", "first", 32),
+    "order": ("remote", "asymmetric", 64),
+    "both": ("disk", "asymmetric", 64),
+    "last": ("disk", "last", 64),
+}
+
+
+def environment(arm, rate):
+    store, order, gate = ARMS[arm]
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("WIKIDATA_", "PATHLAB_", "BENCH_FULL_", "HF_"))}
+    env.update(PATHLAB_RATE=str(rate), PATHLAB_STORE=store, PATHLAB_ORDER=order,
+               PYTHONPATH=str(FULL), POLARS_MAX_THREADS="4", RAYON_NUM_THREADS="4",
+               WIKIDATA_FINALISE_WORKERS="3", WIKIDATA_FINALISE_MEMORY_GB="9",
+               WIKIDATA_GROUP_SOURCE_GB=".016", WIKIDATA_KEEP_GROUP_FILES=str(int(store == "keep")),
+               WIKIDATA_FINALISE_CLAIMS_LAST=str(int(order == "last")),
+               WIKIDATA_FINALISE_CROSS_RUN_GB=str(gate), HF_HUB_OFFLINE="1",
+               HF_HUB_DISABLE_TELEMETRY="1", HF_ENDPOINT="http://127.0.0.1:9")
+    return env
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("cache", type=Path)
+    p.add_argument("out", type=Path)
+    p.add_argument("arm", choices=ARMS)
+    p.add_argument("rate", type=int, choices=[0, 7, 30, 60, 120])
+    p.add_argument("--custom", default="mix")
+    a = p.parse_args()
+    a.out.mkdir(parents=True)
+    with (a.out / "driver.log").open("w") as log:
+        subprocess.run([sys.executable, str(FULL / "run.py"), "run", "--release", "20261221",
+                        "--cache", str(a.cache), "--custom", a.custom, "--keep", "--no-cards",
+                        "--interval", "0.4", "--out", str(a.out)],
+                       env=environment(a.arm, a.rate), stdout=log, stderr=subprocess.STDOUT, check=True)

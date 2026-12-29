@@ -1,0 +1,16 @@
+serial empty lookup, missing scholar sort output directory, main done, scholar incomplete, meta only
+overlap empty lookup, missing scholar sort output directory, main done, scholar incomplete, meta only
+named-serial 14 Parquet files, 34 span categories reconciled. Digest 5726d2dcb7623b259717750109948011d9f927b1744011bd51d21343df4c3e95
+  main {'aliases': 33334, 'claims': 33334, 'claims_labels': 1, 'descriptions': 33334, 'entities': 33334, 'labels': 33334, 'links': 33334}
+  scholar {'aliases': 16666, 'claims': 16666, 'claims_labels': 1, 'descriptions': 16666, 'entities': 16666, 'labels': 16666, 'links': 16666}
+named-overlap 14 Parquet files, 34 span categories reconciled. Digest 5726d2dcb7623b259717750109948011d9f927b1744011bd51d21343df4c3e95
+  main {'aliases': 33334, 'claims': 33334, 'claims_labels': 1, 'descriptions': 33334, 'entities': 33334, 'labels': 33334, 'links': 33334}
+  scholar {'aliases': 16666, 'claims': 16666, 'claims_labels': 1, 'descriptions': 16666, 'entities': 16666, 'labels': 16666, 'links': 16666}
+named serial and overlap output digests match
+quick-serial 3448 Parquet files, 34 span categories reconciled. Digest 9f60354459483c6467e7048962b63357fa6a66bb17bc05a2e373afe7fd99a01f
+  main {'aliases': 175373, 'claims': 665335, 'claims_labels': 193321, 'descriptions': 371582, 'entities': 17000, 'labels': 577282, 'links': 421933}
+  scholar {'aliases': 458, 'claims': 509777, 'claims_labels': 14671, 'descriptions': 978044, 'entities': 16220, 'labels': 41378, 'links': 24}
+quick-overlap 3448 Parquet files, 34 span categories reconciled. Digest 9f60354459483c6467e7048962b63357fa6a66bb17bc05a2e373afe7fd99a01f
+  main {'aliases': 175373, 'claims': 665335, 'claims_labels': 193321, 'descriptions': 371582, 'entities': 17000, 'labels': 577282, 'links': 421933}
+  scholar {'aliases': 458, 'claims': 509777, 'claims_labels': 14671, 'descriptions': 978044, 'entities': 16220, 'labels': 41378, 'links': 24}
+quick serial and overlap output digests match

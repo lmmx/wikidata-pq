@@ -23,3 +23,7 @@ The older copy embedded label maps in claims. [Processing](process.md#claims) ex
 3. **staged**. Ensure the repo and branch, then move any fallback groups into `compact/src/claims_labels`. The [sort](sort.md) commits and verifies both routes. The build retains refs until the table finishes, so it can rebuild changed direct parts which have no compacted source.
 
 The inner join explains the missing English rows. To try another language, make another lookup in that language. There is no implicit fallback to mul.
+
+## When the whole lookup is empty
+
+A small sample can have statements in both sets and still lack a label for **every** id one of them mentions. Give each scholarly item a statement P31 → Q13442814 and include neither the property nor the class among the labelled entities. The scholar lookup has no rows in any language. The writer creates no part. On a fresh run with default cleanup, `finish_table` can then raise `FileNotFoundError` on `compact/sort/out/claims_labels` after verification of zero keys. The scholar set hasn’t finished. In that example, include Q13442814 with a label in main and the scholar lookup can write the corresponding value row. This demonstrates why a sampled input can fail even when every statement parses.

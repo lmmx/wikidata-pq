@@ -12,6 +12,8 @@ The next table, [claims_labels](claims-labels.md), needs the other set’s label
 
 After the last handoff and outstanding commits, update stale figures, render and push changed [cards](cards.md), then write `state/finalise.done`. A successful process exit can therefore mean either a handoff or completion. Only the latter marker permits [promotion](hub.md).
 
+For a small sample, check that each set can [find at least one label](claims-labels.md#when-the-whole-lookup-is-empty) for its refs. Even after a message verifying zero keys, cleanup can fail on a missing sort directory. Check both sets’ markers.
+
 ## Running both sets
 
 `finalise-release-runs` starts main, scholar, main. It watches for the preceding run’s written marker or successful exit, waits for every process it started and propagates failure. The optional `--after FILE` gate requires a zero exit status in the file before starting scholar. In the default overlapping mode a lock serialises runs of the same set and each can throttle new tables on the other’s pending bytes. See [the recipes](../guide/release.md#finalise-release) for the serial option.

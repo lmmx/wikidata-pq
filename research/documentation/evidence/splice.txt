@@ -1,0 +1,5 @@
+1.00 MB windows, overlapping windows and full-size prefix rejected
+matching original blocks incl. any re-encoded identically 18
+prefix0.006g [(1, 16333)] 16333 exact lines, 15 bit-identical interior blocks, 4 re-encoded, 20.93 % by output bytes
+matching original blocks incl. any re-encoded identically 32
+windows2x6m [(4316, 20612), (29171, 43717)] 30844 exact lines, 26 bit-identical interior blocks, 11 re-encoded, 27.76 % by output bytes

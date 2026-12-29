@@ -1,0 +1,10 @@
+3 placements including a forced copy and a deleted path, 2 checked. README change ignored.
+New mtime detected. Equal-length rewrite with restored mtime missed, including by cached SHA. Post digest differs.
+full local first passing free byte 310117222202 (integer field floors the fractional requirement)
+full stream first passing free byte 413605919513 (integer field floors the fractional requirement)
+scaled local accepted at 2.9 times 1,000 bytes, no 10 GB margin
+custom with stream, custom with windows refused
+4 CPUs, 19% iowait. Bound at 3.39 cores is disk, 3.4 CPU (priority of the first test).
+cache hit ignored replacement source, then accepted truncated cached bytes with the old sidecar
+compare with unlike labels, 10 s download and wall deltas -5 or +15 s reports 150% or -50%
+control input replaced last entity Q50000 with Q13442814, a labelled main entity with a P31 pointing to Q5

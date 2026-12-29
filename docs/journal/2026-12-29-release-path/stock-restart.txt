@@ -1,0 +1,17 @@
+ok   the uninterrupted run: 100 files uploaded in 2 groups, 41 published, nothing left
+ok   killed at partition: mid chunk, between its tables' sidecars: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at partition: all tables done, before the chunk's state: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at merge: mid table, after a sink: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at merge: a table staged, before its marker: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at merge: after a marker, mid deletion of processed files: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at merge: in the claims glue's thread: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at merge: mid deletion of a glued key's partition files: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at close: after `merged` recorded: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at push: mid upload, a table uploaded: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at close: after `pushed` recorded: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at verify: the second group's: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at close: after `verified` recorded: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at close: mid clean-up: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at close: after `done` recorded, chunks still running: rerun to completion, the same 100 uploaded and 41 published files
+ok   killed at push: the last group's upload: rerun to completion, the same 100 uploaded and 41 published files
+all passed

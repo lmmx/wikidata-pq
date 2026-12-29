@@ -569,3 +569,8 @@ service profile or a scaled pending gauge. The actual 32/64 GB gate will
 not bind at this sample size. It tests whether removing groups changes
 wall when sending the actual bytes, including on a slower 1 MB/s (8 Mbit/s)
 link. No inference of Hub latency, caching or service throughput.
+
+[Full restart rerun](2026-12-29-release-path/stock-restart.txt) at
+a26903f with the synthetic wait corrected. Reference and all 15
+interruption points passed unattended. Each yielded the same 100 group
+files, 41 published files, two group ranges and empty staging areas.

@@ -11,7 +11,7 @@ The ten installed commands load callables which can all be called without Python
 | latest-dump | dump.run_latest | queries the dated listings for the selected format |
 | download-dump | dump.run_download | retrieves and checks one dump |
 | split-dump | dump.run_split | writes both sets’ inputs and ordinarily finishes routing |
-| process-wikidata | main.run | processes and pushes one set, also finalising in the older mode |
+| process-wikidata | main.run | processes and pushes one set, also calling finalise in the older mode if processing succeeds |
 | finalise-wikidata | main.finalise | compacts, sorts, commits and can finish by pushing cards |
 | finalise-release-runs | cross_run.run | starts main, scholar and main, with optional `--after FILE` |
 | promote-release | hub.run_promote | updates release refs and main, set by set |
@@ -31,7 +31,7 @@ The ten installed commands load callables which can all be called without Python
 
 > data_dir: Directory containing release parts and companion tables, or the parent of the older build’s huggingface_hub mirror.
 >
-> output_dir: One subdirectory per selected table. A release has seven, including entities. The release’s per-chunk claims_labels is a placeholder until finalise. The older source has six and supplies label maps in claims. A built table with no rows can have an index alone.
+> output_dir: One subdirectory per selected table. A release has seven, including entities. The release’s per-chunk claims_labels is a placeholder until finalise. The older source has six and supplies label maps in claims. A built table with no rows can have an index alone. In this revision the older reference layout can fail in canonical_coordinates and write_refs. See [reproducer](checks/older.py).
 
 **partitioning/transforms.py, prepare_map_record and prepare_for_partition**
 
@@ -106,3 +106,17 @@ The ten installed commands load callables which can all be called without Python
 > A batch retains the decoded blocks while the reshape reads from them. Indexing from Python makes a bytes object for that line. After release the count and nbytes remain available but reading the lines raises RuntimeError.
 
 The extension’s other functions accept internal plans, arrays and job descriptions. Consult their callers in claims_build.py, partitioning/fused.py and push/core.py before treating the introspected parameter lists as a wire format. See [boundary cases](evidence/boundaries.txt), [operator cases](evidence/operations.txt) and [dispatch](evidence/contracts.txt).
+
+## Dataset cards
+
+**cards.py, module opening and render_card**
+
+> Combine handwritten text and examples with local counts, sample rows and coverage. Check the figures’ input digest and a few literal subset patterns. The renderer doesn’t execute examples or verify that a tag exists. A table without metadata gets just the all config and, on a release, its date. The template’s other known placeholders become empty strings.
+>
+> Pick the configured default when that folder exists and all otherwise. Rank key examples by descending bytes, then name. Take up to three and one remaining key with a hyphen, if any.
+
+**card_stats.py, introductory paragraphs**
+
+> For labels, descriptions, aliases, links and claims_labels, take sample rows of selected ids from the selected keys. For the four language tables count Q and P ids separately, by numeric part after the prefix. The claims_labels counts use bare ids in ref, excluding unit URIs. Use flags up to the highest number of the prefix in the table.
+>
+> Check totals per key on recomputation. The input digest covers the metadata entry, sample specification, id column and prefixes. It doesn’t include the contents of the files or the generated statistics.

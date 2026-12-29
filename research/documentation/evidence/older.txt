@@ -1,0 +1,6 @@
+references None AttributeError 'pyarrow.lib.LargeListArray' object has no attribute 'field'
+independent write_refs check ArrowNotImplementedError Function 'struct_field' has no kernel matching input types (large_list<item: struct<key: large_s
+references [] AttributeError 'pyarrow.lib.LargeListArray' object has no attribute 'field'
+independent write_refs check ArrowNotImplementedError Function 'struct_field' has no kernel matching input types (large_list<item: struct<key: large_s
+references [[{'key': 'P31', 'value': [{'property': 'P31', 'datatype': 'wikibase-item', 'datavalue': {'id': 'Q5'}}]}]] AttributeError 'pyarrow.lib.LargeListArray' object has no attribute 'field'
+independent write_refs check ArrowNotImplementedError Function 'struct_field' has no kernel matching input types (large_list<item: struct<key: large_s

@@ -12,7 +12,7 @@ A property id such as P31 can be both the property and a value. Joining on ref a
 
 ## From the philippesaade copy
 
-The older copy embedded label maps in claims. [Processing](process.md#claims) extracts them per chunk and compaction removes duplicates across a key.
+The older copy embedded label maps in claims. [Processing](process.md#claims) extracted them per chunk and compaction removed duplicates across a key. For the current rebuild limitation see [the older reference layout](process.md#the-older-reference-layout).
 
 ## For a release
 

@@ -26,7 +26,7 @@ One entity can have many properties and a property can have many statements. The
 
 `CLAIMS_INFERENCE_OPTIONS` treats property keys as a map and the main snak as a record. Scalar promotion lets a string and an object occur under the same field. Look in `datavalue.datavalue__string` for a string and `datavalue.id` for an entity value. For globe coordinates the release code standardises latitude, longitude and precision in their `__number` children even for integral input. Time precision can still be in `precision__integer`. The coordinate conversion checks Arrow’s safe cast and rejects a cell with both numbers set.
 
-The older source embeds multilingual labels. Genson extracts the three maps keyed by id, property or unit. `lookup_to_long` produces field, ref, language and label. A release’s lookup is empty until [finalise builds claims_labels](claims-labels.md). On the text path, records pruned by `QUARANTINE_FIELDS` (including value and error fields from failed renderings) are saved locally under `quarantine/`. A pruned main snak takes its statement with it. The rule recognises shapes, without consulting Wikidata for a property’s current status.
+A release’s lookup is empty until [finalise builds claims_labels](claims-labels.md). On the text path, records pruned by `QUARANTINE_FIELDS` (including value and error fields from failed renderings) are saved locally under `quarantine/`. A pruned main snak takes its statement with it. The rule recognises shapes, without consulting Wikidata for a property’s current status.
 
 ## Schema checks
 
@@ -37,3 +37,16 @@ A target mismatch in `evolve_in_schema` causes a new inference without the targe
 Both sets share `releases/{release}/schema/claims.json`. In auto mode compatible additions advance the log. Strict mode records proposals and stops. Review with `just show-schema 20260928`. Only after reviewing **all** pending changes, `just accept-schema 20260928` accepts them together. Resume with unchanged inputs. After a release, `just promote-schema 20260928` writes source schema files for review. It is separate from publishing a dataset.
 
 Version zero needs no tag. Later files carry `wikidata.schema_version`. Earlier files can keep their version until a merge needs a common schema. Finalise freezes a version per set. Check the tag and schema together. Two valid intermediate files needn’t yet have identical schemas.
+
+## The older reference layout
+
+The [older source](../guide/source-copy.md) embeds multilingual labels. Genson can extract maps keyed by id, property or unit. `lookup_to_long` gives field, ref, language and label. That accounts for the lookup in the six-table edition.
+
+There’s a problem rebuilding that edition now. Compare the two reference types before looking at any values.
+
+```text
+older     [ [ {key, value: [snak]} ] ]
+release   [ {hash, snaks: [ {key, value: [snak]} ], snaks-order} ]
+```
+
+In this revision `canonical_coordinates` visits the reference child as a struct with a `snaks` field. In the first line that child is itself a list. This can raise `AttributeError` even for an empty list. Flattening the statements separately reaches a second failure in `claims_refs.write_refs`. It tries to take the same field before checking whether to write a sidecar at all.

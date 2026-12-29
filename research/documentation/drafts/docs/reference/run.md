@@ -18,7 +18,7 @@
 
 ## The loop
 
-A normal release checks the completed manifest, then registers any new entries. A follower waits out a failed download mark and polls for new entries while it runs. The [older source](pull.md) uses remote sizes and can prefetch. Before dispatching new work, the parent resumes the one unfinished group, if present.
+A normal release checks the completed manifest, then registers any new entries. A follower waits out a failed download mark and polls for new entries while it runs. The [older source](pull.md) uses remote sizes and can prefetch. It can then fail on the [older claims schema](process.md#the-older-reference-layout). Before dispatching new work, the parent resumes the one unfinished group, if present.
 
 | Callback | Contract in `pool.process_chunks` |
 |---|---|

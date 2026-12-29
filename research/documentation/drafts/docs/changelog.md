@@ -4,7 +4,7 @@ These are selected changes by date. The commands, timings and defaults in an ent
 
 ## Through 2026-12-29
 
-Since the October entries, several steps have moved. Here’s where to look for them in this revision.
+There is a [known failure](reference/process.md#the-older-reference-layout) when processing the earlier six-table source. Since the October entries, several steps have moved. Here’s where to look for them in this revision.
 
 - [Split](reference/dump.md) normally decodes bz2 in process. It can build claims, entities, terms and links and number each set’s parts while reading. Processing can follow. A source file with just the id column can be complete.
 - [Processing](reference/process.md) can reuse workers. Additive changes to claims can be logged for a release. Group sizes now use a fixed source-byte threshold. Range names are at least five digits wide. [Group close](reference/push.md) can copy indexed term and link pages and upload tables together.

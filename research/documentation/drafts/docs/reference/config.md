@@ -8,7 +8,7 @@ The suffixes below all take the prefix **WIKIDATA_**. For instance `WIKIDATA_DUM
 
 | Input | Default and effect |
 |---|---|
-| RELEASE | dump date, unset or empty selects the older copy |
+| RELEASE | dump date, unset or empty selects the [older copy](../guide/source-copy.md) with a known claims processing failure |
 | SCHOLAR | `1` selects scholar and requires a release |
 | DUMP_FORMAT | `bz2` or `gz`, default bz2 |
 | DUMPS_URL | mirror’s entities directory for the download, default Wikimedia. Listing and checksums still use Wikimedia |

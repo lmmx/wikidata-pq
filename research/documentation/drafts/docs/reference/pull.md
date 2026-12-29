@@ -1,6 +1,6 @@
 # Pull
 
-For a release, [check the files the split left](dump.md#the-pull-step-for-a-release). The following applies only to the [older source](../guide/source-copy.md), with `WIKIDATA_RELEASE` unset. Its source files are named `chunk_N.parquet`.
+For a release, [check the files the split left](dump.md#the-pull-step-for-a-release). The following applies only to the [older source](../guide/source-copy.md), with `WIKIDATA_RELEASE` unset. [Rebuilding the older claims](process.md#the-older-reference-layout) can fail after a successful pull. Its source files are named `chunk_N.parquet`.
 
 ## One chunk
 

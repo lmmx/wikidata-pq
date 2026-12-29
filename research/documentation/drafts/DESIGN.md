@@ -8,7 +8,7 @@ There have been two sources.
 
 | Source | What arrives | What we can publish |
 |---|---|---|
-| The [older copy](docs/guide/source-copy.md) | One Parquet file per chunk in the September 2026 listing, 7,449 files, 959.2 GB. Several columns are JSON. | Six tables. The property, item and unit translations in the claims become claims_labels. |
+| The [older copy](docs/guide/source-copy.md) | One Parquet file per chunk in the September 2026 listing, 7,449 files, 959.2 GB. Several columns are JSON. | Six tables historically. The property, item and unit translations in the claims supplied claims_labels. [Rebuilding can now fail](docs/reference/process.md#the-older-reference-layout). |
 | A [release](docs/guide/release.md) | One dated compressed JSON dump. Each batch can supply a part to each of two sets. | Seven tables per set, including entities. Both sets supply labels for each set’s claims_labels. |
 
 The numbers below are the chunk states. The original plan also called finalise “step 6”. A **complete chunk** can be waiting for a great many others before the set is ready to finalise.
@@ -75,7 +75,7 @@ At group close there can be staging, previous inputs still being copied, later c
 
 ## Orchestration
 
-With the older source, `main.run` ends by calling finalise. With a release, [the recipes](docs/guide/release.md) coordinate two processors and up to three passes through finalise. In the usual case main can do its ordinary tables, scholar can then use main’s labels and main can finish with scholar’s labels. An upload can still be in flight when the next pass starts.
+If processing reaches the end with the older source, `main.run` calls finalise. With a release, [the recipes](docs/guide/release.md) coordinate two processors and up to three passes through finalise. In the usual case main can do its ordinary tables, scholar can then use main’s labels and main can finish with scholar’s labels. An upload can still be in flight when the next pass starts.
 
 ## Key Design Decisions
 

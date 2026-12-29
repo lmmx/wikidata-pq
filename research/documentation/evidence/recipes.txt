@@ -1,0 +1,11 @@
+Bare Justfile fails to load. Missing .just/submit.just.
+ok   the recipe: overlap-release, default
+ok   the recipe: overlap-release, cross-run
+ok   the recipe: overlap-release, cross-run, the scholarly run failing
+ok   the recipe: overlap-release, without
+ok   the recipe: release, cross-run
+ok   the recipe: release, default
+ok   the recipe: release, without
+ok   the recipe, default: the early finalise as expected
+ok   the recipe, WIKIDATA_FINALISE_EARLY=0: the early finalise as expected
+ok   the recipe, the main run failing: the early finalise as expected

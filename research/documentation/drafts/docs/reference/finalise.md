@@ -18,4 +18,4 @@ After the last handoff and outstanding commits, update stale figures, render and
 
 ## Without a release
 
-`main.run` calls finalise itself. For each of the six tables in enum order compact then sort, including the lookup extracted from the source claims. Wait for commits before the figures and cards. This path targets main directly.
+If it gets through processing, `main.run` calls finalise itself. See the [older claims failure](process.md#the-older-reference-layout). For each of the six tables in enum order compact then sort, including the lookup extracted from the source claims. Wait for commits before the figures and cards. This path targets main directly.

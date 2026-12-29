@@ -1,0 +1,34 @@
+dump processed and merged 15 key files
+scholar processed and merged 15 key files
+legacy failed at canonical_coordinates, separate simulated reader fixture only 16 key files
+[card-stats] labels: figures written
+[card-stats] descriptions: figures written
+[card-stats] aliases: figures written
+[card-stats] links: figures written
+[card-stats] claims_labels: figures written
+stale aggregates and bad bare subset rejected. Changed sample, unknown repo and pinned bad path pass renderer guards
+dump 7 cards, blank and populated, 5 sample specs, coverage agrees with Python sets
+claim columns id,snaktype,property,hash,datavalue,datavalue_type,datatype,statement_type,statement_id,rank,references,qualifiers,qualifiers-order example statements 9
+[card-stats] labels: figures written
+[card-stats] descriptions: figures written
+[card-stats] aliases: figures written
+[card-stats] links: figures written
+[card-stats] claims_labels: figures written
+stale aggregates and bad bare subset rejected. Changed sample, unknown repo and pinned bad path pass renderer guards
+scholar 7 cards, blank and populated, 5 sample specs, coverage agrees with Python sets
+claim columns id,snaktype,property,hash,datavalue,datavalue_type,datatype,statement_type,statement_id,rank,references,qualifiers,qualifiers-order example statements 9
+[card-stats] labels: figures written
+[card-stats] descriptions: figures written
+[card-stats] aliases: figures written
+[card-stats] links: figures written
+[card-stats] claims_labels: figures written
+tracked figures 35549533756 bytes 25 sample rows
+base generated labels identical
+base generated descriptions identical
+base generated aliases identical
+base generated links identical
+base generated claims identical
+base generated claims_labels identical
+stale aggregates and bad bare subset rejected. Changed sample, unknown repo and pinned bad path pass renderer guards
+legacy 6 cards, blank and populated, 5 sample specs, coverage agrees with Python sets
+claim columns id,property,datavalue,datatype,rank,references,qualifiers example statements 4

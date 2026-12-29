@@ -14,12 +14,13 @@ with the original order and 32 GB gate. No production or CI default changes.
 | Clock at 7 MB/s | Base | Both | Interpretation |
 |---|---:|---:|---|
 | [Local sample](2026-12-29-release-path/runs.csv), six pairs | 162.5 s | 155.8 s | 95% interval includes parity |
-| [Same pipeline, imposed release traffic](2026-12-29-release-path/replay/runs.csv), three pairs | 665.8 s | 423.4 s | 36% shorter under synthetic load |
+| [Release traffic, 6 groups](2026-12-29-release-path/replay/runs.csv), three pairs | 665.8 s | 423.4 s | 36% shorter under synthetic load |
+| [Release traffic, 60 groups](2026-12-29-release-path/fine/raw/), three pairs | 698.8 s | 447.9 s | 36% shorter, 47% higher peak tree RSS |
 | [Release model](2026-12-29-release-path/grid.csv), six CI inputs | 10h08 | 7h06 | estimated 3h02 saved, no live measurement |
 
 These clocks answer different questions. The small run is dominated by
-compute. The release replay actually blocks on one shared uplink, but has
-much coarser groups and different compute timing. The release model assumes
+compute. The two replays block on one shared uplink, with different group
+counts and different compute timing. The release model assumes
 a steady download, evenly spaced groups and a single writer. None includes
 live request overhead, real deduplication or promotion. The published files
 and normal validation paths stay unchanged in every primary run.
@@ -32,6 +33,8 @@ marker, disk admission checks, a recovery procedure if the private tree is
 lost, and release-shaped CI evidence. No automatic switch mid-release.
 [Reproduce](../../bench/full/pathlab/README.md) or run the [archive checks](../../bench/full/pathlab/test_archive.py)
 against the checked-in evidence without a dump.
+
+![Where the simulated uplink spent time across all six 7 MB/s pairs](2026-12-29-release-path/service.svg)
 
 ## Before timing
 
@@ -681,3 +684,30 @@ to 0.4 s with private groups. Wall was 675.50 versus 440.64 s and
 CPU was 432.8 versus 485.9 s. Both digests agree. Hold the conclusion
 until the alternating pairs are complete. See [first base](2026-12-29-release-path/fine/raw/r1-base-7.json.gz)
 and [first combined](2026-12-29-release-path/fine/raw/r1-both-7.json.gz).
+
+## All three 60-group pairs at 7 MB/s
+
+[Measured dependencies](2026-12-29-release-path/fine/raw/) with
+identical link totals to the six-group replay. Coarse and fine are
+separate experiments. Three pairs each, same order, all data files
+and branch files byte-identical to stock.
+
+| Metric | Base | Both | Paired ratio [95%] |
+|---|---:|---:|---:|
+| Wall s | 698.78 | 447.85 | 0.641 [0.617, 0.666] |
+| CPU s | 454.0 | 481.2 | 1.059 [0.890, 1.260] |
+| Peak tree RSS MB | 5,502 | 8,103 | 1.473 [1.460, 1.486] |
+| Peak work tree MB | 381.2 | 458.7 | 1.203 [1.201, 1.206] |
+
+Starting sends earlier did not remove the observed 7 MB/s gain.
+The base link averaged 17.23 s of lead, 549.53 s of service,
+116.28 s in gaps and 15.74 s of tail. The largest gaps were
+65.6, 101.3 and 98.1 s from the end of scholar group service to
+the next publication. Scholar claims sorting ends just before that
+send in each trace. The cross-run gate itself cost under 0.04 s each.
+The combined link averaged 147.05 s of lead, 278.25 s service,
+6.38 s of gaps and 16.18 s of tail. This is measured evidence for
+removing the round trip, with material memory and disk costs.
+The three combined runs saw 16–18% machine steal versus 10–12%
+in baseline. Do not infer a stable CPU cost from these few pairs.
+No scaling of measured wall to a release.

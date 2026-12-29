@@ -71,7 +71,9 @@ class Archive(unittest.TestCase):
             self.assertEqual(f.read(), subprocess.check_output([sys.executable, Path(__file__).with_name("bounds.py")]))
 
     def test_service(self):
-        from service import split
+        from service import chart, records, split
+
+        self.assertEqual(chart(list(records(DATA, paired=True))), (DATA / "service.svg").read_text())
 
         for arm, group in (("both", 0), ("base", 271.283)):
             for i in (1, 2, 3):

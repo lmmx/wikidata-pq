@@ -379,19 +379,23 @@ def run(a) -> Path:
     dump_dir = work / "releases" / release / "dump"
     dump_dir.mkdir(parents=True)
     dump = dump_dir / f"wikidata-{release}-all.json.bz2"
+    replay = os.environ.get("PATHLAB_PROFILE") if a.source == "local" and a.custom else None
     cached = cached_dump(a.cache, release, a.label)
     meta: dict = {}
     if a.source == "local":
         if not cached.exists():
             raise SystemExit(f"[bench-full] {cached} is not cached: run `run.py fetch` with the same scale first")
         meta = json.loads(cached.with_name(cached.name + ".meta.json").read_text())
-        try:
-            os.link(cached, dump)
-            linked = "hard link"
-        except OSError:
-            dump.symlink_to(cached)
-            linked = "symlink"
-        dump_bytes, on_disk = cached.stat().st_size, True
+        if replay:
+            linked = "paced local copy"
+        else:
+            try:
+                os.link(cached, dump)
+                linked = "hard link"
+            except OSError:
+                dump.symlink_to(cached)
+                linked = "symlink"
+        dump_bytes, on_disk = cached.stat().st_size, not replay
         print(f"[bench-full] the dump: {cached} ({linked})", flush=True)
     else:
         if cached.exists():  # (to compare: the same bytes, by sha256, once the run is done)
@@ -436,7 +440,9 @@ def run(a) -> Path:
     log = open(out / "run.log", "w")
     st = Stages(out, monitor, env, work, log)
     split_cmd = [str(BIN / "split-dump")]
-    if a.source == "stream":
+    if replay:
+        download_cmd = [sys.executable, "-I", str(HERE / "pathlab/feed.py"), str(cached.resolve()), str(dump), replay]
+    elif a.source == "stream":
         if a.label == "full":
             download_cmd = [str(BIN / "download-dump")]
         else:
@@ -453,7 +459,7 @@ def run(a) -> Path:
     try:
         def download_split(also=()) -> None:
             """`just download-split`: a download that fails stops the split (and `also`)."""
-            if a.source == "stream":
+            if replay or a.source == "stream":
                 if st.wait("download"):
                     st.kill("split", *also)
                     raise SystemExit("[bench-full] the download failed (see run.log)")
@@ -474,7 +480,7 @@ def run(a) -> Path:
         # download's and the split's too)
         follow = ({"WIKIDATA_FOLLOW_SPLIT": "1", "WIKIDATA_WORKERS": os.environ.get("WIKIDATA_OVERLAP_WORKERS") or "2"}
                   if a.orchestration == "overlap" else {})
-        if a.source == "stream":
+        if replay or a.source == "stream":
             st.start("download", download_cmd, follow)
         st.start("split", split_cmd, follow)
         if a.orchestration == "overlap":  # (`just overlap-release`)

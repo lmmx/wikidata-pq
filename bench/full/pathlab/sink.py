@@ -1,10 +1,19 @@
 """Offline-only transport for bench/full. The ordinary stand-in retains the file semantics."""
 import fcntl
 import hashlib
+import json
+from pathlib import Path
 import os
 import time
 
 from bench_full_standin import LocalHub, _set, _table
+from pathlab.profile_link import delay_ns
+
+
+def clock_profile():
+    if path := os.environ.get("PATHLAB_PROFILE"):
+        return json.loads(Path(path).read_text())
+    return None
 
 
 def check_inventory(recorded, checked):
@@ -47,6 +56,7 @@ class Sink(LocalHub):
     def __init__(self, root):
         super().__init__(root)
         self.up = float(os.environ["PATHLAB_RATE"])
+        self.profile = clock_profile()
         self.store = os.environ["PATHLAB_STORE"]
         self.checkpoints = Checkpoints(self.logs / "groups") if self.store in ("disk", "spill", "lean") else None
 
@@ -60,6 +70,7 @@ class Sink(LocalHub):
         if not size:
             return
         rate = self.up if direction == "up" else (75 if self.up else 0)
+        epoch = time.time()
         arrived = time.monotonic_ns()
         # Separate open file descriptions, even within a process. No accumulating
         # idle credit. Reserve intervals under the lock, sleep outside it.
@@ -67,14 +78,14 @@ class Sink(LocalHub):
             fcntl.flock(clock, fcntl.LOCK_EX)
             clock.seek(0)
             start = max(time.monotonic_ns(), int(clock.read() or 0))
-            end = start + (round(size * 1000 / rate) if rate else 0)
+            end = start + delay_ns(self.profile, kind, repo, size, rate)
             clock.truncate(0)
             clock.write(str(end))
         remaining = end - time.monotonic_ns()
         if remaining > 0:
             time.sleep(remaining / 1e9)
         self._log("link", dict(repo=repo, kind=kind, direction=direction, bytes=size,
-                               arrived=arrived, start=start, end=end, ack=time.monotonic_ns()))
+                               epoch=epoch, arrived=arrived, start=start, end=end, ack=time.monotonic_ns()))
 
     def _upload(self, repo_id, kind, nbytes, files, **extra):
         self.charge("up", repo_id, kind, nbytes)
@@ -113,6 +124,29 @@ class Sink(LocalHub):
 
 def configure(main):
     """Use the production switches per set and recheck restored bytes on restart."""
+    if profile := clock_profile():
+        from wikidata import cross_run, sort_by_id
+        from wikidata.config import HF_USER, REPO_TARGET
+
+        # Only the pending-byte gauge uses this function. Preserve all real
+        # manifest sizes and the normal checks against the files being sent.
+        def outstanding(table):
+            repo = REPO_TARGET.format(hf_user=HF_USER, tbl=table)
+            size = profile["published"][repo]["release"]
+            main.HfApi()._log("gauge", dict(repo=repo, pending=size, t=time.time()))
+            return size
+
+        sort_by_id._written_bytes = outstanding
+        original = cross_run.Committer.wait_for_other
+
+        def measured(self, table):
+            before = cross_run.other_pending(self.other)
+            started = time.time()
+            original(self, table)
+            main.HfApi()._log("gate", dict(scholar=main.SCHOLAR, table=table, before=before,
+                                          limit=self.other_limit, t0=started, t1=time.time()))
+
+        cross_run.Committer.wait_for_other = measured
     if os.environ.get("PATHLAB_ORDER") == "asymmetric":
         main.FINALISE_CLAIMS_LAST = not main.SCHOLAR
     lean = os.environ["PATHLAB_STORE"] == "lean" and not main.SCHOLAR

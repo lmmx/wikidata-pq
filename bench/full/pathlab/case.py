@@ -42,11 +42,17 @@ if __name__ == "__main__":
     p.add_argument("arm", choices=ARMS)
     p.add_argument("rate", type=int, choices=[0, 7, 30, 60, 120])
     p.add_argument("--custom", default="mix")
+    p.add_argument("--profile", type=Path, help="use a scaled release clock")
     a = p.parse_args()
     a.out.mkdir(parents=True)
     (a.out / "case.json").write_text(json.dumps(dict(arm=a.arm, rate=a.rate, settings=ARMS[a.arm])))
+    env = environment(a.arm, a.rate)
+    if a.profile:
+        dst = a.out / "profile.json"
+        dst.write_bytes(a.profile.read_bytes())
+        env["PATHLAB_PROFILE"] = str(dst.resolve())
     with (a.out / "driver.log").open("w") as log:
         subprocess.run([sys.executable, str(FULL / "run.py"), "run", "--release", "20261221",
                         "--cache", str(a.cache), "--custom", a.custom, "--keep", "--no-cards",
                         "--interval", "0.4", "--out", str(a.out)],
-                       env=environment(a.arm, a.rate), stdout=log, stderr=subprocess.STDOUT, check=True)
+                       env=env, stdout=log, stderr=subprocess.STDOUT, check=True)

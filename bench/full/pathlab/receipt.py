@@ -48,6 +48,16 @@ def collect(out, arm, rate):
         h.update(f"{f.relative_to(hub)}\0".encode())
         with f.open("rb") as data:
             h.update(hashlib.file_digest(data, "sha256").digest())
+    profile_path = out / "profile.json"
+    profile = json.loads(profile_path.read_text()) if profile_path.exists() else None
+    if profile:
+        assert profile["sha"] == r["dump"]["sha256"]
+        source = next(s for s in r["stages"] if s["stage"] == "download")
+        assert {c["repo"]: c["pending"] for c in rows("hub_gauge")} == {
+            repo: v["release"] for repo, v in profile["published"].items()}
+        if arm != "lean":
+            assert rows("hub_gate")
+        assert source["wall_s"] >= profile["source_s"] / profile["clock"] - .01
     link = rows("hub_link")
     assert link
     up, down = rows("hub_uploads"), rows("hub_downloads")
@@ -56,11 +66,30 @@ def collect(out, arm, rate):
         events = sorted((e for e in link if e["direction"] == direction), key=lambda e: e["start"])
         assert sum(e["bytes"] for e in events) == sum(c["bytes"] for c in calls)
         for e in events:
-            service = round(e["bytes"] * 1000 / (rate if direction == "up" else 75)) if rate else 0
+            payload = e["bytes"]
+            if profile and e["kind"] != "file":
+                field = "published" if e["kind"] == "commit" else "group"
+                weight = profile[field][e["repo"]]
+                payload *= weight["release"] / weight["sample"] / profile["clock"]
+            service = round(payload * 1000 / (rate if direction == "up" else 75)) if rate else 0
             assert e["start"] >= max(e["arrived"], clock) and e["ack"] >= e["end"]
-            assert e["end"] - e["start"] == service
+            assert abs(e["end"] - e["start"] - service) <= 1
             clock = e["end"]
     restored = rows("hub_restored")
+    if profile:
+        for field, kind in (("published", "commit"), ("group", "group")):
+            for repo, weight in profile[field].items():
+                expected = weight["sample"]
+                if kind == "group":
+                    local = (ARMS[arm][0] == "disk"
+                             or (arm == "lean" and not repo.startswith("permutans/wikidata-scholar-"))
+                             or (arm == "spill" and repo != "permutans/wikidata-scholar-claims"))
+                    assert sum(e["bytes"] for e in restored if e["repo"] == repo) == (expected if local else 0)
+                    if local:
+                        expected = 0
+                    returned = sum(e["bytes"] for e in down if e["repo"] == repo and e["kind"] == "snapshot")
+                    assert returned == (0 if arm == "keep" else expected)
+                assert sum(e["bytes"] for e in up if e["repo"] == repo and e["kind"] == kind) == expected
     if ARMS[arm][0] in ("disk", "keep"):
         assert not any(c["bytes"] for c in down if c["kind"] == "snapshot")
     if ARMS[arm][0] == "disk":
@@ -111,7 +140,9 @@ def collect(out, arm, rate):
                    local=sum(c["bytes"] for c in restored), **r["total"])
     raw = {k: r[k] for k in ("config", "code", "post", "finalised", "dump", "outputs", "stages",
                              "finalise_runs", "standin_overhead")}
-    raw.update(private=private, observed_order=observed, summary=summary, link=link, uploads=up, downloads=down, restored=restored, spans=rows("spans"))
+    raw.update(profile=profile, gauge=rows("hub_gauge"), gate=rows("hub_gate"), private=private,
+               observed_order=observed, summary=summary, link=link, uploads=up, downloads=down,
+               restored=restored, spans=rows("spans"))
     return raw
 
 

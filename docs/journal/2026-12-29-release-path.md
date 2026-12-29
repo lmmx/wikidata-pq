@@ -305,3 +305,28 @@ also rose. At 30 the split alone (same code) took 32.6 vs 55.6 seconds.
 One pair and variable host load cannot separate systematic costs from
 noise. Nominal service saved at 30 is only 4.86 seconds including return.
 No fast-link wall improvement established.
+
+[Lean](2026-12-29-release-path/screen/s-lean-7.json.gz) passed. Its 1,950
+private files (37,664,952 bytes) were retired by 63.47 s, before scholar
+compaction at 73.55 s. Wall 148.92 s, CPU 316.6 s, peak work tree 277.2 MB,
+167.93 MB sent, 66.41 MB received. Same two digests. Single screen only.
+
+## Release-load replay protocol
+
+Re-run base and both through the actual offline pipeline with synthetic
+link service. Three pairs at 7 MB/s (AB, BA, AB), one at 30 (BA).
+Freeze the release clock at 64 model seconds per local second, approximating
+7,100 seconds of finalise work over the paired sample's roughly 110.
+Use [p1-base-7](2026-12-29-release-path/raw/p1-base-7.json.gz) to distribute
+the model's per-repo service by actual bytes, matching both private and
+remote totals. Gate on release-sized pending bytes. Measure the actual
+gates and the time to first group and first commit. Use a locally paced
+growing source with SHA-checked completion. See [reproduction](../../bench/full/pathlab/README.md).
+
+The independent clock review verified the 7 MB/s budgets, in seconds
+(111.52 source, 271.28 groups, 278.25 publication, 25.32 return). It
+identified two major limits. Six sample groups are coarser than sixty
+release groups, delaying the first send. Local compute and polling have
+their own timing and skew. Do not extrapolate this wall to a release.
+The review also caught a hybrid-arm accounting gap and recommended
+verifying the emitted gauge sizes and profile identity, now checked.

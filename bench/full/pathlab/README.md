@@ -86,3 +86,30 @@ missing or changed source at rewrite fails closed. Restore trusted files
 or rebuild from the cached dump in a fresh tree. No switch between modes
 mid-run, no attempt to model remote crash consistency, account quotas,
 Xet state or multi-machine recovery.
+
+## Replay the release traffic mix separately
+
+```sh
+d=docs/journal/2026-12-29-release-path
+python "$lab/test_profile.py"
+python "$lab/replay.py" "$root/replay" --cache "$root/cache" --reference "$d/raw/p1-base-7.json.gz"
+python "$lab/replay.py" "$root/replay" > "$root/replay.csv"
+```
+
+A replay uses the ordinary cached input and stores profile.json beside
+each result. The archived replay can also be summarized by passing its
+directory without --cache and --reference. The source, group uploads,
+published uploads and group returns each use release sizes divided by 64.
+The source follows the existing 14.5 MB/s assumption. Its local writer
+exposes a growing .part to the split and renames after the cached SHA
+matches. Each repo's measured calls receive its release service budget
+proportional to actual sample bytes. The pending-byte gauge receives the
+release table size, exercising the existing gates. Manifest and integrity
+checks see only real file sizes. Initial card scaffolding stays at sample
+size. A profile with rate 0 still paces the source.
+
+Read the result as measured wall under synthetic contention. CPU work,
+startup, file counts, polls, verification, key skew and the six observed
+group closes do not scale with that clock. In particular, the first
+transmission comes much later than with 60 evenly spaced groups. Never
+multiply this wall by 64 to predict a release.

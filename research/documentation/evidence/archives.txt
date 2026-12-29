@@ -1,0 +1,20 @@
+repro.py expected exit 1 body matches posted output
+matrix.py expected exit 0 body matches posted output
+repro_parquet.py expected exit 0 body matches posted output
+3 rows, 1 struct, validation succeeds. Exposed null child length 1
+Both revised fences independently raise the documented validation error
+0f00e15 historical source schema 18 fields, altitude at child index 16
+bbc_news_topics 9789 both reported proportions agree with printed inputs
+bbc_things 77372 both reported proportions agree with printed inputs
+divisions 16 rows, population total 83074863
+divisions-Q142-lang-fr 26 rows, population total 69032677
+divisions-Q183-lang-de 16 rows, population total 83074863
+divisions-Q30 56 rows, population total 335073176
+knowledge_graph 8119117 both reported proportions agree with printed inputs
+news_topics 94834 both reported proportions agree with printed inputs
+timeline 38 dated, 25 population bars match
+timeline-Q1741 57 dated, 27 population bars match
+timeline-lang-fr 38 dated, 25 population bars match
+wordnet 27919 both reported proportions agree with printed inputs
+news_ids all 81 property keys and displayed news_topics top rows reconciled
+properties displayed rates, algorithms complexity rows, class header counts and WikiProject member subtraction agree

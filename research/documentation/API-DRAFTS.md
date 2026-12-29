@@ -120,3 +120,21 @@ The extension’s other functions accept internal plans, arrays and job descript
 > For labels, descriptions, aliases, links and claims_labels, take sample rows of selected ids from the selected keys. For the four language tables count Q and P ids separately, by numeric part after the prefix. The claims_labels counts use bare ids in ref, excluding unit URIs. Use flags up to the highest number of the prefix in the table.
 >
 > Check totals per key on recomputation. The input digest covers the metadata entry, sample specification, id column and prefixes. It doesn’t include the contents of the files or the generated statistics.
+
+## Demo help
+
+Replace the opening assertions in the indicated scripts. Keep the existing argument synopses. The [new demo page](drafts/demos/README.md) gives the worked counterexamples.
+
+| Under demos/ | Proposed text |
+|---|---|
+| item.py | Read one subject’s display tables from DATA/table/key/*.parquet. Use the available label languages in the requested, mul, en order. Show selected main values and any matching names. Null datatypes and text outside the chosen languages can disappear from this display. |
+| ancestors.py | Follow non-deprecated father and mother statements in batches of 50. Visit each id at its nearest generation. The CSV includes the starting person. It shows one parent of each kind and the earliest reported years. |
+| divisions.py, current | Exclude a non-null end time. Keep the best rank per id and property. For one row break ties by descending point-in-time or start string, then first encountered. Dates aren’t checked against today. |
+| timeline.py | Chart non-deprecated statements with a date we can extract, treating population separately. For units this demo looks up the trailing Q id. If claims_labels has the full URI the unit name can be missing. |
+| classes.py / algorithms.py / concepts.py | Visit non-deprecated subclass links breadth first, choosing one parent on reaching a class. Then find direct instances of those classes in these files. A class with several parents can have more than one equally short path and only one recorded family. |
+| wikiprojects.py | Count focus and maintenance statements and distinct linked ids. Exclude P1181 subjects before looking at the selected project’s relations and shared members. |
+| properties.py | Sum per-file distinct subject counts. One id can straddle each boundary, including for the same property. The total can overcount by up to the number of boundaries on a single sorted set. Popularity uses local Wikipedia-like link folders. |
+| news_ids.py | Use direct non-deprecated instance-of statements on P ids. --ids-only returns before the usage count. The classification describes this edition and may miss sites. |
+| bearers.py | Count distinct bearers overall. For kinds and co-occurrences, consider only files with a matching statement for that id. The lift calculation uses those file-local counts. The random sample spans all bearers. |
+| export_bearers.py | Write one row per retained id. A fact or exclusion in a file without the matching property for that id can be missed. n_outlets counts distinct requested properties. Each --not-a root triggers its own subclass search. |
+| news_topics_core_view.sh | Items with at least five different selected property ids. They can refer to fewer than five different outlets. |

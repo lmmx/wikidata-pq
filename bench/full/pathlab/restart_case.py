@@ -1,4 +1,4 @@
-"""Crash at two durable transitions on real data. Offline, fresh directory, no timing claim."""
+"""Crash at recorded transitions on real data. Offline, fresh directory, no timing claim."""
 import argparse
 import gzip
 import json
@@ -21,6 +21,18 @@ def interrupt(point):
 
     if not isinstance(main.HfApi(), Sink):
         raise RuntimeError("requires offline sink")
+    if point == "sourced":
+        private = main.HfApi().checkpoints.root
+        unlink = Path.unlink
+
+        def one(path, *args, **kwargs):
+            unlink(path, *args, **kwargs)
+            if path.is_relative_to(private) and path.suffix == ".parquet":
+                os._exit(91)
+
+        Path.unlink = one
+        main.finalise()
+        raise RuntimeError("no private file removed")
     module = core if point == "pushed" else compact
     original = module.record_stage
 
@@ -33,7 +45,7 @@ def interrupt(point):
     (main.run if point == "pushed" else main.finalise)()
 
 
-def exercise(cache, work, reference):
+def exercise(cache, work, reference, retire=False):
     sys.path.insert(0, str(FULL))
     from report import post_checks
 
@@ -44,7 +56,7 @@ def exercise(cache, work, reference):
     dump = data / "dump" / f"wikidata-{RELEASE}-all.json.bz2"
     dump.parent.mkdir(parents=True)
     os.link(cache / RELEASE / "custom-mix.json.bz2", dump)
-    env = dict(environment("both", 0), WIKIDATA_RELEASE=RELEASE, WIKIDATA_WORKERS="2",
+    env = dict(environment("retire" if retire else "both", 0), WIKIDATA_RELEASE=RELEASE, WIKIDATA_WORKERS="2",
                BENCH_FULL_HUB=str(hub), BENCH_FULL_CARDS="0",
                PYTHONPATH=os.pathsep.join([str(FULL / "hook"), str(FULL)]))
     history = []
@@ -58,11 +70,19 @@ def exercise(cache, work, reference):
             raise RuntimeError(f"{cmd} {point} returned {rc}")
         event = dict(cmd=cmd, scholar=scholar, rc=rc)
         if point:
-            ledger = "groups" if point == "pushed" else "compact"
+            ledger = {"pushed": "groups", "downloaded": "compact", "sourced": "sort"}[point]
             entry = json.loads((data / "state" / (ledger + ".jsonl")).read_text().splitlines()[-1])
             if entry["stage"] != point:
                 raise RuntimeError(entry)
             event["persisted"] = entry
+            if point == "sourced":
+                folder = hub / ".bench/groups/permutans__wikidata-labels"
+                event["remaining"] = len(list(folder.rglob("*.parquet")))
+                restores = (hub / ".bench/restored.jsonl").read_text().splitlines()
+                event["before"] = next(r["files"] for r in map(json.loads, restores)
+                                       if r["repo"] == "permutans/wikidata-labels")
+                if entry["table"] != "labels" or not 0 < event["remaining"] == event["before"] - 1:
+                    raise RuntimeError("expected an interruption after one private file")
         history.append(event)
 
     call("split-dump")
@@ -70,6 +90,8 @@ def exercise(cache, work, reference):
     call("process-wikidata")
     call("process-wikidata", scholar=True)
     call("finalise-wikidata", "downloaded")
+    if retire:
+        call("finalise-wikidata", "sourced")
     call("finalise-release-runs")
     call("finalise-release-runs")
     with gzip.open(reference) as f:
@@ -83,6 +105,8 @@ def exercise(cache, work, reference):
     all_files = branch_digest(hub)
     if all_files != expected["summary"]["all_files"]:
         raise RuntimeError("branch differs after recovery")
+    if retire and list((hub / ".bench/groups").rglob("*.parquet")):
+        raise RuntimeError("unreclaimed private files")
     return dict(events=history, post=post, all_files=all_files)
 
 
@@ -93,5 +117,6 @@ if __name__ == "__main__":
         parser = argparse.ArgumentParser(description=__doc__)
         for name in ("cache", "work", "reference"):
             parser.add_argument(name, type=Path)
+        parser.add_argument("--retire", action="store_true")
         a = parser.parse_args()
-        print(json.dumps(exercise(a.cache, a.work, a.reference), indent=2))
+        print(json.dumps(exercise(a.cache, a.work, a.reference, a.retire), indent=2))

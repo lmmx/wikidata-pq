@@ -31,6 +31,14 @@ class TestSink(unittest.TestCase):
         self.file.write_bytes(b"good")
         self.expected = {str(self.file.relative_to(self.src)): [4, hashlib.sha256(b"good").hexdigest()]}
 
+    def test_pin(self):
+        with patch.dict(os.environ, PATHLAB_RATE="7", PATHLAB_STORE="disk", PATHLAB_RETIRE="1"):
+            with self.assertRaisesRegex(RuntimeError, "mode changed"):
+                Sink(self.root / "hub")
+            (self.sink.logs / "checkpoint-mode.json").unlink()
+            with self.assertRaisesRegex(RuntimeError, "unmarked"):
+                Sink(self.root / "hub")
+
     def test_integrity(self):
         check_files(self.src, self.expected)
         for bad in (None, {}, {"absent": [4, "hash"]}):

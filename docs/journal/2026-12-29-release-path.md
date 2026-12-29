@@ -629,3 +629,13 @@ no credit or debit for file removals.
 Test the first two. The third would still depend on the remote
 intermediate branch, its return and a narrower gate. Keep that row as
 a model only. Scratch assumptions are estimates, never space guarantees.
+
+The offline retire and retire-first arms now preflight each table at
+the existing sort handoff. The sink pins the private store and retirement
+option in its own tree. It rejects changes on resume. Normal receipts
+require two link placements per group file (private and compaction
+source), exact per-table counts, sort span containment, and no remaining
+private Parquets. The recovery test adds a third process exit after
+one unlink, checking sourced and the count left on disk. This is an
+offline mode marker only. Production still needs its own admission
+and recovery path.

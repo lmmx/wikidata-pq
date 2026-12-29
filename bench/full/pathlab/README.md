@@ -60,6 +60,8 @@ python "$lab/receipt.py" "$root/one" lean 7 "$root/one.json.gz"
 | order | normal | last / first | 64 GB |
 | last | private | last / last | 64 GB |
 | both | private | last / first | 64 GB |
+| retire | private through verified handoff | last / first | 64 GB |
+| retire-first | private through verified handoff | first / first | 32 GB |
 | spill | private except scholar claims | last / first | 64 GB |
 | lean | private main only, reclaimed after finalise returns | first / first | runs serialized |
 
@@ -223,3 +225,26 @@ the rate budget. The paired output has a suffix for each rate, 0 uncapped.
 python "$lab/pipe_campaign.py" "$root/pipe" --cache "$root/cache"
 python "$lab/pipe_campaign.py" "$root/pipe" > "$root/pipe/runs.csv" 2> "$root/pipe/intervals.json"
 ```
+
+## Retire redundant checkpoints
+
+The retire arms use the regular private store through the sort's
+sourced stage. Immediately after the compacted-copy check, when the
+sort removes compact/src, remove only that table's recorded private
+group files. The preflight verifies the compaction and sort stages,
+refuses unknown paths and symlinks, and tolerates a subset after an
+interruption. Same-filesystem links are required for the disk model.
+The receipt checks each reclamation against the table's sort span,
+the byte and file inventories, and the empty private tree. The
+stand-in now records checkpoint mode and refuses a mode change on
+reentry. This marker belongs to the experiment, outside production
+release state. Always start a new run for a new configuration.
+
+```sh
+python "$lab/retention.py"
+python "$lab/restart_case.py" "$root/cache" "$root/retire-restart" "$d/raw/p1-base-7.json.gz" --retire
+```
+
+This third exit interrupts the first verified table's cleanup after
+one file. Require all remaining private files to be retired during
+recovery and every published path and byte to match.

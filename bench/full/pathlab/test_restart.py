@@ -48,6 +48,47 @@ class Restart(unittest.TestCase):
                 main.finalise()
                 self.assertEqual(len((hub.logs / "reclaimed.jsonl").read_text().splitlines()), 1)
 
+    def test_sourced(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+            os.environ, environment("retire", 0) | {"WIKIDATA_RELEASE": "20261221", "WIKIDATA_SCHOLAR": ""}
+        ):
+            import test_sink
+            from pathlab.lean import reclaim_at_sort
+            from wikidata import compact, config, sort_by_id
+
+            hub = test_sink.Sink(Path(tmp) / "fakehub")
+            main = SimpleNamespace(SCHOLAR=False, HfApi=lambda: hub)
+            label = config.Table.LABEL
+            repo = config.REPO_TARGET.format(hf_user=config.HF_USER, tbl=label)
+            folder = hub.checkpoints._dir(repo, config.HUB_REVISION)
+            expected = {}
+            for key in ("en", "fr"):
+                name = f"{key}/chunks-00000-00000.parquet"
+                path = folder / name
+                path.parent.mkdir(parents=True)
+                path.write_bytes(b"sample")
+                expected[name] = [6, "test"]
+            with (patch.object(compact, "kept_files", return_value=expected),
+                  patch.object(compact, "last_stage", return_value="done") as state,
+                  patch.object(sort_by_id, "last_stage", return_value=None) as stage,
+                  patch.object(sort_by_id, "remove_compact_src") as normal):
+                reclaim_at_sort(main)
+                with self.assertRaisesRegex(RuntimeError, "no verified"):
+                    sort_by_id.remove_compact_src(label)
+                stage.return_value = "sourced"
+                state.return_value = "written"
+                with self.assertRaisesRegex(RuntimeError, "no verified"):
+                    sort_by_id.remove_compact_src(label)
+                normal.assert_not_called()
+                self.assertEqual(len(list(folder.rglob("*.parquet"))), 2)
+                state.return_value = "done"
+                path.unlink()  # stopped partway through removal
+                sort_by_id.remove_compact_src(label)
+                sort_by_id.remove_compact_src(label)
+                self.assertEqual(normal.call_count, 2)
+                self.assertFalse(list(folder.rglob("*.parquet")))
+                self.assertEqual(len((hub.logs / "reclaimed.jsonl").read_text().splitlines()), 1)
+
     def test_restart(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(
             os.environ, environment("both", 0) | {"WIKIDATA_RELEASE": "20261221", "WIKIDATA_SCHOLAR": ""}

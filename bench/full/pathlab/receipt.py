@@ -129,6 +129,11 @@ def collect(out, arm, rate):
         assert not restored and any(c["kind"] == "group" for c in up)
     checkpoint = hub / ".bench/groups"
     private = {}
+    retire = arm in ("retire", "retire-first")
+    marker = hub / ".bench/checkpoint-mode.json"
+    if retire or marker.exists():
+        private["mode"] = json.loads(marker.read_text())
+        assert private["mode"] == dict(store=ARMS[arm][0], retire=retire)
     if restored:
         assert checkpoint.is_dir()
     if checkpoint.exists():
@@ -140,15 +145,29 @@ def collect(out, arm, rate):
         hashes = log("hashes")
         private["hash_bytes"] = sum(c["bytes"] for c in hashes)
         private["hash_cpu_s"] = sum(c["cpu"] for c in hashes)
-        placed = [c for c in log("placed") if Path(c["path"]).is_relative_to(checkpoint)]
-        if arm == "lean":
+        all_placed = log("placed")
+        placed = [c for c in all_placed if Path(c["path"]).is_relative_to(checkpoint)]
+        if arm == "lean" or retire:
             private["reclaimed"] = rows("hub_reclaimed")
             assert sum(c["files"] for c in private["reclaimed"]) == len(placed)
             assert {c["repo"]: c["files"] for c in private["reclaimed"]} == {
                 c["repo"]: c["files"] for c in restored if c["files"]}
-            first_scholar = min(s["t0"] for s in rows("spans")
-                                if s["set"] == "scholar" and s["fn"] == "compact_table")
-            assert max(c["t"] for c in private["reclaimed"]) < first_scholar
+            if retire:
+                assert all(c["how"] == "link" for c in all_placed)
+                private["linked"] = len(all_placed)
+                assert len(all_placed) == 2 * len(placed)
+                assert {c["repo"]: c["bytes"] for c in private["reclaimed"]} == {
+                    c["repo"]: c["bytes"] for c in restored if c["files"]}
+                spans = rows("spans")
+                for e in private["reclaimed"]:
+                    assert e["stage"] == "sourced"
+                    name = "scholar" if e["scholar"] else "main"
+                    assert any(s["fn"] == "sort_table" and s["set"] == name and s["of"] == e["table"]
+                               and s["ok"] and s["t0"] <= e["t"] <= s["t1"] for s in spans)
+            else:
+                first_scholar = min(s["t0"] for s in rows("spans")
+                                    if s["set"] == "scholar" and s["fn"] == "compact_table")
+                assert max(c["t"] for c in private["reclaimed"]) < first_scholar
             assert not list(checkpoint.rglob("*.parquet"))
             placed = []
         for entry in placed:

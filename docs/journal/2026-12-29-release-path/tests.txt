@@ -1,7 +1,17 @@
 test_calls (test_archive.Archive.test_calls) ... ok
+test_fragments (test_archive.Archive.test_fragments) ... ok
+test_recovery (test_archive.Archive.test_recovery) ... ok
 test_reports (test_archive.Archive.test_reports) ... ok
+test_stock (test_archive.Archive.test_stock) ... ok
+test_bad_length (test_pipe.Pipe.test_bad_length) ... ok
+test_calls (test_pipe.Pipe.test_calls) ... ok
+test_corrupt_batch (test_pipe.Pipe.test_corrupt_batch) ... ok
+test_private (test_pipe.Pipe.test_private) ... ok
+test_shared (test_pipe.Pipe.test_shared) ... ok
 test_bad_input (test_profile.ProfileTest.test_bad_input) ... ok
+test_orders (test_profile.ProfileTest.test_orders) ... ok
 test_payload (test_profile.ProfileTest.test_payload) ... ok
+test_reference (test_profile.ProfileTest.test_reference) ... ok
 test_reclaim (test_restart.Restart.test_reclaim) ... ok
 test_restart (test_restart.Restart.test_restart) ... [push] chunks-00000-00000: verified 0 labels files
 [push] chunks-00000-00000: verified 0 descriptions files
@@ -22,13 +32,15 @@ test_restart (test_restart.Restart.test_restart) ... [push] chunks-00000-00000: 
 [compact] Compacting labels (local/wikidata-labels), resuming after stage 'downloaded'
 [compact] Compacting labels (local/wikidata-labels), resuming after stage 'downloaded'
 ok
+test_sourced (test_restart.Restart.test_sourced) ... ok
 test_integrity (test_sink.TestSink.test_integrity) ... ok
 test_missing_before_verify (test_sink.TestSink.test_missing_before_verify) ... ok
+test_pin (test_sink.TestSink.test_pin) ... ok
 test_retry (test_sink.TestSink.test_retry) ... ok
 test_shared (test_sink.TestSink.test_shared) ... ok
 test_tree (test_sink.TestSink.test_tree) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests in 5.949s
+Ran 23 tests in 11.140s
 
 OK

@@ -58,6 +58,24 @@ class Sink(LocalHub):
         self.up = float(os.environ["PATHLAB_RATE"])
         self.profile = clock_profile()
         self.store = os.environ["PATHLAB_STORE"]
+        self.retire = os.environ.get("PATHLAB_RETIRE") == "1"
+        if self.retire and self.store != "disk":
+            raise ValueError("early retirement needs private disk groups")
+        # Both sets share one mode. Never resume a different store or make
+        # earlier checkpoints eligible for removal by changing an option.
+        mode = self.logs / "checkpoint-mode.json"
+        requested = dict(store=self.store, retire=self.retire)
+        with (self.logs / "mode.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if mode.exists():
+                if json.loads(mode.read_text()) != requested:
+                    raise RuntimeError("checkpoint mode changed")
+            else:
+                if (self.logs / "groups").exists() or (self.logs / "uploads.jsonl").exists():
+                    raise RuntimeError("unmarked work tree")
+                tmp = mode.with_suffix(".part")
+                tmp.write_text(json.dumps(requested))
+                tmp.replace(mode)
         self.checkpoints = Checkpoints(self.logs / "groups") if self.store in ("disk", "spill", "lean") else None
 
     def private(self, repo_id):
@@ -162,6 +180,9 @@ def configure(main):
     if lean:
         from pathlab.lean import reclaim_after_finalise
         reclaim_after_finalise(main)
+    if os.environ.get("PATHLAB_RETIRE") == "1":
+        from pathlab.lean import reclaim_at_sort
+        reclaim_at_sort(main)
     if lean or os.environ["PATHLAB_STORE"] in ("disk", "spill"):
         from wikidata import compact
         from wikidata.config import STATE_DIR, Table

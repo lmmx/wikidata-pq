@@ -16,6 +16,8 @@ ARMS = {
     "order": ("remote", "asymmetric", 64),
     "both": ("disk", "asymmetric", 64),
     "lean": ("lean", "first", 32),
+    "retire": ("disk", "asymmetric", 64),
+    "retire-first": ("disk", "first", 32),
     "spill": ("spill", "asymmetric", 64),
     "last": ("disk", "last", 64),
 }
@@ -33,6 +35,8 @@ def environment(arm, rate):
                WIKIDATA_FINALISE_CLAIMS_LAST=str(int(order == "last")),
                WIKIDATA_FINALISE_CROSS_RUN_GB=str(gate), HF_HUB_OFFLINE="1",
                HF_HUB_DISABLE_TELEMETRY="1", HF_ENDPOINT="http://127.0.0.1:9")
+    if arm in ("retire", "retire-first"):
+        env["PATHLAB_RETIRE"] = "1"
     return env
 
 

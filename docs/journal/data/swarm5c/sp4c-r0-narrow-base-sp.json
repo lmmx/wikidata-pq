@@ -1,0 +1,70 @@
+{
+  "name": "sp4c-r0-narrow-base-sp",
+  "mode": "serial",
+  "cpus": "all",
+  "sort_in_memory_bytes": 4294967296,
+  "memory_gb": null,
+  "commit": "e8e761a12029522d1031aaa340d92cf51bf0c5e7",
+  "dirty": false,
+  "preflight": {
+    "stale_workers": 0,
+    "load_1m": 2.0,
+    "load_wait_s": 20,
+    "mem_total_mb": 16010.6,
+    "mem_available_mb": 15248.3,
+    "mem_used_mb": 762.3,
+    "swap_used_mb": 23.4,
+    "pq_glue_version": "0.5.0",
+    "pq_glue_spec": "0.5.0"
+  },
+  "post_stale_workers": 0,
+  "wall_s": 224.35,
+  "wall_outer_s": 232.89,
+  "cpu_s": 633.6,
+  "peak_rss_tree_mb": 11259,
+  "maxrss_one_mb": 2932,
+  "peak_mem_in_use_mb": 12674,
+  "least_mem_available_mb": 4114,
+  "other_cpu_s": 10.2,
+  "disk_peak_gb": 1.398,
+  "published_digest": "77bff9342ebb2116c8f67315e49ffd7778fdc571f1d3051f14dc3a66cc432871",
+  "stages": {
+    "split": {
+      "wall_s": 41.609,
+      "cpu_s": 116.053,
+      "peak_rss_tree_mb": 2689,
+      "maxrss_one_process_mb": 2552.0
+    },
+    "run_scholar": {
+      "wall_s": 10.914,
+      "cpu_s": 20.478,
+      "peak_rss_tree_mb": 1392,
+      "maxrss_one_process_mb": 475.4
+    },
+    "run_main": {
+      "wall_s": 15.469,
+      "cpu_s": 27.241,
+      "peak_rss_tree_mb": 1376,
+      "maxrss_one_process_mb": 559.4
+    },
+    "finalise": {
+      "wall_s": 156.159,
+      "cpu_s": 469.801,
+      "peak_rss_tree_mb": 11259,
+      "maxrss_one_process_mb": 2880.9
+    }
+  },
+  "main_close_s": 8.24,
+  "scholar_close_s": 4.45,
+  "main_claims_s": 51.92,
+  "main_claims_cpu_s": 165.72,
+  "scholar_claims_s": 58.6,
+  "scholar_claims_cpu_s": 181.16,
+  "machine_cpu": {
+    "user": 0.461,
+    "system": 0.257,
+    "iowait": 0.001,
+    "idle": 0.271,
+    "steal": 0.01
+  }
+}

@@ -260,3 +260,29 @@ tree sum and can double-count shared pages.
 Reject the symmetric last order on present evidence. The model pays for
 scholar claims just before the dependent build, and the sample shows no
 reason to prefer it. Keep-only leaves the uplink service floor intact.
+
+## Paired 7 MB/s result, unscaled local bytes
+
+[Raw receipts](2026-12-29-release-path/raw/) for all 12 runs on clean
+d8b6718 (p1–p6) and the preceding spill case on 9a02750. Four-core
+quota, Linux, 16 GiB memory limit, three finalise workers with 9 GB
+budget, 16 MB group close target. Split 76,690 entities in eight chunks,
+two main and four scholar groups. No change in the final branch digest.
+No loss discarded. Means and paired candidate/base geometric ratio,
+two-sided 95% t interval over six log ratios.
+
+| Measured | Base | Both | Ratio [95%] |
+|---|---:|---:|---:|
+| Wall s | 162.52 | 155.75 | 0.962 [0.892, 1.038] |
+| CPU s | 325.7 | 336.9 | 1.039 [0.950, 1.135] |
+| Peak tree RSS MB | 5698 | 5711 | 1.002 [0.995, 1.010] |
+| Peak work tree MB | 279.7 | 330.5 | 1.182 [1.163, 1.200] |
+
+The measured disk increase clears noise. Wall and CPU do not. Scheduled
+uplink service falls from 29.37 s to 14.50 s, return from 1.39 s to zero.
+Actual finalise starts at 36.8 vs 33.9 s on average and runs for 113.4
+vs 110.6 s. The sample spends most of its time doing local work. The
+baseline group transmission needs only 14.87 s against 26.8 s of split.
+The release model needs 17,362 s against 7,137 s of download and split.
+The two workloads have different bottlenecks. The spill case took 136.47 s,
+295.3 CPU s and moved 155,329,926 bytes up, 53,810,355 down.

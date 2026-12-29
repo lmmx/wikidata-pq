@@ -1,0 +1,63 @@
+"""Verify receipts, timings and model against frozen evidence without a dump or services."""
+import json
+import subprocess
+import sys
+import unittest
+from collections import Counter
+from pathlib import Path
+
+from analyze import read
+from campaign import identity
+from model import DATA
+from profile_link import make
+
+
+class Archive(unittest.TestCase):
+    def test_reports(self):
+        for script, wanted in [("model", "grid"), ("sensitivity", "stress")]:
+            result = subprocess.check_output([sys.executable, Path(__file__).with_name(script + ".py")])
+            self.assertEqual(result, (DATA / f"{wanted}.csv").read_bytes())
+        for directory in (DATA, DATA / "replay"):
+            p = subprocess.run([sys.executable, Path(__file__).with_name("analyze.py"), directory / "raw"],
+                               check=True, capture_output=True)
+            self.assertEqual(p.stdout, (directory / "runs.csv").read_bytes())
+            saved = json.loads((directory / "intervals.json").read_text())
+            for metric, stats in json.loads(p.stderr).items():
+                for k, v in stats.items():
+                    self.assertAlmostEqual(v, saved[metric][k])
+
+    def test_calls(self):
+        ref = DATA / "raw/p1-base-7.json.gz"
+        profile = make(ref)
+        self.assertEqual(profile, json.loads((DATA / "replay/clock.json").read_text()))
+        default = identity(read(ref))
+        multipart = identity(read(DATA / "buckets/base.json.gz"))
+        for path in DATA.rglob("*.json.gz"):
+            with self.subTest(path=path):
+                r = read(path)
+                self.assertEqual(identity(r), multipart if path.parent.name == "buckets" else default)
+                self.assertEqual(r["finalised"], {"main": True, "scholar": True})
+                self.assertEqual(r["post"]["placed_changed"], 0)
+                rate = r["summary"]["rate"]
+                scaled = path.parent.parent.name == "replay"
+                if scaled:
+                    self.assertEqual(r["profile"], profile)
+                for way, calls in (("up", "uploads"), ("down", "downloads")):
+                    events = sorted((e for e in r["link"] if e["direction"] == way), key=lambda e: e["start"])
+                    self.assertEqual(Counter((e["repo"], e["kind"], e["bytes"]) for e in events),
+                                     Counter((e["repo"], e["kind"], e["bytes"]) for e in r[calls] if e["bytes"]))
+                    last = 0
+                    for e in events:
+                        self.assertGreaterEqual(e["start"], max(e["arrived"], last))
+                        self.assertGreaterEqual(e["ack"], e["end"])
+                        last = e["end"]
+                        weight = 1
+                        if scaled and e["kind"] != "file":
+                            info = profile["published" if e["kind"] == "commit" else "group"][e["repo"]]
+                            weight = info["release"] / info["sample"] / profile["clock"]
+                        seconds = weight * e["bytes"] / ((rate if way == "up" else 75) * 1e6) if rate else 0
+                        self.assertAlmostEqual(e["end"] - e["start"], seconds * 1e9, delta=1)
+
+
+if __name__ == "__main__":
+    unittest.main()

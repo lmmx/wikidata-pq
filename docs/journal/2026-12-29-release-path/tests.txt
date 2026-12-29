@@ -1,0 +1,34 @@
+test_calls (test_archive.Archive.test_calls) ... ok
+test_reports (test_archive.Archive.test_reports) ... ok
+test_bad_input (test_profile.ProfileTest.test_bad_input) ... ok
+test_payload (test_profile.ProfileTest.test_payload) ... ok
+test_reclaim (test_restart.Restart.test_reclaim) ... ok
+test_restart (test_restart.Restart.test_restart) ... [push] chunks-00000-00000: verified 0 labels files
+[push] chunks-00000-00000: verified 0 descriptions files
+[push] chunks-00000-00000: verified 0 aliases files
+[push] chunks-00000-00000: verified 0 links files
+[push] chunks-00000-00000: verified 0 claims files
+[push] chunks-00000-00000: verified 0 claims_labels files
+[push] chunks-00000-00000: verified 0 entities files
+[push] chunks-00000-00000: verified 1 labels files
+[push] chunks-00000-00000: verified 0 descriptions files
+[push] chunks-00000-00000: verified 0 aliases files
+[push] chunks-00000-00000: verified 0 links files
+[push] chunks-00000-00000: verified 0 claims files
+[push] chunks-00000-00000: verified 0 claims_labels files
+[push] chunks-00000-00000: verified 0 entities files
+[compact] Compacting labels (local/wikidata-labels), resuming after stage 'downloaded'
+[compact] Compacting labels (local/wikidata-labels), resuming after stage 'downloaded'
+[compact] Compacting labels (local/wikidata-labels), resuming after stage 'downloaded'
+[compact] Compacting labels (local/wikidata-labels), resuming after stage 'downloaded'
+ok
+test_integrity (test_sink.TestSink.test_integrity) ... ok
+test_missing_before_verify (test_sink.TestSink.test_missing_before_verify) ... ok
+test_retry (test_sink.TestSink.test_retry) ... ok
+test_shared (test_sink.TestSink.test_shared) ... ok
+test_tree (test_sink.TestSink.test_tree) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 5.949s
+
+OK

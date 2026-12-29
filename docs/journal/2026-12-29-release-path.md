@@ -3,6 +3,36 @@
 Starting at d5caf136 (#267 and #268). Offline experiments only, no change to the
 release default, no new remote API, no promotion. [Records](2026-12-29-release-path/).
 
+## Current State
+
+**Keep the published format. Avoid transmitting the intermediate groups.**
+The leading offline candidate (both) stores verified groups privately, orders
+main claims last and scholarly claims first, and allows 64 GB outstanding
+between writers. Private storage alone (local) gets most of the benefit,
+with the original order and 32 GB gate. No production or CI default changes.
+
+| Clock at 7 MB/s | Base | Both | Interpretation |
+|---|---:|---:|---|
+| [Local sample](2026-12-29-release-path/runs.csv), six pairs | 162.5 s | 155.8 s | 95% interval includes parity |
+| [Same pipeline, imposed release traffic](2026-12-29-release-path/replay/runs.csv), three pairs | 665.8 s | 423.4 s | 36% shorter under synthetic load |
+| [Release model](2026-12-29-release-path/grid.csv), six CI inputs | 10h08 | 7h06 | estimated 3h02 saved, no live measurement |
+
+These clocks answer different questions. The small run is dominated by
+compute. The release replay actually blocks on one shared uplink, but has
+much coarser groups and different compute timing. The release model assumes
+a steady download, evenly spaced groups and a single writer. None includes
+live request overhead, real deduplication or promotion. The published files
+and normal validation paths stay unchanged in every primary run.
+
+**Decision.** Advance only to opt-in qualification on a host with adequate
+scratch and a plan for local storage failure. Budget for the upper disk
+scenario plus overhead. The existing release process remains appropriate
+where remote recovery matters. A real deployment still needs a durable mode
+marker, disk admission checks, a recovery procedure if the private tree is
+lost, and release-shaped CI evidence. No automatic switch mid-release.
+[Reproduce](../../bench/full/pathlab/README.md) or run the [archive checks](../../bench/full/pathlab/test_archive.py)
+against the checked-in evidence without a dump.
+
 ## Before timing
 
 The six after jobs in [#268](2026-12-28-group-merger-on-ci.md) put the download
@@ -378,7 +408,7 @@ the replay and model. No independent gate benefit established.
 An independent audit reproduced the ratios and byte conservation on the
 21 qualification and first 12 replay records. The base uplink at 7 averages
 49.68 s before the first group, 549.53 s of group and final service,
-52.49 s of gaps and 14.09 s of tail. Both averages 128.72 s before first
+52.49 s of gaps and 14.09 s of tail. The combined arm averages 128.72 s before first
 final send, 278.25 s of service, 0.77 s of gaps and 15.69 s of tail.
 This absorbs initial card calls into the pre-send period.
 The single 30 replay was 304.41 to 255.69 s, opposite the sample pair.
@@ -407,7 +437,7 @@ private groups replace the build branch. It does not simulate power loss.
 
 [Multipart results](2026-12-29-release-path/buckets/check.json) passed.
 The two bucketed arms have the same complete branch digest and the same
-Parquet digest c8da5ac8… . Main claims sorted through seven buckets with
+Parquet digest beginning with c8da5ac8. Main claims sorted through seven buckets with
 130,094 rows spilled and packed four parts. Scholar claims used 18 buckets,
 613,956 rows spilled, six parts. The streamed comparison with p1 base
 covered 1,388 keys, 14 tables and 4,409,577 rows. All equal in order,

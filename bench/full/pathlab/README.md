@@ -145,3 +145,15 @@ the pushed ledger write and a finalise process immediately after downloaded,
 then resumes normally and runs the finalisation command again. This test
 uses serial preparation to isolate the two failures. It does not inject
 failures into benchmark timings.
+
+## Verify the archived data
+
+```sh
+python "$lab/test_archive.py"
+python "$lab/analyze.py" "$d/replay/raw"
+HF_HUB_OFFLINE=1 python -m unittest discover -s "$lab" -v
+```
+
+The first command uses only the standard library and the checkout. It
+checks the regenerated scenario grids, paired intervals, call accounting,
+digest identities and reservation intervals for each archived case.

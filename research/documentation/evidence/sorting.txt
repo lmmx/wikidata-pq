@@ -1,0 +1,11 @@
+stable Q10 Q11 Q12345670 Q12345679 Q2 Q2, tie reversal, duplication and numeric ordering rejected
+payload readback mismatch caught, 8 GiB boundary, direct/spill and compaction cuts passed
+120 deterministic samples matched Python stable sort
+[sort] labels/disk: finding 8 bucket boundaries
+[sort] labels/disk: 159 of 180 rows spilled to fragments
+[sort] labels/disk: rows match the sources
+[sort] labels/disk: 3 buckets to sort again, spilled again from 2 files
+[sort] labels/disk: rows match the sources
+180 rows, two input codecs, forced two parts in memory and via buckets including direct and spill, damaged part rebuilt
+[claims_labels] en: sorted through buckets: written as a group file for compaction and the sort
+role collision preserved, unit 1 excluded, P9 missing English label omitted, other-set unit joined, direct == fallback rows

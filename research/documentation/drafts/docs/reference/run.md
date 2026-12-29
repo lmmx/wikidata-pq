@@ -9,7 +9,7 @@
 | Step | Number | What just happened |
 |---|---|---|
 | INIT | 0 | `_init_new` saw a new manifest entry, or the older build’s `setup_state` registered a source file |
-| PULL | 1 | local release inputs checked, or source file pulled |
+| PULL | 1 | local release inputs checked, or older source size matched or download about to start |
 | PROCESS | 2 | [processing](process.md) completed, including placement of tables already built |
 | PARTITION | 3 | [audit records](partitioning.md) and group inputs ready |
 | PUSH | 4 | group uploads returned |

@@ -36,6 +36,15 @@ Take a target of 10 bytes and successive chunks of 6, 5 and 8 bytes. Six falls s
 
 Stop both sets and preserve the ledgers and affected files. Identify the unfinished range, its last stage, the input hashes and what was already uploaded. For a merged file, a retry from pushed only verifies it again. Recovery needs a clean rebuild and upload of the affected range from the same checked split. Isolate that rebuild and compare with the preserved records before replacing anything. Don’t drop a done range or promote a suspect branch.
 
+### Reconstructing an unfinished range
+
+Here’s the narrow case exercised in `scripts/test_handover.py`. Both runs are stopped. The last group alone is unfinished, no finalise has consumed its files, the dump is good, the two sets can be split again identically and a clean copy of the records is kept. Work on a copy first.
+
+1. Identify that group by its first and last numbers. Set aside **all stages of just that range** in `state/groups.jsonl` and that set’s `state/chunk_N.jsonl` for its chunks. Keep the completed groups.
+2. Isolate the set’s staging area including merge markers and those chunks’ files in `results/*/chunk_N.*` and `results/*/*/chunk_N.parquet`. Otherwise a partial merge may look reusable.
+3. With **both** sets’ old data directories set aside, repeat the split, then compare the numbering, membership and inputs with the preserved records. A new split also regenerates data for already finished chunks. Allow space.
+4. Resume processing the affected range so that it is merged, uploaded and verified again. Check the range, remote paths, sizes and digests before finalising. In the test the stand-in branch ends with the same bytes as an uninterrupted build. That comparison doesn’t cover an already promoted release or damage to completed history.
+
 ## On the Hub
 
 A populated key has one file per contributing group until the [sort](sort.md) replaces group files with sorted parts. [Compaction](compact.md) works locally in between.

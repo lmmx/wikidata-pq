@@ -1,0 +1,9 @@
+one byte satisfies prefetch count, full mirror alone still calls download, same-length loose file suppresses it
+missing listing row detected at post-check after requested download
+HTTP exception 12 attempts and 11,010 s scheduled delays, ValueError 1 attempt
+main complete still shown with dot after first incomplete scholar. One audit file, no rate.
+100 and 200 bytes after initial event, 50 seconds → 21,600 bytes/h
+2026-09-27, count, sum bytes, GiB, mean/median/min/max bytes, ratio 7449 959151959534 893.2798724006861 128762513.0264465 104114850 20170667 1138495971 56.44314940105848
+old, GiB, total, mean/median/min/max/sd, ratio, Gini, smallest covering 80%, last size 1656.2913188692182 0.17098083192621227 0.16497621219605207 0.004538383334875107 0.7332133473828435 0.06956723256185975 161.55826718040356 0.21669188597790812 8604 0.24556793458759785
+old, chunks, GiB, mean, min, max 14.657445299727595 0.5567819057032466 94.20730483904481
+old, percentiles 10/25/50/75/90/95/99 GiB 0.09281 0.13094 0.16498 0.20431 0.25149 0.29011 0.40432

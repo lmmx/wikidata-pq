@@ -19,7 +19,7 @@ def order():
     t=pa.table({'id':ids,'value':list('abcdef')})
     assert pl.DataFrame({'id':ids}).select(s.cell('id')).to_series().to_list()[-2:]==['Q123456']*2
     assert s._sorted([t],'id','example')['value'].to_pylist()==list('bdefac')
-    for idx,reason in [([1,3,4,5,2,0],'stable'),([1,3,4,5,0,0],'permutation'),(range(6),'not sorted')]:
+    for idx,reason in [([1,3,4,5,2,0],'stable'),([1,3,4,5,0,0],'permutation'),([0,2,1,3,4,5],'not sorted')]:
         i=pa.array(idx,pa.uint64())
         reject(s._check_sort,reason,'test',t,i,t.take(i),'id')
     print('stable Q10 Q11 Q12345670 Q12345679 Q2 Q2, tie reversal, duplication and numeric ordering rejected')

@@ -2415,19 +2415,19 @@ wheels = [
 
 [[package]]
 name = "polars-genson"
-version = "1.6.1"
+version = "1.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "orjson" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/68/13/1dbfb432e60c5b48b567493d1e48c902d9e4277eb2f4b3a43bb488ac0142/polars_genson-1.6.1.tar.gz", hash = "sha256:01d2d9bdb9ece0c3bbb90d5bcffc561fb021fe6e2b409f76ba3f966f528110f6", size = 1242652, upload-time = "2026-12-24T15:50:31.283Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f3/26/bceb983a687dd7df979f46232e4404d89fa0bcbefcefcf50dc1050eed085/polars_genson-1.7.0.tar.gz", hash = "sha256:7d4ec17a9bb09fc2f5efb323230b8f6a2adc53089b41396985193db2c9fb7a58", size = 1312277, upload-time = "2026-12-30T01:06:57.021Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/02/e9/44f2c9e7d8fade738e52cc145edb22f7cd8c763153521452c96d7098a3b7/polars_genson-1.6.1-cp39-abi3-macosx_10_12_x86_64.whl", hash = "sha256:441a4cec5dee2dee90fc0c07558629559ac11c87bbf4713323c3d0a64b8e0098", size = 12062138, upload-time = "2026-12-24T16:14:43.417Z" },
-    { url = "https://files.pythonhosted.org/packages/ce/97/dde28a704f0fff2726a3c7264efda538a1595a8e5a7894bb426232d6f3d0/polars_genson-1.6.1-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:077628582846a0d103e7d5d60dcc77520bd8d462c17ee52ab9bd0dc73d103212", size = 10983108, upload-time = "2026-12-24T16:17:27.144Z" },
-    { url = "https://files.pythonhosted.org/packages/1b/d1/f9002f70a53c28b268e1bb838319cd7db0d4208c74806ad719b32c4292ab/polars_genson-1.6.1-cp39-abi3-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:fed692c294104521f99d41ece27979fb03702d0aa53f79e8e435fd5f3df837eb", size = 11708999, upload-time = "2026-12-24T15:23:13.717Z" },
-    { url = "https://files.pythonhosted.org/packages/7f/6c/d6670db4c683b32d5ae9d4491dbbb4ce7f893a70e7deacccdfdc4f1636b9/polars_genson-1.6.1-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:33f95a89ed1c2cba5320a9f99d5c2612274acb2cc68e8ab4f1da75ee0d6a0abb", size = 12318076, upload-time = "2026-12-24T14:56:24.765Z" },
-    { url = "https://files.pythonhosted.org/packages/a4/79/3eea14602f6ac8eb3c3640c2bc3eddf4c8e71ee2a133675e2a377a904ac0/polars_genson-1.6.1-cp39-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:ce70ccca6844233a200bd0f03e28398c15612ee5130a81451eeaaff9a3f6ebd2", size = 11200244, upload-time = "2026-12-24T15:11:48.894Z" },
-    { url = "https://files.pythonhosted.org/packages/50/be/ec27de2b427c08075003f2afb20f160eb64628e76ca0d033d6d894e9ee2d/polars_genson-1.6.1-cp39-abi3-win_amd64.whl", hash = "sha256:b96bbe5551c55a02976d2e2824d4b88699cb1db3e50f70819fd7546c8223f6c6", size = 13626111, upload-time = "2026-12-24T15:28:42.08Z" },
+    { url = "https://files.pythonhosted.org/packages/a4/0c/51f97f81d71c2f70295a5f74f9b3ec6ebf92a59c5c8ad5f69e6cbb63c399/polars_genson-1.7.0-cp39-abi3-macosx_10_12_x86_64.whl", hash = "sha256:ef6c0ef6c217c34352015ca41d985b359eca77344c8751bf3a1cd6248b3dcad2", size = 12154815, upload-time = "2026-12-30T01:06:54.841Z" },
+    { url = "https://files.pythonhosted.org/packages/63/b5/55dffc6e6ae8555c577b80997a2168bdc9d700105405b4897f097998dda5/polars_genson-1.7.0-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:573d288250f99ef37028d67578b1bf6d17892d13fc69f1e959564213259eebcf", size = 11076658, upload-time = "2026-12-30T01:06:52.536Z" },
+    { url = "https://files.pythonhosted.org/packages/fb/c2/e5b4cbf4fb1e06acde574352bfcfea883ffbbf61592696427aba453b3b05/polars_genson-1.7.0-cp39-abi3-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:d1dde149fabe1ae560dcfb4a850cbaaff451010889e8642273e2cfcd679a3c95", size = 11799972, upload-time = "2026-12-30T01:06:47.616Z" },
+    { url = "https://files.pythonhosted.org/packages/d0/24/3c23589cf394d5b7d2b98c16f964aecb4099025454ea1dbd6909355d1095/polars_genson-1.7.0-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:926f27e6ea7b9366894861acb46dc8c7e791648033d613b8708f322c044c51bd", size = 12416020, upload-time = "2026-12-30T01:06:49.989Z" },
+    { url = "https://files.pythonhosted.org/packages/5c/a4/7b5d29a8e59221602fb8cfba7114d3cecb19ad233afe8fdda78c71b8e2a7/polars_genson-1.7.0-cp39-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:e4e267f1d7a6eda76a499dc585f270e7485363476097729d5553a447b1d16a2b", size = 11297046, upload-time = "2026-12-30T01:06:45.328Z" },
+    { url = "https://files.pythonhosted.org/packages/8f/77/3fdbf63ff27ac6ccacd06a881b7194c2c1db9f8d2152df5344cbb2053cb4/polars_genson-1.7.0-cp39-abi3-win_amd64.whl", hash = "sha256:1841740be416890d12ef16243aaae91a8b9eda986f15cdcca3eb23871f1b4abb", size = 13729506, upload-time = "2026-12-30T01:06:58.572Z" },
 ]
 
 [[package]]
@@ -3872,7 +3872,7 @@ requires-dist = [
     { name = "obstore", specifier = ">=0.7.3" },
     { name = "orjson", specifier = ">=3.11.1" },
     { name = "polars", specifier = ">=2.0.0" },
-    { name = "polars-genson", specifier = ">=1.6.1" },
+    { name = "polars-genson", specifier = ">=1.7.0" },
     { name = "pq-glue", specifier = ">=0.5.1" },
     { name = "pyarrow", specifier = ">=25" },
     { name = "tqdm", specifier = ">=4.67.1" },

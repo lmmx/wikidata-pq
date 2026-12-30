@@ -1,0 +1,666 @@
+/* The benchmark history dashboard (docs/javascripts/bench-history.js).
+   Colours are roles: light by default and stepped for Material's dark scheme (slate). */
+.bh-root {
+  --bh-surface: var(--md-default-bg-color, #fcfcfb);
+  --bh-surface-2: rgba(11, 11, 11, 0.025);
+  --bh-ink: var(--md-default-fg-color, #0b0b0b);
+  --bh-ink-2: #52514e;
+  --bh-muted: #76746e;
+  --bh-grid: #e1e0d9;
+  --bh-axis: #c3c2b7;
+  --bh-ring: rgba(11, 11, 11, 0.11);
+  --bh-s1: #2a78d6;
+  --bh-s2: #eb6834;
+  --bh-s3: #1baf7a;
+  --bh-s4: #d49000;
+  --bh-s5: #d65588;
+  --bh-s6: #6f5ad6;
+  --bh-old: #9b9a93;
+  --bh-warn: #c4681c;
+  --bh-model: #9a5b13;
+  --bh-norm: #5f4ec7;
+  position: relative;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+[data-md-color-scheme="slate"] .bh-root {
+  --bh-surface-2: rgba(255, 255, 255, 0.035);
+  --bh-ink-2: #c9c8be;
+  --bh-muted: #98968d;
+  --bh-grid: #2e2e2c;
+  --bh-axis: #444440;
+  --bh-ring: rgba(255, 255, 255, 0.12);
+  --bh-s1: #4b96ef;
+  --bh-s2: #eb7a4a;
+  --bh-s3: #2bc28d;
+  --bh-s4: #e0a320;
+  --bh-s5: #e579a4;
+  --bh-s6: #9886ef;
+  --bh-old: #787770;
+  --bh-warn: #eb934c;
+  --bh-model: #e8a754;
+  --bh-norm: #a394f5;
+}
+
+/* Main dashboard shell (#bench-hero) */
+.md-typeset .bh-hero {
+  margin: 0.35rem 0 1.2rem;
+  padding: 0.7rem 0.9rem 0.6rem;
+  border: 1px solid var(--bh-ring);
+  border-radius: 10px;
+  background: var(--bh-surface);
+  min-width: 0;
+}
+
+/* Two-level header: top row (title + badge + Level-1 groups) and structured submenus */
+.bh-hero .bh-hero-head {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.42rem;
+}
+.bh-hero .bh-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+.bh-hero .bh-title-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.md-typeset .bh-hero h2.bh-hero-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+  color: var(--bh-ink);
+  line-height: 1.2;
+}
+.bh-hero .bh-submenu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.75rem;
+  padding-top: 0.38rem;
+  border-top: 1px solid var(--bh-grid);
+}
+.bh-hero .bh-mode-row {
+  padding-top: 0.34rem;
+}
+.bh-hero .bh-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.22rem 0.38rem;
+  max-width: 100%;
+  min-width: 0;
+}
+.bh-hero .bh-control-label {
+  font-size: 0.63rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  color: var(--bh-muted);
+  white-space: nowrap;
+}
+
+/* Segmented rounded pill buttons (mibz2 #4116 pattern) */
+.bh-root .bh-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+.bh-root .bh-seg button {
+  font: inherit;
+  font-size: 0.69rem;
+  line-height: 1.25;
+  padding: 0.24rem 0.62rem;
+  border: 1px solid var(--bh-grid);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bh-ink-2);
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+.bh-root .bh-seg button:hover {
+  border-color: var(--bh-axis);
+  color: var(--bh-ink);
+  background: var(--bh-surface-2);
+}
+.bh-root .bh-seg button[aria-checked="true"] {
+  border-color: var(--bh-ink-2);
+  background: color-mix(in srgb, var(--bh-grid) 55%, transparent);
+  color: var(--bh-ink);
+  font-weight: 600;
+}
+
+/* Select dropdowns and checkboxes */
+.bh-root .bh-field {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.69rem;
+  color: var(--bh-ink-2);
+}
+.bh-root .bh-field select {
+  font: inherit;
+  font-size: 0.69rem;
+  color: var(--bh-ink);
+  background: var(--bh-surface);
+  border: 1px solid var(--bh-axis);
+  border-radius: 6px;
+  padding: 0.18rem 0.45rem;
+  max-width: min(100%, 15rem);
+}
+.bh-root .bh-check {
+  cursor: pointer;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--bh-grid);
+  border-radius: 999px;
+}
+.bh-root .bh-check input {
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Focus outlines */
+.bh-root button:focus-visible,
+.bh-root select:focus-visible,
+.bh-root a:focus-visible,
+.bh-root input:focus-visible,
+.bh-root tr[role="button"]:focus-visible {
+  outline: 2px solid var(--bh-ink);
+  outline-offset: 2px;
+}
+
+/* Semantic badges */
+.bh-root .bh-badge {
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid var(--bh-axis);
+  color: var(--bh-ink-2);
+  white-space: nowrap;
+}
+.bh-root .bh-badge-measured {
+  border-color: color-mix(in srgb, var(--bh-s1) 50%, var(--bh-axis));
+  color: var(--bh-s1);
+  background: color-mix(in srgb, var(--bh-s1) 9%, transparent);
+}
+.bh-root .bh-badge-modelled {
+  border-color: color-mix(in srgb, var(--bh-model) 55%, var(--bh-axis));
+  color: var(--bh-model);
+  background: color-mix(in srgb, var(--bh-model) 11%, transparent);
+}
+.bh-root .bh-badge-norm {
+  border-color: color-mix(in srgb, var(--bh-norm) 55%, var(--bh-axis));
+  color: var(--bh-norm);
+  background: color-mix(in srgb, var(--bh-norm) 10%, transparent);
+}
+.bh-root .bh-badge-harness {
+  border-color: var(--bh-axis);
+  color: var(--bh-ink-2);
+  background: color-mix(in srgb, var(--bh-grid) 50%, transparent);
+}
+.bh-root .bh-role-tag {
+  font-size: 0.56rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.04rem 0.3rem;
+  border-radius: 4px;
+  border: 1px solid var(--bh-axis);
+  color: var(--bh-ink-2);
+  margin-left: 0.2rem;
+}
+.bh-root .bh-role-tag.is-modelled {
+  color: var(--bh-model);
+  border-color: color-mix(in srgb, var(--bh-model) 45%, var(--bh-axis));
+}
+
+/* Notes & contextual callouts */
+.bh-root .bh-meta,
+.bh-root .bh-note {
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--bh-ink-2);
+  margin: 0.45rem 0 0.35rem;
+  overflow-wrap: anywhere;
+}
+.bh-hero .bh-scope-note {
+  margin: 0.5rem 0 0.35rem;
+}
+.bh-root .bh-callout {
+  margin: 0.3rem 0 0.45rem;
+  padding: 0.42rem 0.65rem;
+  border: 1px solid var(--bh-grid);
+  border-left: 3px solid var(--bh-s1);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bh-grid) 24%, transparent);
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: var(--bh-ink-2);
+  overflow-wrap: anywhere;
+}
+.bh-root .bh-callout strong {
+  color: var(--bh-ink);
+}
+.bh-root .bh-callout-warn {
+  border-left-color: var(--bh-warn);
+}
+.bh-root .bh-callout-norm {
+  border-left-color: var(--bh-norm);
+}
+
+/* KPI summary strip */
+.bh-hero .bh-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.8rem), 1fr));
+  gap: 0.45rem;
+  margin: 0.35rem 0 0.45rem;
+}
+.bh-hero .bh-kpi {
+  padding: 0.38rem 0.55rem;
+  border: 1px solid var(--bh-grid);
+  border-radius: 7px;
+  background: var(--bh-surface-2);
+  min-width: 0;
+}
+.bh-hero .bh-kpi.is-total {
+  border-color: color-mix(in srgb, var(--bh-s1) 45%, var(--bh-grid));
+  background: color-mix(in srgb, var(--bh-s1) 6%, transparent);
+}
+.bh-hero .bh-kpi-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.64rem;
+  color: var(--bh-ink-2);
+  line-height: 1.25;
+}
+.bh-hero .bh-kpi-val {
+  font-size: 0.94rem;
+  font-weight: 650;
+  color: var(--bh-ink);
+  margin-top: 0.12rem;
+  white-space: nowrap;
+}
+.bh-hero .bh-kpi-sub {
+  font-size: 0.6rem;
+  color: var(--bh-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bh-root .bh-sw {
+  display: inline-block;
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+.bh-root .bh-sw.is-dashed {
+  height: 0;
+  border-top: 2px dashed;
+  background: transparent;
+}
+
+/* SVG plot area */
+.bh-hero .bh-hero-chart {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.15rem;
+}
+.bh-hero .bh-hero-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.bh-root .bh-tick {
+  font-size: 10.5px;
+  fill: var(--bh-muted);
+}
+.bh-root .bh-unit {
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--bh-ink-2);
+}
+.bh-root .bh-gridline {
+  stroke: var(--bh-grid);
+  stroke-width: 1;
+}
+.bh-root .bh-base {
+  stroke: var(--bh-axis);
+  stroke-width: 1;
+}
+.bh-root .bh-break {
+  stroke: var(--bh-axis);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.bh-root .bh-break-label {
+  font-size: 9.5px;
+  fill: var(--bh-muted);
+}
+.bh-root .bh-band {
+  opacity: 0.14;
+  stroke: none;
+  transition: opacity 120ms ease;
+}
+.bh-root .bh-band.is-dim {
+  opacity: 0.03;
+}
+.bh-root .bh-band.is-on {
+  opacity: 0.22;
+}
+.bh-root .bh-line {
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: opacity 120ms ease, stroke-width 120ms ease;
+}
+.bh-root .bh-series-total.bh-line {
+  stroke-width: 2.85;
+}
+.bh-root .bh-dashed {
+  stroke-dasharray: 5 3.5;
+}
+.bh-root .bh-line.is-dim,
+.bh-root .bh-pt.is-dim {
+  opacity: 0.15;
+}
+.bh-root .bh-line.is-on {
+  stroke-width: 3.3;
+  opacity: 1;
+}
+.bh-root .bh-whisker {
+  stroke-width: 1.4;
+  opacity: 0.8;
+}
+.bh-root .bh-marker {
+  stroke: var(--bh-surface);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
+.bh-root .bh-marker.bh-hollow {
+  stroke-width: 1.8;
+  fill: var(--bh-surface);
+}
+.bh-root .bh-cross {
+  stroke: var(--bh-muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+.bh-root .bh-hit {
+  fill: transparent;
+  cursor: crosshair;
+  outline: none;
+}
+.bh-root .bh-hit:focus-visible {
+  stroke: var(--bh-ink);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+.bh-root .bh-empty {
+  font-size: 0.74rem;
+  color: var(--bh-muted);
+  margin: 2rem 0;
+  padding: 1rem;
+  text-align: center;
+  border: 1px dashed var(--bh-grid);
+  border-radius: 6px;
+}
+
+/* Interactive legend bar & Reset focus */
+.bh-hero .bh-legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-top: 0.35rem;
+}
+.bh-hero .bh-hero-legend-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem 0.45rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bh-hero .bh-legend-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.bh-hero .bh-ws-item {
+  font: inherit;
+  font-size: 0.67rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.16rem 0.48rem;
+  border: 1px solid var(--bh-grid);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bh-ink-2);
+  cursor: pointer;
+  max-width: 100%;
+}
+.bh-hero .bh-ws-item:hover {
+  border-color: var(--bh-axis);
+  color: var(--bh-ink);
+  background: var(--bh-surface-2);
+}
+.bh-hero .bh-ws-item.is-total {
+  border-color: color-mix(in srgb, var(--bh-s1) 40%, var(--bh-grid));
+  font-weight: 600;
+}
+.bh-hero .bh-ws-item.is-focus,
+.bh-hero .bh-ws-item[aria-pressed="true"] {
+  border-color: var(--bh-ink-2);
+  color: var(--bh-ink);
+  background: color-mix(in srgb, var(--bh-grid) 50%, transparent);
+}
+.bh-hero .bh-ws-item.is-off {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.bh-hero .bh-ws-key {
+  font-size: 0.63rem;
+  color: var(--bh-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: 0.2rem;
+}
+.bh-hero .bh-reset-focus {
+  font: inherit;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 0.16rem 0.52rem;
+  border: 1px solid var(--bh-ink-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bh-ink);
+  cursor: pointer;
+}
+.bh-hero .bh-reset-focus[hidden] {
+  display: none;
+}
+
+/* Readout & floating tooltip */
+.bh-hero .bh-hero-commit {
+  font-size: 0.69rem;
+  line-height: 1.45;
+  color: var(--bh-ink-2);
+  margin: 0.4rem 0 0.15rem;
+  overflow-wrap: anywhere;
+}
+.bh-hero .bh-hero-commit strong {
+  color: var(--bh-ink);
+}
+.bh-root .bh-tip {
+  position: absolute;
+  z-index: 4;
+  max-width: min(23rem, 100%);
+  pointer-events: none;
+  padding: 0.45rem 0.6rem;
+  border-radius: 7px;
+  border: 1px solid var(--bh-ring);
+  background: var(--bh-surface);
+  color: var(--bh-ink-2);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
+  font-size: 0.65rem;
+  line-height: 1.45;
+}
+.bh-root .bh-tip[hidden] {
+  display: none;
+}
+.bh-root .bh-tip-title {
+  color: var(--bh-ink);
+  font-weight: 650;
+}
+.bh-root .bh-tip-subject {
+  margin-bottom: 0.18rem;
+}
+.bh-root .bh-tip-shift {
+  color: var(--bh-model);
+  font-weight: 600;
+  margin-bottom: 0.18rem;
+}
+.bh-root .bh-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.bh-root .bh-tip-row strong {
+  color: var(--bh-ink);
+}
+.bh-root .bh-tip-row.is-on {
+  color: var(--bh-ink);
+  font-weight: 600;
+}
+.bh-root .bh-tip-cpu {
+  color: var(--bh-muted);
+  padding-left: 1.1rem;
+}
+
+/* Summary table & collapsible tables/catalog */
+.md-typeset .bh-root h2.bh-group {
+  margin: 1.2rem 0 0.25rem;
+  font-size: 1.05rem;
+}
+.bh-root .bh-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.md-typeset .bh-root table {
+  font-size: 0.68rem;
+  width: 100%;
+  margin: 0.35rem 0 0.5rem;
+}
+.bh-root .bh-summary-row {
+  cursor: pointer;
+}
+.bh-root .bh-summary-row:hover {
+  background: var(--bh-surface-2);
+}
+.bh-root .bh-num {
+  white-space: nowrap;
+}
+.bh-root .bh-ci-sig {
+  color: var(--bh-ink);
+  font-weight: 600;
+}
+.bh-root .bh-muted-cell {
+  color: var(--bh-muted);
+  font-style: italic;
+}
+.md-typeset .bh-root details.bh-data-table,
+.md-typeset .bh-root details.bh-catalog {
+  margin: 0.55rem 0 0;
+  font-size: 0.72rem;
+  border: 1px solid var(--bh-grid);
+  border-radius: 7px;
+  padding: 0.35rem 0.65rem;
+  background: var(--bh-surface);
+  box-shadow: none;
+}
+.md-typeset .bh-root details.bh-data-table > summary,
+.md-typeset .bh-root details.bh-catalog > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--bh-ink-2);
+  padding: 0.1rem 0;
+  background: none;
+}
+.md-typeset .bh-root details.bh-data-table > summary::before,
+.md-typeset .bh-root details.bh-data-table > summary::after,
+.md-typeset .bh-root details.bh-catalog > summary::before,
+.md-typeset .bh-root details.bh-catalog > summary::after {
+  display: none;
+}
+.md-typeset .bh-root details.bh-data-table .bh-table-wrap {
+  max-height: 20rem;
+}
+.bh-root .bh-catalog-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: 0.75rem 1.2rem;
+  margin-top: 0.55rem;
+}
+.md-typeset .bh-root .bh-cat-group h3 {
+  margin: 0.2rem 0 0.2rem;
+  font-size: 0.8rem;
+}
+
+/* Responsive mobile tightening */
+@media (max-width: 40em) {
+  .md-typeset .bh-hero {
+    padding: 0.6rem 0.6rem 0.5rem;
+  }
+  .bh-hero .bh-hero-top {
+    gap: 0.35rem;
+  }
+  .bh-hero .bh-submenu {
+    gap: 0.3rem 0.5rem;
+    padding-top: 0.38rem;
+  }
+  .bh-hero .bh-control {
+    width: 100%;
+    gap: 0.22rem 0.3rem;
+  }
+  .bh-root .bh-seg button {
+    font-size: 0.64rem;
+    padding: 0.2rem 0.46rem;
+  }
+  .bh-hero .bh-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+  .bh-hero .bh-kpi-val {
+    font-size: 0.84rem;
+  }
+  .bh-root .bh-tip {
+    position: relative;
+    margin-top: 0.3rem;
+    max-width: 100%;
+    width: 100%;
+    top: auto !important;
+    left: auto !important;
+  }
+}

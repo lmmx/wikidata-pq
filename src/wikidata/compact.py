@@ -281,7 +281,10 @@ def _write_file_parallel(
     in order. Row groups of `row_group_rows` rows (the last the rest). A `scratch` file,
     read once by a later step, is written cheaply: zstd 1, no content-defined chunking,
     each row group's leaf columns encoded in parallel. The COLUMN_ENCODINGS columns take
-    their encodings (partitioning.core.column_encoding), in either."""
+    their encodings (partitioning.core.column_encoding), in either. The levels of each list
+    and struct are encoded once for all the leaf columns under it, and with content-defined
+    chunking the pages of those that are all null (shared_levels, pq-glue 0.5.1): the same
+    bytes, for less CPU."""
     tmp = dst.with_suffix(".tmp")
     sorting = [(c.column_index, c.descending, c.nulls_first) for c in sorting_columns or []]
     rows = pq_glue.write_parquet(
@@ -292,6 +295,7 @@ def _write_file_parallel(
         compression="zstd",
         compression_level=1 if scratch else 3,
         content_defined_chunking=not scratch,
+        shared_levels=True,
         sorting_columns=sorting or None,
         column_encoding=column_encoding(schema),
     )
